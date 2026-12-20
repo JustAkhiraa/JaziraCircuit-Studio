@@ -1,0 +1,33 @@
+{
+  "name": "LattePanda 3 Delta",
+  "author": "JaziraCircuit Studio",
+  "pins": [
+    "h1_GND",
+    "h2_5V",
+    "h3_GPIO0",
+    "h4_GPIO1",
+    "h5_GPIO2",
+    "h6_GPIO3",
+    "h7_GPIO4",
+    "h8_GPIO5",
+    "h9_GPIO6",
+    "h10_GPIO7",
+    "h11_GPIO8",
+    "h12_GPIO9",
+    "h13_GPIO10",
+    "h14_GPIO11",
+    "h15_GPIO12",
+    "h16_GPIO13",
+    "h17_GPIO14",
+    "h18_GPIO15",
+    "h19_GPIO16",
+    "h20_GPIO17",
+    "h21_GPIO18",
+    "h22_GPIO19",
+    "h23_GPIO20",
+    "h24_GPIO21",
+    "h25_GPIO22",
+    "h26_GPIO23"
+  ],
+  "controls": []
+}

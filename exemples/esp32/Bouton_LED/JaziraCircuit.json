@@ -1,0 +1,90 @@
+{
+  "name": "ESP32-S3 · Bouton et LED",
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "s3",
+      "x": 306,
+      "y": 55
+    },
+    {
+      "id": "B",
+      "type": "button",
+      "rowContacts": true,
+      "x": 115,
+      "y": 151
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "anodeRight": true,
+      "color": "#13d4e5",
+      "x": 126,
+      "y": 429
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 185,
+      "y": 309,
+      "value": 220,
+      "rot": 90
+    }
+  ],
+  "wires": [
+    [
+      "cpu:l3",
+      "B:4",
+      2,
+      []
+    ],
+    [
+      "cpu:r0",
+      "B:1",
+      1,
+      []
+    ],
+    [
+      "cpu:l7",
+      "R:1",
+      2,
+      [
+        [
+          185,
+          231
+        ]
+      ]
+    ],
+    [
+      "R:2",
+      "D:A",
+      0,
+      [
+        [
+          185,
+          445
+        ]
+      ]
+    ],
+    [
+      "D:K",
+      "cpu:l21",
+      1,
+      [
+        [
+          110,
+          483
+        ]
+      ]
+    ]
+  ],
+  "activeFile": "main.py",
+  "files": {
+    "main.py": "from machine import Pin\nfrom time import sleep\n\nled = Pin(15, Pin.OUT)\nbutton = Pin(4, Pin.IN, Pin.PULL_UP)\n\nwhile True:\n    if button.value() == 0:\n        led.on()\n    else:\n        led.off()\n    sleep(0.1)",
+    "sketch.ino": "// LED et bouton poussoir\nconst int LED = 15;\nconst int BOUTON = 4;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BOUTON, INPUT_PULLUP);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int etat = digitalRead(BOUTON);\n\n  if (etat == LOW) {\n    digitalWrite(LED, HIGH);\n    Serial.println(\"LED allumée\");\n  } else {\n    digitalWrite(LED, LOW);\n  }\n\n  delay(100);\n}"
+  },
+  "lab": {
+    "exercise": 0,
+    "bounce": 0
+  }
+}

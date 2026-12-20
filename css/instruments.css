@@ -1,0 +1,43 @@
+/* Analyseur logique, courbe attendue, pannes et rapport (points 61 à 70). */
+dialog.xl{width:min(1080px,96vw)}
+.anBar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.panel .anBar label{flex:1 1 190px}
+.anBar button{flex:0 0 auto}
+.anZoom{gap:6px}
+.panel .anZoom button{min-width:38px}
+.anGap{flex:1 1 8px}
+#anState{min-height:1.5em;color:var(--soft);font-size:13px;max-width:none}
+#anCanvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair;border-radius:8px;background:var(--editor)}
+#anCanvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#anRead{font:12.5px/1.6 Menlo,ui-monospace,monospace;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.6em}
+.panel details>.anBody{display:grid;gap:12px;padding:8px 0 12px;min-width:0}
+.anBody>div:not(.pair):not(.traceChoices){display:grid;gap:12px;min-width:0}
+.anBits{display:flex;flex-wrap:wrap;gap:9px;flex:1 1 100%}
+.anBits label{flex:1 1 104px}
+.anList{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px;line-height:1.5}
+.anList li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;overflow-wrap:anywhere}
+.anTools{display:flex;gap:6px;margin-left:auto}
+.panel .anName label{flex:1 1 200px}
+.panel .anName button{flex:0 0 auto}
+.panel select{max-width:100%}
+.panel table small{color:var(--dim)}
+/* Courbe attendue */
+.tolBand{fill:var(--green);opacity:.16}
+.tolOut{fill:var(--danger);opacity:.22}
+.elChart .tolWant{fill:none;stroke:var(--green);stroke-width:1.4;stroke-dasharray:6 5}
+.elChart .tolGot{fill:none;stroke:var(--fn);stroke-width:2.2;stroke-linejoin:round}
+.elChart .legend .tolGotKey{border:0;border-top:3px solid var(--fn)}
+.elChart .legend .tolWantKey{border:0;border-top:3px dashed var(--green)}
+.elChart .legend .tolBandKey,.elChart .legend .tolOutKey{height:11px;border:0;background:color-mix(in srgb,var(--green) 30%,transparent)}
+.elChart .legend .tolOutKey{background:color-mix(in srgb,var(--danger) 38%,transparent)}
+/* Étiquettes et pannes sur le montage (canevas clair dans les deux thèmes). */
+#nameTags rect,#nameTags path{fill:#4b2fa3}
+#nameTags text{font:600 11px system-ui,sans-serif;fill:#fff}
+[data-wire].faulted path:nth-of-type(3){stroke-dasharray:3 9;opacity:.55}
+.device.faulted{opacity:.35}
+.faultTag rect{fill:#fff;stroke:#b42318;stroke-width:1.6}
+.faultTag text{font:700 11px system-ui,sans-serif;fill:#b42318}
+@media(max-width:660px){.anZoom button:not(.chosen):is(#anAll,#anFollow){padding:0 8px}.panel .anBar #anArm,.panel .anBar #anRun{flex:1 1 40%}.anGap{display:none}.anTools{margin-left:0}}
+@media(max-width:1010px){.panel details>summary{min-height:44px}}
+@media(pointer:coarse){.panel details>summary{min-height:44px}.panel .anZoom button{min-width:44px;min-height:44px}}
+#rpSeen,#rpWant{min-height:66px}

@@ -1,0 +1,108 @@
+# Fonctions d’JaziraCircuit Studio 0.4.0
+
+[x] Disponible en local. [~] Couverture partielle. Consulter README.md pour les limites du modèle. Ces indications décrivent les fonctions du code, sans garantir chaque cas d’usage.
+
+## Réalisation des 100 améliorations
+
+61 présentes dans le périmètre local et 39 partielles. Les repères de cartes, le moteur, les bibliothèques et les instruments sont des modèles pédagogiques.
+
+- [x] 1. Rouvrir un projet JSON
+- [x] 2. Remplacer une carte sans tout recâbler
+- [x] 3. Afficher le niveau de simulation
+- [x] 4. Vérifier le montage avant de démarrer
+- [~] 5. Suivre un signal du code au montage
+- [x] 6. Expliquer pourquoi une LED reste éteinte
+- [x] 7. Revenir à une version qui fonctionnait
+- [x] 8. Dupliquer un projet
+- [x] 9. Afficher les broches en grand
+- [~] 10. Tester plusieurs cartes ensemble
+- [x] 11. Comparer deux modèles côte à côte
+- [x] 12. Filtrer par besoin
+- [x] 13. Rechercher par alias
+- [x] 14. Épingler ses cartes préférées
+- [x] 15. Explorer le brochage avant l’ajout
+- [~] 16. Colorer les broches par fonction
+- [~] 17. Changer de convention de numérotation
+- [~] 18. Identifier la révision de chaque carte
+- [x] 19. Importer un profil de carte
+- [x] 20. Créer un projet adapté au modèle
+- [x] 21. Tracer automatiquement des angles droits
+- [x] 22. Modifier un fil déjà posé
+- [x] 23. Déplacer une extrémité
+- [~] 24. Insérer une pièce sur un fil
+- [x] 25. Nommer un réseau
+- [~] 26. Rassembler les fils en faisceau
+- [x] 27. Choisir les couleurs automatiquement
+- [x] 28. Déplacer un ensemble
+- [x] 29. Verrouiller une pièce
+- [x] 30. Dupliquer un sous-circuit
+- [~] 31. Relier physiquement les symboles du schéma
+- [~] 32. Modifier le schéma dans les deux sens
+- [x] 33. Attribuer des repères automatiques
+- [x] 34. Ajouter des annotations
+- [~] 35. Ajouter des feuilles de schéma
+- [x] 36. Créer une liste de composants
+- [x] 37. Générer une table de câblage
+- [x] 38. Exporter le schéma en SVG
+- [x] 39. Préparer une fiche imprimable
+- [x] 40. Comparer deux versions du montage
+- [~] 41. Résoudre les réseaux de résistances
+- [x] 42. Modéliser les LED selon leur couleur
+- [~] 43. Détecter les surintensités
+- [~] 44. Distinguer une entrée flottante d’un zéro
+- [x] 45. Simuler les rebonds du bouton
+- [~] 46. Produire une véritable onde PWM
+- [~] 47. Ajouter les condensateurs
+- [x] 48. Régler la précision analogique
+- [~] 49. Simuler une alimentation limitée
+- [x] 50. Faire varier les tolérances
+- [~] 51. Ajouter une matrice de LED adressables
+- [~] 52. Ajouter un écran LCD 16 × 2
+- [~] 53. Ajouter un clavier matriciel
+- [x] 54. Ajouter un joystick à deux axes
+- [x] 55. Ajouter une photorésistance
+- [~] 56. Ajouter un encodeur rotatif
+- [~] 57. Ajouter un relais
+- [~] 58. Ajouter un moteur à courant continu
+- [~] 59. Ajouter un moteur pas à pas
+- [x] 60. Créer plusieurs badges RFID
+- [~] 61. Repérer les instructions non prises en charge
+- [x] 62. Suggérer les bonnes broches
+- [~] 63. Renommer une variable partout
+- [x] 64. Rechercher et remplacer dans le projet
+- [~] 65. Compléter le C++ interprété
+- [~] 66. Étendre MicroPython
+- [~] 67. Placer des points d’arrêt
+- [~] 68. Surveiller des variables
+- [x] 69. Montrer les exemples des bibliothèques
+- [x] 70. Exporter tous les fichiers de code ensemble
+- [x] 71. Déplacer deux sondes sur le circuit
+- [~] 72. Mesurer le courant dans une branche
+- [x] 73. Déclencher l’oscilloscope sur un front
+- [x] 74. Ajouter deux curseurs de mesure
+- [~] 75. Enregistrer et rejouer les signaux
+- [~] 76. Décoder le bus I²C
+- [~] 77. Décoder les échanges SPI
+- [x] 78. Filtrer le moniteur série
+- [x] 79. Exporter les mesures en CSV
+- [~] 80. Afficher une chronologie commune
+- [x] 81. Redimensionner les panneaux
+- [x] 82. Proposer un mode débutant
+- [x] 83. Régler la lisibilité
+- [x] 84. Différencier les fils sans dépendre des couleurs
+- [x] 85. Câbler entièrement au clavier
+- [x] 86. Utiliser deux doigts sur le canevas
+- [x] 87. Rapprocher les commandes du pouce
+- [x] 88. Ajouter une palette de commandes
+- [~] 89. Expliquer les commandes indisponibles
+- [x] 90. Confirmer une correction réussie
+- [x] 91. Créer des exercices guidés
+- [~] 92. Proposer des indices progressifs
+- [x] 93. Préparer des pannes volontaires
+- [x] 94. Programmer des scénarios de capteurs
+- [~] 95. Écrire des tests automatiques de circuit
+- [~] 96. Rejouer les gestes d’un utilisateur
+- [x] 97. Comparer une prédiction à une mesure
+- [x] 98. Créer des modèles personnels
+- [x] 99. Partager un exercice hors ligne
+- [x] 100. Produire un bilan de séance

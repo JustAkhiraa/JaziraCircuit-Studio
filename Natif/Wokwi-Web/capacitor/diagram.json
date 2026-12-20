@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "cpu",
+      "top": 60,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "chip-occapacitorx1",
+      "id": "unit",
+      "top": 60,
+      "left": 240,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r",
+      "left": 180,
+      "top": -36,
+      "attrs": {
+        "value": "1000"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "unit:1",
+      "r:1",
+      "green",
+      []
+    ],
+    [
+      "r:2",
+      "cpu:4",
+      "green",
+      []
+    ],
+    [
+      "unit:2",
+      "cpu:GND.2",
+      "black",
+      []
+    ]
+  ]
+}

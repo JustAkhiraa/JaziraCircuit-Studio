@@ -1,0 +1,5 @@
+# Modules pour Wokwi. Insérer ces sections dans la configuration du projet.
+
+[[chip]]
+name = "ocp4x0"
+binary = "ocp4x0.chip.wasm"

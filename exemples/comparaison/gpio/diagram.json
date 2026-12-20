@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "id": "btn",
+      "type": "wokwi-pushbutton",
+      "top": -70,
+      "left": -230,
+      "attrs": {
+        "bounce": "0",
+        "key": "B"
+      }
+    },
+    {
+      "id": "led",
+      "type": "wokwi-led",
+      "top": 50,
+      "left": -230,
+      "attrs": {}
+    },
+    {
+      "id": "r",
+      "type": "wokwi-resistor",
+      "top": 170,
+      "left": -230,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "id": "ky",
+      "type": "wokwi-ky-040",
+      "top": 290,
+      "left": -230,
+      "attrs": {}
+    },
+    {
+      "id": "mq",
+      "type": "wokwi-gas-sensor",
+      "top": -70,
+      "left": 225,
+      "attrs": {}
+    },
+    {
+      "id": "pir",
+      "type": "wokwi-pir-motion-sensor",
+      "top": 50,
+      "left": 225,
+      "attrs": {}
+    },
+    {
+      "id": "pot",
+      "type": "wokwi-slide-potentiometer",
+      "top": 170,
+      "left": 225,
+      "attrs": {
+        "value": "512"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "btn:1.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn:2.r",
+      "esp:4",
+      "green",
+      []
+    ],
+    [
+      "led:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "led:A",
+      "r:2",
+      "green",
+      []
+    ],
+    [
+      "r:1",
+      "esp:15",
+      "green",
+      []
+    ],
+    [
+      "ky:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "ky:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "ky:CLK",
+      "esp:5",
+      "green",
+      []
+    ],
+    [
+      "ky:DT",
+      "esp:6",
+      "green",
+      []
+    ],
+    [
+      "ky:SW",
+      "esp:7",
+      "green",
+      []
+    ],
+    [
+      "mq:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "mq:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "mq:DOUT",
+      "esp:8",
+      "green",
+      []
+    ],
+    [
+      "mq:AOUT",
+      "esp:1",
+      "green",
+      []
+    ],
+    [
+      "pir:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pir:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "pir:OUT",
+      "esp:9",
+      "green",
+      []
+    ],
+    [
+      "pot:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "pot:VCC",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "pot:SIG",
+      "esp:2",
+      "green",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

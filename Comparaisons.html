@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* iPhone et iPad : pas de zoom automatique quand on touche un champ. Le pincement reste possible. */if(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))document.querySelector('meta[name=viewport]').content+=',maximum-scale=1'</script>
+<title>Comparaisons · JaziraCircuit Studio</title><link rel="icon" href="logo.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#212433;background:#f7f8fb;font:15px/1.5 system-ui}a{color:#5d42bf;text-decoration:none}a:hover{text-decoration:underline}
+header{background:#191a22;color:white;padding:25px 0 42px}main,header>div{max-width:1120px;padding:0 24px;margin:auto}nav,nav a,.tools,article,.metrics{display:flex;align-items:center;gap:14px}
+nav a{color:white;gap:8px;font-weight:650}nav a+a{margin-left:auto;color:#c7bcff}nav img{width:26px}h1{font-size:clamp(29px,4vw,40px);margin:38px 0 5px;letter-spacing:-.04em}header p{max-width:690px;color:#c2c5d6;margin:0 0 18px;font-size:16px}
+.metrics{flex-wrap:wrap;font-size:14px;color:#ceceda}.metrics strong{color:#7ee6bb;font-size:17px}
+.tools{position:sticky;top:0;background:#f7f8fb;padding:18px 0;z-index:1;flex-wrap:wrap}
+input,select,.try{font:inherit;border:1px solid #d5d8e3;border-radius:9px;padding:11px 15px;background:white;color:inherit;min-width:0}input{flex:1;min-width:220px}select{max-width:100%}output{color:#60647c;font-variant-numeric:tabular-nums}
+article{background:white;border:1px solid #e1e3ed;border-radius:12px;padding:19px;margin:9px 0;gap:22px}
+.name{width:31%;overflow-wrap:anywhere}.name b{display:block;font-size:16px}small,code{font-size:12px;color:#656a81}.result{flex:1}.try{color:#5531b6;background:#f1eeff;font-weight:650;border:0;text-align:center}.try:hover{background:#e8e2ff}
+em{display:inline-block;font:600 12px system-ui;color:#186649;background:#e6f8ef;border-radius:5px;padding:4px 8px;margin-bottom:5px}em[data-level="Simplifié"],em[data-level="Local"]{background:#fff3dd;color:#865213}em[data-level="Structure"]{background:#eeeef6;color:#535773}
+details{margin-top:20px;max-width:820px}summary{cursor:pointer;font-weight:650}footer{padding:25px 0 55px}
+@media(max-width:680px){article{align-items:flex-start;flex-direction:column;gap:12px}.name,.try{width:100%}.tools{gap:8px}.tools input{width:100%;flex:auto}select{flex:1}main,header>div{padding-inline:16px}nav a+a{font-size:13px}.metrics{gap:8px}}
+</style></head>
+<body><header><div><nav><a href="index.html"><img src="logo.svg" alt="">JaziraCircuit Studio</a><a href="Banc-essai.html">Banc d’essai ↗</a></nav>
+<h1>Les montages à l’épreuve</h1><p>Un essai local par modèle. Pour les références communes, compare le même montage avec les relevés effectués dans Wokwi.</p>
+<div id="metrics" class="metrics"></div></div></header>
+<main>
+<section class="review8"><h2>Dernière vérification</h2>
+<p>Les deux firmwares ESP32 ont démarré dans Wokwi. Les 19 modules personnalisés ont été testés sur leurs propres contacts. Le point d’accès Atelier reste à valider sur Wokwi.</p><p><a href="Natif.html">Rejouer les tests des modules et télécharger les firmwares ↗</a></p>
+<div class="batch8"><button id="showExtra">3 corrections</button><button id="showChecks">12 composants</button><button id="showAdapters">19 modules</button><button id="showFallback">2 firmwares et Wi-Fi</button><button id="reset8">Tout afficher</button></div></section>
+<section class="gaps9" id="ecarts"><h2>Écarts entre simulateurs</h2>
+<p>Chaque montage est jugé sur trois valeurs : le signal attendu, déduit du schéma, le relevé Wokwi et le résultat du studio. Une différence n’est admise que si elle est expliquée.</p>
+<dl id="versions9"></dl><div id="gapList9"></div>
+<h3>Relevés ligne par ligne</h3><p>Le même programme tourne sur les deux simulateurs. Chaque ligne du moniteur série est comparée.</p><div id="refs9"></div>
+<div class="batch8"><button id="csv9">Télécharger le tableau (CSV)</button><button id="json9">Télécharger les fiches (JSON)</button></div></section>
+<details><summary>Qu’est-ce qui a été mesuré ?</summary>
+<p>Chaque fiche compare une propriété. Pour un capteur, une lecture au repos ou une adresse I²C ne vérifie pas toutes les données du capteur. Le test « Boucle » lit deux états sur un pont et « Boucle LED » valide ces lectures avec un témoin. Les mesures d’affichage sont visuelles. Les résultats Wokwi proviennent d’essais manuels dans le navigateur. Les tests Node recalculent la partie locale hors ligne.</p>
+<p>Les 14 cartes utilisent leurs GPIO d’origine dans des puces personnalisées. Les 5 périphériques gardent l’hôte du montage. Les mesures portent sur les transitions logiques et les indicateurs visibles. Chaque puce implémente un comportement limité. Les systèmes d’exploitation, la mécanique et les radios ne sont pas émulés.</p><p>Le S31 et le C61 utilisent les binaires du dossier Natif. Un fil entre GPIO2 et GPIO4 produit 10. Sans ce fil, les deux firmwares affichent 11. Le point d’accès personnalisé demande une offre payante.</p>
+</details>
+<div class="tools"><input type="search" id="q" placeholder="Modèle, référence ou broche…" aria-label="Recherche"><select id="state" aria-label="Résultat"></select><b id="total"></b></div>
+<div id="rows"></div></main><style>
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding-bottom:50px}
+#rows article{margin:0;display:block;min-width:0}figure{display:flex;align-items:center;justify-content:center;height:168px;background:#f4f6fa;border-radius:8px;margin:0 0 16px}figure svg{width:93%;height:88%}h3{margin:5px 0;font-size:17px}p{line-height:1.55}article p{font-size:14px;min-height:44px}article a,article button{font:600 14px system-ui;cursor:pointer;background:none;color:#543ebb;border:0;padding:7px 10px 7px 0}
+article em[data-v="Écart expliqué"]{color:#a12924;background:#ffece9}article em:not([data-v="Mesure concordante"],[data-v="Écart expliqué"]){color:#494463;background:#eeeef6}
+article em+em{margin-left:5px}#showExtra{color:#5630bd;background:#f1eeff;border:0;border-radius:6px;padding:7px 10px;font-weight:600;cursor:pointer}article small{word-break:break-word}article code{display:block;color:#44415c;margin:10px 0;white-space:pre-line}.tools{top:-1px}
+ .review8{padding:18px 22px;background:white;border-radius:14px;border:1px solid #dfdfed;margin-top:-20px}
+.review8 h2{font-size:17px;margin:0}.review8 p{margin:6px 0 11px;color:#52516a;max-width:920px}
+.batch8{display:flex;flex-wrap:wrap;gap:8px}.batch8 button,#showExtra{font:600 13px system-ui;border-radius:8px;background:#f2effe;color:#5033ad;cursor:pointer;padding:9px 13px;border:0}
+.batch8 button:hover,#showExtra:hover,.batch8 [aria-pressed=true],#showExtra[aria-pressed=true]{background:#5940bb;color:white}
+#rows article code{padding:10px 12px;background:#f6f7fb;border-radius:8px;overflow-wrap:anywhere;white-space:pre-line}
+#rows article .launch8{color:white;background:#5940bb;border-radius:7px;padding:8px 11px;display:inline-block;margin-right:10px}
+#rows article .hint8{font-size:13px;color:#55536c;min-height:0}#rows article em[data-v="Sans mesure directe"]{color:#884306;background:#fff2db}
+#rows article details{margin:10px 0}
+.gaps9{padding:18px 22px;background:white;border-radius:14px;border:1px solid #dfdfed;margin-top:16px}.gaps9 h2{font-size:20px;margin:0 0 4px}.gaps9 h3{margin:22px 0 2px}.gaps9 p{margin:6px 0 11px;color:#52516a;max-width:920px}
+.gaps9 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:12px 0;font-size:14px}.gaps9 dt{color:#60647c}.gaps9 dd{margin:0}
+.gap9{border:1px solid #f0cfca;background:#fff8f6;border-radius:10px;padding:12px 15px;margin:9px 0}.gap9 b{font-size:15px}.gap9 p{margin:6px 0 0}
+.ref9{border:1px solid #e1e3ed;border-radius:10px;padding:2px 15px;margin:9px 0;max-width:none}.ref9 summary{padding:12px 0;min-height:44px}.ref9 summary small{display:block;font-weight:400}.wide9{overflow-x:auto}
+.ref9 table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:12px}.ref9 td,.ref9 th{text-align:left;padding:7px 9px;border-top:1px solid #e8e9f2;vertical-align:top}.ref9 td{font-family:Menlo,ui-monospace,monospace;overflow-wrap:anywhere}.ref9 td:last-child{font-family:inherit;color:#52516a}.ref9 .diff td{background:#fff3e2}
+.sheet9 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:8px 0;font-size:13px}.sheet9 dt{color:#60647c}.sheet9 dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.sheet9 pre{max-height:260px;overflow:auto;background:#f6f7fb;border-radius:8px;padding:10px 12px;font:12px/1.5 Menlo,monospace}.sheet9 summary{padding:10px 0}
+@media(max-width:680px){.gaps9{padding:16px}.gaps9 dl{grid-template-columns:1fr}.gaps9 dd{margin-bottom:8px}.batch8 button,.tools select,.tools input{min-height:44px}}article button:hover{text-decoration:underline}button:focus-visible,a:focus-visible{outline:3px solid #8266ec;outline-offset:3px}
+</style><script src="js/version.js"></script><script src="js/model-versions.js"></script><script src="js/references-results.js"></script><script src="js/expected.js"></script><script src="js/adaptations-results.js"></script><script src="js/results.js"></script><script src="js/cross-results.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/model.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/board-specs.js"></script><script src="js/trace.js"></script><script src="js/live-faults.js"></script><script src="js/net.js"></script><script src="js/rfid-lib.js"></script><script src="js/net-socket.js"></script><script src="js/net-async.js"></script><script src="js/net-arduino.js"></script><script src="js/net-time.js"></script><script src="js/arduino-json.js"></script><script src="js/serial.js"></script><script src="js/net-python.js"></script><script src="js/cpp.js"></script><script src="js/engine.js"></script>
+<script src="js/electric.js"></script>
+<script src="js/programs.js"></script>
+<script src="js/modules.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/versions.js"></script>
+<script src="js/board-tools.js"></script>
+<script src="js/ledc.js"></script><script src="js/extra.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/editor-tools.js"></script>
+<script src="js/bench.js"></script>
+<script src="js/training.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/esp-family.js"></script>
+<script src="js/python-translate.js"></script>
+<script src="js/esp32-examples.js"></script>
+<script src="js/starters.js"></script>
+<script src="js/next-boards.js"></script>
+<script src="js/pinouts.js"></script>
+<script src="js/compat.js"></script>
+<script src="js/peripherals.js"></script>
+<script src="js/exchange.js"></script>
+<script src="js/led-help.js"></script>
+<script src="js/buses.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/hardware-art.js"></script>
+<script src="js/portable.js"></script>
+<script src="js/devices.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/cross.js"></script>
+<script src="js/fixtures.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/measurements.js"></script></body></html>

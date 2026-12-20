@@ -1,0 +1,37 @@
+JaziraCircuit Studio · Modules pour l’API Chips de Wokwi
+Le projet complet se rouvre dans JaziraCircuit avec jaziracircuit.json.
+Sur Wokwi Web, dans un projet vide, ouvre le menu des fichiers puis Upload file(s). Sélectionne les paires .chip.json et .chip.c. Remplace diagram.json par celui du dossier.
+Ajouter les sections de modules.toml dans wokwi.toml. Cette option .chip.wasm est destinée aux outils externes.
+Le programme GPIO est inclus dans la puce. Laisse sketch.ino vide avec void setup(){} void loop(){}. Modifie le programme dans le studio puis exporte à nouveau. Aucun système d’exploitation, processeur ni radio ne sont émulés.
+Les tests dans Wokwi Web portent sur les exemples en C. Les fichiers .wasm ont été exécutés localement.
+Moteur CC : plein = avant, moitié = arrière, vide = arrêt. Pas à pas : position modulo 16. RC : barre de charge estimée sur 3,3 V, sans rétroaction sur le réseau.
+
+ESP32-H21 · GPIO
+  t0_3V3
+  t1_GPIO0
+  t2_GPIO1
+  t3_GPIO2
+  t4_GPIO3
+  t5_GPIO4
+  t6_GPIO5
+  t7_GPIO6
+  t8_GPIO7
+  t9_GPIO8
+  t10_GPIO9
+  t11_GPIO10
+  t12_GPIO11
+  t13_GPIO12
+  b0_GND
+  b1_GPIO13
+  b2_GPIO14
+  b3_GPIO15
+  b4_GPIO16
+  b5_GPIO17
+  b6_GPIO18
+  b7_GPIO19
+  b8_GPIO20
+  b9_GPIO21
+  b10_GPIO22
+  b11_GPIO23
+  b12_GPIO24
+  b13_GPIO25

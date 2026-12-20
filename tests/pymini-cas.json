@@ -1,0 +1,186 @@
+[
+ [
+  "arithmétique",
+  "a = 7\nb = 2\nprint(a + b, a - b, a * b)\nprint(a / b)\nprint(a // b, a % b)\nprint(2 ** 10, 2 ** 0.5)\nprint(-7 // 2, -7 % 3)\nprint(4 / 2)\n"
+ ],
+ [
+  "flottants",
+  "print(0.1 + 0.2)\nprint(1 / 3)\nprint(round(2.675, 2))\nprint(round(0.5), round(1.5), round(2.5))\nprint(10 / 4, 10 // 4)\n"
+ ],
+ [
+  "chaines",
+  "s = 'Bonjour le monde'\nprint(s.upper())\nprint(s.lower())\nprint(len(s))\nprint(s[0], s[-1])\nprint(s[0:7])\nprint(s.split())\nprint('-'.join(['a','b','c']))\nprint(s.replace('monde','studio'))\nprint('abc' * 3)\nprint('o' in s, s.find('monde'))\n"
+ ],
+ [
+  "listes",
+  "t = [5, 3, 9, 1]\nt.append(7)\nprint(t)\nt.sort()\nprint(t)\nt.reverse()\nprint(t)\nprint(len(t), sum(t), min(t), max(t))\nprint(t[1:3])\nprint(t.index(9), t.count(3))\nt[0] = 100\nprint(t)\nt.pop()\nprint(t)\n"
+ ],
+ [
+  "conditions",
+  "n = 17\nif n < 10:\n    print('petit')\nelif n < 20:\n    print('moyen')\nelse:\n    print('grand')\nprint(n % 2 == 0 and 'pair' or 'impair')\n"
+ ],
+ [
+  "boucles",
+  "s = 0\nfor i in range(1, 11):\n    s = s + i\nprint(s)\nk = 0\nwhile k < 5:\n    k += 1\n    if k == 3:\n        continue\n    print(k)\nfor c in 'abc':\n    print(c)\n"
+ ],
+ [
+  "fonctions",
+  "def moyenne(a, b):\n    return (a + b) / 2\n\ndef fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nprint(moyenne(18.5, 21.5))\nprint(fact(10))\n\ndef salut(nom, politesse='Bonjour'):\n    return politesse + ' ' + nom\nprint(salut('Léa'))\nprint(salut('Léa', 'Salut'))\n"
+ ],
+ [
+  "moyenne-notes",
+  "notes = [12, 15, 8, 17, 11]\ntotal = 0\nfor n in notes:\n    total += n\nmoy = total / len(notes)\nprint('Moyenne :', moy)\nadmis = 0\nfor n in notes:\n    if n >= 10:\n        admis += 1\nprint('Admis :', admis)\n"
+ ],
+ [
+  "recherche-liste",
+  "valeurs = [10, 15, 20, 25, 30]\ncherchee = 20\npos = -1\nfor i in range(len(valeurs)):\n    if valeurs[i] == cherchee:\n        pos = i\n        break\nif pos >= 0:\n    print('Trouvee en position', pos)\nelse:\n    print('Absente')\n"
+ ],
+ [
+  "types",
+  "print(type(1))\nprint(type(1.0))\nprint(type('a'))\nprint(type([1]))\nprint(int('42') + 1)\nprint(float('3.5') * 2)\nprint(str(42) + '!')\nprint(bool(0), bool(3), bool(''))\n"
+ ],
+ [
+  "imbrication",
+  "table = []\nfor i in range(1, 4):\n    ligne = []\n    for j in range(1, 4):\n        ligne.append(i * j)\n    table.append(ligne)\nprint(table)\nfor l in table:\n    print(l)\n"
+ ],
+ [
+  "chaine-parcours",
+  "mot = 'informatique'\nvoyelles = 0\nfor c in mot:\n    if c in 'aeiouy':\n        voyelles += 1\nprint(voyelles)\nprint(mot[0:4])\n"
+ ],
+ [
+  "tranches-ternaire",
+  "mot = 'informatique'\nprint(mot[::-1])\nprint(mot[0:4])\nprint([1,2,3,4,5][::2])\nx = 5\nprint('grand' if x > 3 else 'petit')\n"
+ ],
+ [
+  "arrondis",
+  "print(round(2.675, 2))\nprint(round(2.5), round(1.5), round(0.5))\nprint(round(12.345, 2))\nprint(round(7.0))\nprint(round(2.5, 0))\n"
+ ],
+ [
+  "erreurs-types",
+  "t = [1, 2, 3]\nprint(t * 2)\nprint('x' * 3)\nprint([0] * 4)\nprint(len('éléphant'))\nprint('A' < 'B', 'abc' == 'abc')\n"
+ ],
+ [
+  "tuples",
+  "serveur = (\"SRV-DB2\", \"10.0.0.25\", \"Ubuntu\", 8)\nprint(serveur[0], serveur[1], serveur[3])\nprint(len(serveur), serveur)\nprint((5,), ())\nserveur = serveur[:2] + (\"CentOS\",) + serveur[3:]\nprint(serveur)\na, b = 1, 2\na, b = b, a\nprint(a, b)\ndef deux():\n    return \"Firewall\", 500\nn, p = deux()\nprint(n, p)\nprint((\"a\", 1) < (\"a\", 2), (\"b\",) > (\"a\", 9))\n"
+ ],
+ [
+  "ensembles",
+  "ports_actifs = {21, 53, 110, 443, 21}\nprint(len(ports_actifs))\nprint(sorted(ports_actifs))\nports_actifs.add(25)\nports_actifs.remove(110)\nports_actifs.discard(9000)\nprint(sorted(ports_actifs), 53 in ports_actifs)\nports_autorises = {21, 53, 443}\nprint(sorted(ports_actifs & ports_autorises))\nprint(sorted(ports_actifs - ports_autorises))\nprint(sorted(ports_actifs | ports_autorises))\nprint(sorted(ports_actifs ^ ports_autorises))\nprint(ports_autorises.issubset({21, 53, 443, 8080}))\nprint(sorted(set([1, 2, 2, 3])))\nprint(set())\n"
+ ],
+ [
+  "dictionnaires",
+  "materiel = {\"switch\": 5, \"routeur\": 2, \"point_acces\": 7}\nprint(materiel)\nprint(materiel[\"switch\"], len(materiel))\nmateriel[\"firewall\"] = 1\nmateriel[\"switch\"] = materiel[\"switch\"] - 1\nprint(materiel)\nprint(materiel.get(\"switch\"), materiel.get(\"absent\"), materiel.get(\"absent\", 0))\nprint(list(materiel.keys()))\nprint(list(materiel.values()))\nprint(list(materiel.items()))\nprint(\"routeur\" in materiel, \"serveur\" in materiel)\nfor cle, valeur in materiel.items():\n    print(cle, valeur)\nconfig = {\"SRV1\": {\"ip\": \"10.0.0.1\", \"cpu\": 4, \"ports\": {22, 80}}}\nprint(config[\"SRV1\"][\"ip\"], config[\"SRV1\"][\"cpu\"], sorted(config[\"SRV1\"][\"ports\"]))\ncompte = {}\nfor x in [\"a\", \"b\", \"a\"]:\n    compte[x] = compte.get(x, 0) + 1\nprint(compte)\n"
+ ],
+ [
+  "f-chaînes",
+  "nom = \"PC-01\"\nram = 8\nprint(f\"Poste {nom} : {ram} Go\")\nprix = 2.675\nprint(f\"{prix:.2f}\")\nprint(f\"[{12:5d}]\")\nliste = [1, 2, 3]\nprint(f\"{len(liste)} elements, somme {sum(liste)}\")\nprint(f\"{{accolade}}\")\nd = {\"a\": 1}\nprint(f\"valeur {d['a']}\")\n"
+ ],
+ [
+  "is et compréhensions",
+  "x = None\nprint(x is None, x is not None)\ny = [1, 2]\nprint(y is y, y is [1, 2])\nprint([n * 2 for n in [1, 2, 3]])\nprint([n for n in range(10) if n % 2 == 0])\nprint([c.upper() for c in \"abc\"])\npaires = [(a, b) for a, b in [(1, \"x\"), (2, \"y\")]]\nprint(paires)\n"
+ ],
+ [
+  "enumerate et zip",
+  "postes = [\"PC01\", \"PC02\", \"PC03\"]\nfor i, p in enumerate(postes):\n    print(i, p)\nfor i, p in enumerate(postes, 1):\n    print(i, p)\nips = [\"10.0.0.1\", \"10.0.0.2\"]\nfor p, ip in zip(postes, ips):\n    print(p, ip)\nprint(sorted([(\"b\", 2), (\"a\", 3)]))\n"
+ ],
+ [
+  "blocs d'une ligne et étoile",
+  "i = 0\nwhile True:\n    i += 1\n    if i > 2: break\nprint(i)\nfor n in range(5):\n    if n == 2: continue\n    print(n)\ndef total(*args):\n    return sum(args)\nprint(total(1, 2, 3, 5, 8), total(5, 10), total())\ndef menu(titre, *lignes):\n    print(titre)\n    for l in lignes: print(\" -\", l)\nmenu(\"Choix\", \"un\", \"deux\")\n"
+ ],
+ [
+  "exceptions",
+  "try:\n    n = int(\"abc\")\nexcept ValueError:\n    print(\"pas un entier\")\n\ntry:\n    x = 1 / 0\nexcept ZeroDivisionError as e:\n    print(\"division par zero\")\n\ntry:\n    d = {}\n    print(d[\"absente\"])\nexcept KeyError:\n    print(\"cle absente\")\n\ntry:\n    print([1, 2][9])\nexcept LookupError:\n    print(\"indice ou cle\")\n\ntry:\n    x = 1\nexcept ValueError:\n    print(\"non\")\nelse:\n    print(\"aucune erreur\")\nfinally:\n    print(\"toujours\")\n\ndef verifier(port):\n    if not isinstance(port, int):\n        raise ValueError(\"ce n'est pas un entier\")\n    if port < 1 or port > 65535:\n        raise ValueError(\"hors des bornes 1-65535\")\n    return True\n\nfor p in [80, 70000]:\n    try:\n        verifier(p)\n        print(p, \"valide\")\n    except ValueError as e:\n        print(p, \"refuse :\", e)\n"
+ ],
+ [
+  "fichiers",
+  "f = open(\"employes.txt\", \"w\")\nf.write(\"Alice;Dupont;35\\n\")\nf.write(\"Bob;Martin;40\\n\")\nf.write(\"\\n\")\nf.write(\"Charlie;Durand;20\\n\")\nf.close()\n\nf = open(\"employes.txt\", \"r\")\nfor ligne in f.readlines():\n    ligne = ligne.strip()\n    if not ligne:\n        continue\n    champs = ligne.split(\";\")\n    print(\"Nom :\", champs[1], \"| Prenom :\", champs[0], \"| Heures :\", champs[2])\nf.close()\n\nf = open(\"employes.txt\", \"a\")\nf.write(\"David;Moreau;38\\n\")\nf.close()\n\ntotal = 0\nn = 0\nf = open(\"employes.txt\")\nfor ligne in f:\n    ligne = ligne.strip()\n    if not ligne:\n        continue\n    total += int(ligne.split(\";\")[2])\n    n += 1\nf.close()\nprint(\"Total :\", total, \"Moyenne :\", round(total / n, 2))\n\ntry:\n    open(\"jamais-ecrit.txt\")\nexcept FileNotFoundError:\n    print(\"fichier absent\")\n"
+ ],
+ [
+  "formatage pourcent",
+  "print(\"Moyenne : %.2f\" % 15.666)\nprint(\"%-8s|%5d|\" % (\"abc\", 42))\nprint(\"%s a %d ans\" % (\"Alice\", 23))\nprint(\"100%% sur %s\" % \"deux\")\n"
+ ],
+ [
+  "classes et héritage",
+  "class Equipement:\n    nb = 0\n    def __init__(self, nom, ip):\n        self.nom = nom\n        self.ip = ip\n        Equipement.nb += 1\n    def decrire(self):\n        return f\"{self.nom} ({self.ip})\"\n    def __str__(self):\n        return \"Équipement \" + self.decrire()\n\nclass Routeur(Equipement):\n    def __init__(self, nom, ip, ports=4):\n        super().__init__(nom, ip)\n        self.ports = ports\n    def decrire(self):\n        return super().decrire() + f\" — {self.ports} ports\"\n\nr = Routeur(\"R1\", \"192.168.1.1\")\ns = Equipement(\"SW1\", \"192.168.1.2\")\nprint(r)\nprint(s)\nprint(Equipement.nb, isinstance(r, Equipement), isinstance(s, Routeur))\nprint(type(r).__name__, [c.__name__ for c in Routeur.__mro__[:2]])\n"
+ ],
+ [
+  "propriétés et privé",
+  "class Compte:\n    taux = 0.02\n    def __init__(self, titulaire, solde=0):\n        self.titulaire = titulaire\n        self.__solde = solde\n    @property\n    def solde(self):\n        return self.__solde\n    @solde.setter\n    def solde(self, v):\n        if v < 0:\n            raise ValueError(\"solde négatif\")\n        self.__solde = v\n    @staticmethod\n    def euros(x):\n        return f\"{x:.2f} €\"\n    @classmethod\n    def vide(cls, nom):\n        return cls(nom)\nc = Compte(\"Aya\", 100)\nc.solde += 50\nprint(Compte.euros(c.solde))\ntry:\n    c.solde = -5\nexcept ValueError as e:\n    print(\"refusé :\", e)\ntry:\n    print(c.__solde)\nexcept AttributeError:\n    print(\"privé\")\nprint(c._Compte__solde, Compte.vide(\"Bob\").solde)\n"
+ ],
+ [
+  "méthodes spéciales",
+  "class Vecteur:\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __add__(self, o):\n        return Vecteur(self.x + o.x, self.y + o.y)\n    def __eq__(self, o):\n        return self.x == o.x and self.y == o.y\n    def __lt__(self, o):\n        return self.x ** 2 + self.y ** 2 < o.x ** 2 + o.y ** 2\n    def __len__(self):\n        return 2\n    def __repr__(self):\n        return f\"Vecteur({self.x}, {self.y})\"\na, b = Vecteur(1, 2), Vecteur(3, -1)\nprint(a + b, a == Vecteur(1, 2), a != b, len(a))\nprint(sorted([b, a, Vecteur(0, 0)]))\nprint(min([b, a]), [a, b])\n"
+ ],
+ [
+  "tri par clé et lambda",
+  "eleves = [(\"Lina\", 14.5), (\"Hugo\", 9), (\"Aya\", 14.5), (\"Noé\", 17)]\nprint(sorted(eleves, key=lambda e: e[1], reverse=True))\nprint(max(eleves, key=lambda e: e[1])[0])\nnoms = [n for n, _ in eleves]\nnoms.sort(key=len)\nprint(noms)\ncarres = {n: n * n for n in range(5) if n % 2 == 0}\nprint(carres, {x % 3 for x in range(10)})\nprint([(i, j) for i in range(3) for j in range(i)])\nprint(sum(n * n for n in range(4)), any(x > 3 for x in [1, 5]), all([]))\n"
+ ],
+ [
+  "exceptions dérivées",
+  "class ErreurReseau(Exception):\n    def __init__(self, message, code):\n        super().__init__(message)\n        self.code = code\nclass Timeout(ErreurReseau):\n    pass\ndef pinguer(ip):\n    if ip.startswith(\"10.\"):\n        raise Timeout(\"pas de réponse de \" + ip, 408)\n    return \"ok\"\nfor ip in [\"192.168.1.1\", \"10.0.0.1\"]:\n    try:\n        print(pinguer(ip))\n    except ErreurReseau as e:\n        print(type(e).__name__, e.code, e)\ntry:\n    raise NotImplementedError\nexcept RuntimeError:\n    print(\"abstraite\")\n"
+ ],
+ [
+  "format et alignement",
+  "lignes = [(\"Routeur\", 3, 1499.9), (\"Switch\", 12, 89.5)]\nprint(\"Article\".ljust(10) + \"|\" + \"Qté\".center(5) + \"|\" + \"Prix\".rjust(9))\nfor nom, q, p in lignes:\n    print(f\"{nom:<10}|{q:^5}|{p:>9.2f}\")\nprint(\"{} a {} ans\".format(\"Aya\", 19), \"{0}-{0}\".format(\"x\"), \"{n:05d}\".format(n=42))\nprint(f\"{1234567.891:,.2f}\", f\"{0.1234:.1%}\", f\"{255:x}\", f\"{7:b}\", f\"{'ok'!r}\")\nprint(\"42\".zfill(5), \"-7\".zfill(4), \"le réseau local\".title(), \"  x  \".strip(), \"**a**\".strip(\"*\"))\n"
+ ],
+ [
+  "portées et décorateurs",
+  "compteur = 0\ndef incrementer():\n    global compteur\n    compteur += 1\ndef fabrique(pas):\n    total = 0\n    def suivant():\n        nonlocal total\n        total += pas\n        return total\n    return suivant\ndef trace(f):\n    def enveloppe(*args):\n        print(\"appel\", f.__name__ if False else \"f\", args)\n        return f(*args)\n    return enveloppe\n@trace\ndef double(x):\n    return 2 * x\nincrementer(); incrementer()\ns = fabrique(5)\ns(); s()\nprint(compteur, s(), double(21))\na = b = [1]\na += [2]\nprint(b)\n"
+ ],
+ [
+  "del, with et destructeur",
+  "class Connexion:\n    def __init__(self, serveur):\n        self.serveur = serveur\n        print(\"ouverte\", serveur)\n    def __del__(self):\n        print(\"fermée\", self.serveur)\nc = Connexion(\"A\")\ndel c\nd = {\"x\": 1, \"y\": 2}\ndel d[\"x\"]\nt = [0, 1, 2, 3, 4, 5]\ndel t[1], t[-1]\ndel t[::2]\nprint(d, t)\nwith open(\"journal.txt\", \"w\") as f:\n    f.write(\"ligne 1\\n\")\nwith open(\"journal.txt\") as f:\n    print(f.read().strip())\ngarde = Connexion(\"B\")\nprint(\"fin\")\n"
+ ],
+ [
+  "complexes et cmath",
+  "import cmath\nz = 3+4j\nprint(z, abs(z), z.real, z.imag, z.conjugate())\nprint((1+1j)**2, (1+2j)*(3-1j), (1+2j)/(3-1j))\nprint(complex(3, 4), complex(\"1-2j\"), 2j, -2j, 1j*1j)\nprint(cmath.sqrt(-4), cmath.sqrt(4))\nprint(cmath.polar(1+1j))\nprint(cmath.rect(2, 0))\nprint(cmath.exp(1j*cmath.pi))\nprint(cmath.phase(-1), (-8)**(1/3))\nprint(z == 3+4j, 2 == 2+0j, bool(0j))\nprint(cmath.log(1j), cmath.log10(100))\n"
+ ],
+ [
+  "comparaisons enchaînées",
+  "for note in [-1, 0, 12, 20, 21]:\n    print(note, 0 <= note <= 20)\nm = 13\nprint(1 <= m <= 12, not 1 <= m <= 12, 1 < 2 > 3, 1 == 1 == 1)\n"
+ ],
+ [
+  "textes collés",
+  "nom = 'R1'\nmessage = (f\"L'équipement {nom}\"\n           \" a été supprimé.\")\nprint(message, 'a' 'b')\n"
+ ],
+ [
+  "affectation étoilée",
+  "premier, *reste = (1, 2, 3, 4)\n*debut, fin = 'abc'\na, *m, z = [1]  if False else [1, 2]\nprint(premier, reste, debut, fin, a, m, z)\n"
+ ],
+ [
+  "message de Python dans except",
+  "for f in [lambda: 1 / 0, lambda: int('abc'), lambda: [1][5], lambda: {'a': 1}['b'], lambda: 'a' + 1, lambda: [].pop()]:\n    try:\n        f()\n    except Exception as e:\n        print(type(e).__name__, ':', e)\n"
+ ],
+ [
+  "ensembles d'entiers dans l'ordre de Python",
+  "ports = {21, 53, 110, 443, 21}\nprint(ports)\nports.add(25)\nports.remove(110)\nautorises = {21, 53, 443}\nprint(ports & autorises, ports - autorises, ports | autorises, ports ^ autorises)\nprint(ports, set([5, 13, 21, 8, 100, 0, -1]), {x * 7 for x in range(12)})\n"
+ ],
+ [
+  "module datetime",
+  "from datetime import date, datetime, timedelta\nd = date(2026, 3, 1)\nprint(d, repr(d), d.strftime('%d/%m/%Y %A'), d.weekday())\nprint(d - date(2024, 12, 31), d + timedelta(days=30))\nt = datetime(2026, 6, 15, 9, 5, 7)\nprint(t, t.strftime('%H:%M:%S'), datetime(2026, 6, 16, 8, 0) - t, timedelta(hours=-1))\ntry:\n    date(2026, 2, 29)\nexcept ValueError as e:\n    print(e)\n"
+ ],
+ [
+  "générateur : valeurs à la demande",
+  "def compte(n):\n    print(\"début\")\n    i = 1\n    while i <= n:\n        print(\"  je donne\", i)\n        yield i\n        i += 1\n    print(\"fin\")\nfor x in compte(3):\n    print(\"je reçois\", x)\ng = compte(2)\nprint(next(g), next(g), next(g, \"vide\"))\nprint(list(compte(2)), sum(compte(4)))\n"
+ ],
+ [
+  "générateur sans fin",
+  "def fibo():\n    a, b = 0, 1\n    while True:\n        yield a\n        a, b = b, a + b\nfor k, v in enumerate(fibo()):\n    if k == 10:\n        break\n    print(v, end=\" \")\nprint()\nf = fibo()\nprint([next(f) for _ in range(8)])\n"
+ ],
+ [
+  "expressions génératrices",
+  "carres = (x * x for x in range(6))\nprint(next(carres), next(carres), list(carres), list(carres))\nprint(sum(x for x in range(101)), max(len(m) for m in [\"a\", \"abc\", \"ab\"]))\npairs = (n for n in range(20) if n % 2 == 0)\nprint(*pairs)\n"
+ ],
+ [
+  "générateurs en chaîne, yield from",
+  "def lire_lignes(texte):\n    for ligne in texte.split(\"\\n\"):\n        if ligne.strip():\n            yield ligne.strip()\ndef numeroter(lignes):\n    for k, l in enumerate(lignes, 1):\n        yield f\"{k}: {l}\"\nfor x in numeroter(lire_lignes(\"a\\n\\n b\\nc\")):\n    print(x)\ndef tout():\n    yield from [1, 2]\n    yield from lire_lignes(\"x\\ny\")\n    return \"fini\"\nprint(list(tout()))\n"
+ ],
+ [
+  "send, iter, StopIteration, finally",
+  "def moyenne():\n    total = 0\n    n = 0\n    moy = None\n    while True:\n        x = yield moy\n        total += x\n        n += 1\n        moy = total / n\nm = moyenne()\nnext(m)\nprint(m.send(10), m.send(20), m.send(60))\nm.close()\nit = iter([5, 6])\nprint(next(it), next(it), next(it, \"fin\"))\ntry:\n    next(it)\nexcept StopIteration:\n    print(\"StopIteration attrapée\")\ndef g():\n    try:\n        yield 1\n        yield 2\n    finally:\n        print(\"nettoyage\")\nfor v in g():\n    print(v)\nprint(type(g()).__name__)\n"
+ ],
+ [
+  "type() rend un type",
+  "print(type(5) == int, type('a').__name__, int.__name__, type([]) is list)\ntry:\n    1/0\nexcept ZeroDivisionError as e:\n    print(type(e).__name__, e.__class__.__name__)\n"
+ ]
+]

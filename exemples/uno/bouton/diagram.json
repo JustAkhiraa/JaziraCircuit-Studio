@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "wokwi-arduino-uno",
+      "top": 331,
+      "left": 46,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "bb",
+      "type": "wokwi-breadboard-half",
+      "top": 36,
+      "left": 0,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "L8",
+      "type": "wokwi-led",
+      "top": 4,
+      "left": 226,
+      "rotate": 0,
+      "attrs": {
+        "color": "#12c96a"
+      }
+    },
+    {
+      "id": "R8",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 247,
+      "rotate": 90,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "B",
+      "type": "wokwi-pushbutton",
+      "top": 144,
+      "left": 81,
+      "rotate": 0,
+      "attrs": {
+        "color": "green",
+        "key": "B"
+      }
+    },
+    {
+      "id": "pull",
+      "type": "wokwi-resistor",
+      "top": 210,
+      "left": 138,
+      "rotate": 0,
+      "attrs": {
+        "value": "10000"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:GND.1",
+      "bb:bn.1",
+      "black",
+      []
+    ],
+    [
+      "L8:A",
+      "bb:21t.a",
+      "red",
+      []
+    ],
+    [
+      "L8:C",
+      "bb:19t.a",
+      "black",
+      []
+    ],
+    [
+      "R8:1",
+      "bb:21t.e",
+      "red",
+      []
+    ],
+    [
+      "R8:2",
+      "bb:21b.f",
+      "blue",
+      []
+    ],
+    [
+      "cpu:8",
+      "bb:21b.j",
+      "blue",
+      []
+    ],
+    [
+      "bb:19t.e",
+      "bb:bn.13",
+      "black",
+      []
+    ],
+    [
+      "B:1.l",
+      "bb:6t.e",
+      "red",
+      []
+    ],
+    [
+      "B:2.l",
+      "bb:6b.f",
+      "blue",
+      []
+    ],
+    [
+      "bb:6t.c",
+      "bb:bp.2",
+      "red",
+      []
+    ],
+    [
+      "cpu:5V",
+      "bb:bp.1",
+      "red",
+      []
+    ],
+    [
+      "bb:6b.h",
+      "pull:1",
+      "blue",
+      []
+    ],
+    [
+      "pull:2",
+      "bb:bn.14",
+      "black",
+      []
+    ],
+    [
+      "bb:6b.j",
+      "cpu:12",
+      "blue",
+      []
+    ],
+    [
+      "B:1.r",
+      "bb:10t.e",
+      "",
+      [
+        "$bb"
+      ]
+    ],
+    [
+      "B:2.r",
+      "bb:10b.f",
+      "",
+      [
+        "$bb"
+      ]
+    ],
+    [
+      "pull:1",
+      "bb:11b.i",
+      "",
+      [
+        "$bb"
+      ]
+    ],
+    [
+      "pull:2",
+      "bb:17b.i",
+      "",
+      [
+        "$bb"
+      ]
+    ]
+  ]
+}

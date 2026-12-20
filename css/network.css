@@ -1,0 +1,56 @@
+/* Écran Réseau, partage sans clés et passerelle (points 71 à 80). */
+.netTabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.netTabs [role=tab]{padding-inline:14px}
+#ntBody{display:grid;gap:12px;min-width:0}
+#ntBody>*,#ntBody div{min-width:0}
+#ntBody h3{margin:14px 0 0}
+#ntBody h4{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.netCard{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.netCard>div:not(.anTools){flex:1 1 230px;min-width:0}
+.netCard>.tick{flex:0 1 auto}
+.netCard code{overflow-wrap:anywhere}
+.netCard strong{overflow-wrap:anywhere}
+.netCard p{margin:3px 0 0;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.netCard .anTools{flex-wrap:wrap}
+.netCard p.warn{color:var(--danger)}
+.netOut{flex:1 1 100%;margin:0;max-height:210px;overflow:auto}
+.netHint{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:11px 13px;border:1px solid var(--accent);border-radius:10px;background:var(--wash)}
+.netHint p{margin:0;flex:1 1 240px;color:var(--fg)}
+.netScroll{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+.netScroll.tall{max-height:340px}
+.netScroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.netScroll p{margin:0}
+.netList{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.65}
+.netList li{overflow-wrap:anywhere}
+.netList li.warn{color:var(--danger)}
+.netList li.ok{color:var(--green)}
+.netList b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft);margin-right:4px}
+.netTable{overflow-x:auto;max-width:100%}
+.netTable table{min-width:560px}
+.netTable td{vertical-align:top;overflow-wrap:anywhere}
+.netPage{width:100%;height:240px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#ntPage{display:grid;gap:10px}
+#ntPage:empty{display:none}
+.netRoute summary{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.netRoute summary code{overflow-wrap:anywhere;flex:1 1 auto}
+.netRoute summary span{color:var(--soft);font-variant-numeric:tabular-nums}
+.panel details.netRoute{border:1px solid var(--line);border-radius:9px;padding:2px 12px}
+.panel .netRoute textarea{min-height:76px}
+#gwCmd{user-select:all;white-space:pre-wrap;overflow-wrap:anywhere}
+.boardCode{min-height:220px;font:13px/1.55 Menlo,ui-monospace,monospace}
+/* Témoin d'échange réel, dans la barre d'état. */
+#gateBadge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border:1px solid var(--accent);border-radius:11px;background:transparent;color:var(--accent);font-size:12px;white-space:nowrap}
+#gateBadge svg{width:14px;height:14px}
+#gateBadge.live{background:var(--accent);color:var(--base)}
+@media(max-width:1010px){.netTabs button,.netRoute summary{min-height:44px}}
+@media(pointer:coarse){.netTabs button,.netRoute summary{min-height:44px}#gateBadge{position:relative}#gateBadge::after{content:"";position:absolute;inset:-11px 0}}
+@media(max-width:660px){.netTabs [role=tab]{flex:1 1 40%}.netTabs .anGap{display:none}.netTabs #ntRun{flex:1 1 100%}.netCard .anTools button{flex:1 1 auto}}
+/* Rail étroit : le témoin reste visible, réduit à son icône. */
+@media(max-width:1010px) and (max-height:500px),(min-width:661px) and (max-width:1010px) and (min-aspect-ratio:13/10){#status>button#gateBadge{display:inline-flex;margin-top:4px}#gateBadge span{display:none}}
+/* Liaisons série, WebSocket et programme compilé : blocs qui se suivent sans se toucher. */
+#slList,#ntWs[open]{display:grid;gap:10px}
+#ntWs>*{margin-block:0}
+#ntWs>:last-child{margin-bottom:10px}
+#ntWs summary{justify-content:flex-start}
+#fwPlace{margin:0 0 10px;overflow-wrap:anywhere}
+#fwPlace+.pair+p{margin-top:10px}

@@ -1,0 +1,16 @@
+{
+  "name": "Moteur CC",
+  "author": "JaziraCircuit Studio",
+  "pins": [
+    "VCC",
+    "GND",
+    "IN1",
+    "IN2",
+    "PWM"
+  ],
+  "controls": [],
+  "display": {
+    "width": 16,
+    "height": 8
+  }
+}

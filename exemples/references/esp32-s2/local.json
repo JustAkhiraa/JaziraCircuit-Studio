@@ -1,0 +1,9 @@
+{
+  "title": "Entrée analogique sur 13 bits et minuterie",
+  "date": "2026-12-21",
+  "board": "s2",
+  "run": 1500,
+  "pots": { "3": 256, "4": 1023 },
+  "tolerance": { "DT": 1 },
+  "gaps": { "MV3": "Wokwi passe par sa courbe d’étalonnage (678 mV). Le studio rend la tension réelle de l’entrée (826 mV pour 256/1023 de 3,3 V)." }
+}

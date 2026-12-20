@@ -1,0 +1,152 @@
+/* Adaptation aux formats d'écran : téléphone, paysage, tablette, écran pliable, fenêtre partagée.
+   Ce fichier vient en dernier : il complète responsive.css sans le remplacer.
+   Trois règles, chacune guidée par la place réelle et non par le nom de l'appareil :
+   1. la navigation passe en rail quand la fenêtre est basse ou plus large que haute ;
+   2. les outils du canevas longent les bords quand le canevas lui-même est bas et large
+      (requête de conteneur : elle suit le canevas, panneau ouvert ou non) ;
+   3. sur tablette, le catalogue et le code s'ouvrent à côté du montage. */
+
+/* Zones sûres : coins arrondis, île dynamique, barre d'accueil.
+   Les marges latérales suivent la classe de largeur grâce à --gutter. */
+:root{--headH:calc(65px + var(--safeT));--safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px);--safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);--gutter:18px}
+/* Appli d'écran d'accueil : la barre d'état passe sur l'en-tête. Sa bande reste sombre
+   dans les deux thèmes, car iOS y écrit l'heure en blanc. */
+#top{box-shadow:inset 0 var(--safeT) 0 #1b1c23;box-sizing:content-box;padding-top:var(--safeT);padding-left:max(var(--gutter),var(--safeL));padding-right:max(var(--gutter),var(--safeR))}
+#status{box-sizing:content-box;padding-left:max(var(--gutter),var(--safeL));padding-right:max(var(--gutter),var(--safeR))}
+@media(min-width:1011px){#status{padding-bottom:var(--safeB)}}
+@media(max-width:1200px){:root{--gutter:12px}}
+@media(max-width:660px){:root{--gutter:6px;--headH:calc(57px + var(--safeT))}#status{--gutter:10px}}
+#snaps{right:calc(19px + var(--safeR))}
+#zoom{left:calc(19px + var(--safeL))}
+#library{padding-left:var(--safeL)}
+#right{padding-right:var(--safeR)}
+#canvas{container:canvas/size}
+.screenInfo{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0;font-size:13px}
+.screenInfo dt{color:var(--dim)}
+.screenInfo dd{margin:0;font-variant-numeric:tabular-nums}
+
+/* 1. Rail de navigation : téléphone en paysage, écran pliable ouvert, fenêtre basse.
+   L'état du projet se range sous le rail ; l'en-tête s'affine. */
+@media(max-width:1010px) and (max-height:500px),(min-width:661px) and (max-width:1010px) and (min-aspect-ratio:13/10){
+ :root{--railW:calc(71px + max(2px,var(--safeL)));--headH:calc(49px + var(--safeT))}
+ body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "rail main" "state main"}
+ #top{grid-area:top;height:48px;--gutter:8px}
+ #top .clock,#top i{display:none}
+ #top #title{max-width:24vw}
+ main{grid-area:main}
+ body #mobile{grid-area:rail;flex-direction:column;justify-content:center;gap:4px;width:68px;box-sizing:content-box;padding:6px 2px 6px max(2px,var(--safeL));border:0;border-right:1px solid var(--line);overflow-y:auto}
+ body #mobile button{flex:none;width:68px;height:52px;min-height:52px;padding:0;flex-direction:column;gap:3px;font-size:11px;border-radius:14px}
+ #mobile button .i{width:22px;height:22px;padding:2px 10px;box-sizing:content-box;border-radius:14px;transition:background .2s}
+ #mobile button:hover:not(:disabled),#mobile .active{background:none}
+ @media(hover:hover){#mobile button:hover .i{background:var(--hover)}}
+ #mobile .active .i,#mobile .active:hover .i{background:var(--wash)}
+ #status{grid-area:state;flex-direction:column;justify-content:center;align-items:center;width:68px;height:auto;min-height:40px;padding:4px 2px max(6px,var(--safeB)) max(2px,var(--safeL));border-top:0;border-right:1px solid var(--line);font-size:11px;gap:0}
+ #status>*:not(#state){display:none}
+ #library,#right{padding-right:var(--safeR)}
+ #library{padding-left:0}
+}
+
+/* Hauteur compacte, panneau en pleine largeur : le code garde toute la hauteur.
+   Onglets et fichiers sur une ligne, mesure et langage sur une autre. */
+@media(max-width:1010px) and (max-height:500px){
+ body.showCode #right{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tabs files" "work work" "bench foot"}
+ #right #tabs{grid-area:tabs;height:44px;border-right:1px solid var(--line)}
+ #right #tabs button{padding:0 12px}
+ #right #files{grid-area:files;height:44px}
+ #right #editor,#right #serialView,#right #scopeView{grid-area:work;min-height:0}
+ #right #editor{padding-top:6px}
+ #right #bench{grid-area:bench;min-height:44px;padding:4px 12px;border-top:1px solid var(--line)}
+ #right #editorFoot{grid-area:foot;height:auto;min-height:44px;border-top:1px solid var(--line)}
+ #right .handle{display:none}
+ /* Moniteur série : les trois rangées de réglages côte à côte, le journal dessous. */
+ #right #serialView{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #right #serialView #baud{min-width:96px}
+ #right #serialView label:has(#logFilter){font-size:0;flex:1 1 130px}
+ #right #serialView #logFilter{font-size:14px;width:100%;min-height:40px}
+ #right #serialView>.row{padding:2px 8px;gap:2px 6px;align-content:center}
+ #right #serialView>#terminal,#right #serialView>#send,#right #serialView>#serialChart{grid-column:1/-1}
+ #right #serialView #terminal{min-height:0;padding:8px 14px}
+ #right #serialView #send{padding:2px 8px}
+}
+
+/* 2. Canevas bas et large : quatre blocs d'outils de deux colonnes, le long des bords.
+   Les boutons vont par paires (sélection et main, annuler et rétablir, moins et plus).
+   Le montage garde toute la hauteur entre les deux colonnes. */
+/* Un canevas étroit et presque carré garde la disposition du téléphone : deux colonnes n'y tiennent pas. */
+@container canvas (orientation:landscape) and (max-height:560px) and ((min-width:541px) or (min-aspect-ratio:13/10)){
+ .float{display:grid;grid-template-columns:repeat(2,44px);grid-auto-rows:44px;padding:3px;gap:0;transform:none}
+ .float i{display:none}
+ .float button{width:44px;min-width:44px;height:44px;padding:0}
+ #modes span,#modes #only{display:none}
+ #percent{display:none}
+ #tools{top:8px;left:8px}
+ #modes{top:auto;left:8px;bottom:max(8px,var(--safeB))}
+ #snaps{top:8px;bottom:auto;left:auto;right:calc(8px + var(--safeR))}
+ #zoom{top:auto;left:auto;bottom:max(8px,var(--safeB));right:calc(8px + var(--safeR))}
+ #tools,#modes,#snaps,#zoom{transform:none}
+ .guided #tools,body.hideLib #tools{top:8px}
+ body.leftHand #zoom,body.leftHand #snaps{left:auto;right:calc(8px + var(--safeR))}
+ #props{top:8px;left:50%;transform:translateX(-50%);max-width:calc(100% - 230px)}
+
+ /* Barre d'un exemple : une seule ligne en bas, entre les deux colonnes d'outils.
+    Le titre est déjà dans l'en-tête ; les réglages, les températures et l'aide se suivent. */
+ #exampleBar #barFault .i{display:none}
+ #exampleBar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;bottom:max(8px,var(--safeB));width:min(480px,calc(100% - 236px - var(--safeR)));margin-left:calc(var(--safeR) / -2);padding:4px 6px}
+ #exampleBar>div:first-child{display:contents}
+ #exampleBar strong{display:none}
+ #exampleBar #temps{flex:1;order:1;display:flex;gap:4px}
+ #exampleBar #exampleHelp{order:2}
+ #exampleBar #barSliders,#exampleBar #barMessage{order:3;flex-basis:100%}
+ #exampleBar #barMessage{padding-block:0 2px;font-size:11px;line-height:1.4}
+ #exampleBar #barMessage:empty{display:none}
+
+ /* Accueil du canevas vide : entre les deux colonnes d'outils, défilant s'il manque de hauteur. */
+ #welcome{inset:8px calc(118px + var(--safeR)) max(8px,var(--safeB)) 118px;width:auto;max-height:calc(100% - 16px - var(--safeB));padding:14px 16px;gap:8px}
+ #welcome .starts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+
+/* Canevas étroit (téléphone, ou panneau ouvert à côté sur tablette) : disposition téléphone,
+   outils en ligne sous les vues, zoom et aimantation en bas. */
+@container canvas (max-width:540px) and (orientation:portrait){
+ #tools{left:10px;top:62px;flex-direction:row}
+ #tools i{height:18px;width:1px;border:0;border-left:1px solid var(--line);margin:0 2px}
+ .guided #tools,body.hideLib #tools{top:62px}
+ #modes{top:10px}
+ #modes button{padding:0 10px}
+ #zoom{bottom:10px;left:10px}
+ #snaps{bottom:10px;right:10px}
+ #exampleBar{bottom:66px;padding:3px 7px;font-size:11px}
+ #exampleBar button .i{display:none}
+}
+
+/* 3. Largeur moyenne et hauteur normale : tablette en portrait, écran pliable ouvert,
+   fenêtre partagée. Le montage reste visible ; le catalogue ou le code s'ouvre à côté. */
+@media(min-width:700px) and (max-width:1010px) and (min-height:501px){
+ body.showLibrary #canvas,body.showCode #canvas{display:block}
+ body.showLibrary #library{width:clamp(300px,40vw,360px);border-right:1px solid var(--line)}
+ body.showCode #right{width:clamp(340px,46vw,440px);border-left:1px solid var(--line)}
+ #mobile{justify-content:center;gap:8px;padding-inline:max(12px,var(--safeL)) max(12px,var(--safeR))}
+ #mobile button{flex:0 1 200px;gap:8px}
+}
+
+/* 4. Écran pliable qui annonce son pli (Chrome sur pliable aujourd'hui ; Safari le jour où il le fera).
+   Rien d'important sous la charnière : chaque panneau prend une moitié de l'écran. */
+@media(horizontal-viewport-segments:2){
+ /* Livre ouvert : le montage d'un côté, le catalogue ou le code de l'autre. */
+ body.showCode #canvas,body.showLibrary #canvas{display:block}
+ body.showCode #right{display:flex;width:calc(100vw - env(viewport-segment-left 1 0));margin-left:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));border-left:0}
+ body.showLibrary #library{display:flex;width:calc(env(viewport-segment-right 0 0) - var(--railW,0px));margin-right:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));border-right:0}
+}
+@media(vertical-viewport-segments:2){
+ /* Posé sur la table : le montage en haut, le catalogue ou le code en bas, sous la charnière. */
+ main{flex-direction:column}
+ body.showCode #canvas,body.showLibrary #canvas{display:block;flex:none;height:calc(env(viewport-segment-bottom 0 0) - env(viewport-segment-top 0 0) - var(--headH,56px))}
+ body.showCode #right,body.showLibrary #library{display:flex;width:auto;flex:1;min-height:0;margin-top:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0));border:0}
+}
+
+/* Grand écran tactile (iPad en paysage, grand iPad en portrait) : cibles de 44 px au doigt. */
+@media(min-width:1011px) and (pointer:coarse){
+ #top button,#canvas .float button,#tabs button,#files button{min-height:44px;min-width:44px}
+ #top{height:68px}
+ .part{min-height:96px}
+}

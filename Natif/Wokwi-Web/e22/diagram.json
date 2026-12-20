@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "cpu",
+      "top": 60,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "chip-oce22x1",
+      "id": "unit",
+      "top": 60,
+      "left": 240,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "unit:GND",
+      "cpu:GND.2",
+      "black",
+      []
+    ],
+    [
+      "unit:3V3",
+      "cpu:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "unit:EN",
+      "cpu:4",
+      "green",
+      []
+    ],
+    [
+      "unit:RDY",
+      "cpu:5",
+      "green",
+      []
+    ]
+  ]
+}

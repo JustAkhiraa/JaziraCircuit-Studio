@@ -1,0 +1,52 @@
+{
+  "name": "Essai · Orange Pi Zero 3",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "orange3",
+      "x": 101,
+      "y": -15
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 382,
+      "y": 539,
+      "value": 330
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "anodeRight": true,
+      "color": "#f3262c",
+      "x": 222,
+      "y": 523
+    }
+  ],
+  "wires": [
+    [
+      "cpu:h3",
+      "R:2",
+      2,
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      0,
+      []
+    ],
+    [
+      "D:K",
+      "cpu:h25",
+      1,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "const int LED = 229;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}",
+    "main.py": "from machine import Pin\nfrom time import sleep\n\nled = Pin(229, Pin.OUT)\n\nwhile True:\n    led.on()\n    sleep(0.5)\n    led.off()\n    sleep(0.5)"
+  },
+  "activeFile": "sketch.ino"
+}

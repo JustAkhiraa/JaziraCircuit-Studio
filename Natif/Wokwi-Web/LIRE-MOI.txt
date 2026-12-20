@@ -1,0 +1,4 @@
+Dans un projet Wokwi temporaire, ouvre le menu des fichiers puis Upload file(s).
+Choisis ensemble les fichiers .chip.c et .chip.json du dossier souhaité. Copie ensuite les contenus de diagram.json et sketch.ino et lance la simulation. La commande Fit (F) cadre les cartes.
+Dans 14-cartes, chaque carte pilote sa LED indépendamment. Les cinq autres dossiers conservent le contrôleur S3 du projet de périphérique. GPIO5 n’est câblé que sur E22. Pour les quatre autres essais, observe le voyant de sortie sur le composant.
+Le dossier profils contient les 19 projets individuels pour le studio. Les essais Wokwi Web utilisent les fichiers C. Les diagnostics S31 et C61 et le cas Wi-Fi sont documentés dans le fichier README.md à la racine.

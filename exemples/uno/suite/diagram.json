@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "wokwi-arduino-uno",
+      "top": 331,
+      "left": 46,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "bb",
+      "type": "wokwi-breadboard-half",
+      "top": 36,
+      "left": 0,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "L10",
+      "type": "wokwi-led",
+      "top": 4,
+      "left": 76,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    },
+    {
+      "id": "R10",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 97,
+      "rotate": 90,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "L9",
+      "type": "wokwi-led",
+      "top": 4,
+      "left": 157,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    },
+    {
+      "id": "R9",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 178,
+      "rotate": 90,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "L8",
+      "type": "wokwi-led",
+      "top": 4,
+      "left": 238,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    },
+    {
+      "id": "R8",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 258,
+      "rotate": 90,
+      "attrs": {
+        "value": "330"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:GND.1",
+      "bb:bn.1",
+      "black",
+      []
+    ],
+    [
+      "L10:A",
+      "bb:8t.a",
+      "red",
+      []
+    ],
+    [
+      "L10:C",
+      "bb:6t.a",
+      "black",
+      []
+    ],
+    [
+      "R10:1",
+      "bb:8t.e",
+      "red",
+      []
+    ],
+    [
+      "R10:2",
+      "bb:8b.f",
+      "blue",
+      []
+    ],
+    [
+      "cpu:10",
+      "bb:8b.j",
+      "blue",
+      []
+    ],
+    [
+      "bb:6t.e",
+      "bb:bn.5",
+      "black",
+      []
+    ],
+    [
+      "L9:A",
+      "bb:15t.a",
+      "red",
+      []
+    ],
+    [
+      "L9:C",
+      "bb:13t.a",
+      "black",
+      []
+    ],
+    [
+      "R9:1",
+      "bb:15t.e",
+      "red",
+      []
+    ],
+    [
+      "R9:2",
+      "bb:15b.f",
+      "blue",
+      []
+    ],
+    [
+      "cpu:9",
+      "bb:15b.j",
+      "blue",
+      []
+    ],
+    [
+      "bb:13t.e",
+      "bb:bn.11",
+      "black",
+      []
+    ],
+    [
+      "L8:A",
+      "bb:22t.a",
+      "red",
+      []
+    ],
+    [
+      "L8:C",
+      "bb:20t.a",
+      "black",
+      []
+    ],
+    [
+      "R8:1",
+      "bb:22t.e",
+      "red",
+      []
+    ],
+    [
+      "R8:2",
+      "bb:22b.f",
+      "blue",
+      []
+    ],
+    [
+      "cpu:8",
+      "bb:22b.j",
+      "blue",
+      []
+    ],
+    [
+      "bb:20t.e",
+      "bb:bn.17",
+      "black",
+      []
+    ]
+  ]
+}

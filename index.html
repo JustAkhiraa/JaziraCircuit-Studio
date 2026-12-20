@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* iPhone et iPad : pas de zoom automatique quand on touche un champ. Le pincement reste possible. */if(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))document.querySelector('meta[name=viewport]').content+=',maximum-scale=1'</script>
+<title>JaziraCircuit Studio</title>
+<link rel="icon" href="logo.svg">
+<!-- Écran d'accueil (iPhone, iPad, Android) : icône, nom court, couleur de la barre d'état. -->
+<link rel="apple-touch-icon" href="icones/ecran-accueil-180.png">
+<meta name="apple-mobile-web-app-title" content="JaziraCircuit">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b1c23">
+<script>/* Le manifeste ne se lit qu'en http : ouvert par double-clic, la page resterait sans erreur. */if(location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}</script>
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/responsive.css">
+<link rel="stylesheet" href="css/feedback.css">
+<link rel="stylesheet" href="css/tools.css">
+<link rel="stylesheet" href="css/workshop.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/electric.css">
+<link rel="stylesheet" href="css/blocks.css">
+<link rel="stylesheet" href="css/instruments.css"><link rel="stylesheet" href="css/network.css"><link rel="stylesheet" href="css/exchange.css"><link rel="stylesheet" href="css/learning.css">
+<link rel="stylesheet" href="css/adaptive.css">
+</head>
+<body>
+<header id="top"></header>
+<main>
+ <aside id="library">
+  <div id="heading"><h1>Composants</h1></div>
+  <label id="find"><input type="search" id="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rechercher…" aria-label="Rechercher un composant"><kbd>/</kbd></label>
+  <div id="list"></div>
+ </aside>
+ <section id="canvas" aria-label="Montage électronique">
+  <svg id="stage" xmlns="http://www.w3.org/2000/svg" tabindex="0" aria-label="Canevas de câblage"></svg>
+  <nav id="modes" class="float"></nav>
+  <div id="tools" class="float"></div>
+  <div id="zoom" class="float"></div>
+  <div id="snaps" class="float"></div>
+  <div id="props" hidden></div>
+  <div id="toast" role="status" hidden></div>
+ </section>
+ <aside id="right">
+  <nav id="tabs"></nav>
+  <div id="files"></div>
+  <section id="editor"><div id="lines"></div><div id="source"><pre id="highlight" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Programme"></textarea></div></section>
+  <div id="editorFoot"></div>
+ </aside>
+</main>
+<footer id="status"></footer>
+<nav id="mobile"></nav>
+<div id="tip" hidden></div>
+<div id="menu" hidden></div>
+<script src="js/version.js"></script><script src="js/icons.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/model.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/board-specs.js"></script><script src="js/trace.js"></script><script src="js/live-faults.js"></script><script src="js/net.js"></script><script src="js/rfid-lib.js"></script><script src="js/net-socket.js"></script><script src="js/net-async.js"></script><script src="js/net-arduino.js"></script><script src="js/net-time.js"></script><script src="js/arduino-json.js"></script><script src="js/serial.js"></script><script src="js/net-python.js"></script><script src="js/cpp.js"></script><script src="js/wasm-guard.js"></script><script src="js/engine.js"></script>
+<script src="js/electric.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/modules.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/diagnostics.js"></script>
+<script src="js/programs.js"></script>
+<script src="js/projects.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/versions.js"></script><script src="js/formats.js"></script>
+<script src="js/board-tools.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/wiring.js"></script>
+<script src="js/comfort.js"></script>
+<script src="js/ledc.js"></script><script src="js/extra.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/editor-tools.js"></script>
+<script src="js/bench.js"></script>
+<script src="js/training.js"></script>
+<script src="js/esp-family.js"></script>
+<script src="js/python-translate.js"></script>
+<script src="js/pymini.js"></script>
+<script src="js/micro-async.js"></script><script src="js/micro-bus.js"></script><script src="js/micropython.js"></script>
+<script src="js/esp32-examples.js"></script>
+<script src="js/starters.js"></script>
+<script src="js/next-boards.js"></script><script src="js/pinouts.js"></script>
+<script src="js/compat.js"></script>
+<script src="js/peripherals.js"></script>
+<script src="js/module-wasm.js"></script><script src="js/native.js"></script><script src="js/exchange.js"></script>
+<script src="js/import-check.js"></script>
+<script src="js/led-help.js"></script>
+<script src="js/cross.js"></script><script src="js/fixtures.js"></script>
+<script src="js/buses.js"></script>
+<script src="js/hardware-art.js"></script>
+<script src="js/collection.js"></script><script src="js/devices.js"></script><script src="js/oled-lib.js"></script><script src="js/display-bus.js"></script><script src="js/portable.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/firmwares-locaux.js"></script><script src="js/symbols.js"></script><script src="js/avr.js"></script><script src="js/analysis-tools.js"></script><script src="js/lab-tools.js"></script><script src="js/chip-run.js"></script><script src="js/chip-panel.js"></script><script src="js/library-index.js"></script><script src="js/libraries.js"></script><script src="js/blocks.js"></script><script src="js/blocks-panel.js"></script>
+<script src="js/home.js"></script><script src="js/autosave.js"></script><script src="js/selection.js"></script><script src="js/adaptive.js"></script><script src="js/circuit-read.js"></script>
+<script src="js/electric-lab.js"></script><script src="js/motor-model.js"></script><script src="js/host-link.js"></script><script src="js/board-notes.js"></script>
+<script src="js/trace-panel.js"></script><script src="js/faults-panel.js"></script><script src="js/share.js"></script><script src="js/gate-links.js"></script><script src="js/gateway.js"></script><script src="js/builder.js"></script><script src="js/firmware-panel.js"></script><script src="js/net-panel.js"></script><script src="js/serial-panel.js"></script><script src="js/net-examples.js"></script><script src="js/esp32-projects.js"></script><script src="js/report.js"></script><script src="js/view-link.js"></script><script src="js/model-versions.js"></script><script src="js/model-catalogue.js"></script>
+<script src="js/exercises.js"></script><script src="js/exercise-list.js"></script><script src="js/exercise-panel.js"></script>
+<script src="js/describe.js"></script><script src="js/reader.js"></script><script src="js/touch.js"></script><script src="js/motion.js"></script><script src="js/workspace.js"></script><script src="js/fluidity.js"></script>
+<script src="js/studio.js"></script>
+</body>
+</html>

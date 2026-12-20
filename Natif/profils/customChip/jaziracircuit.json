@@ -1,0 +1,83 @@
+{
+  "name": "Essai · Puce personnalisée",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "s3",
+      "x": 475,
+      "y": 72
+    },
+    {
+      "id": "unit",
+      "type": "customChip",
+      "x": 65,
+      "y": 238,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 220,
+      "color": "#f3262c",
+      "common": "cathode",
+      "logic": "XOR"
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 238,
+      "y": 463,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 330,
+      "color": "#f3262c",
+      "common": "cathode"
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "x": 85,
+      "y": 448,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 220,
+      "color": "#f3262c",
+      "common": "cathode"
+    }
+  ],
+  "wires": [
+    [
+      "unit:P1",
+      "cpu:l3",
+      2,
+      []
+    ],
+    [
+      "unit:P2",
+      "cpu:r0",
+      1,
+      []
+    ],
+    [
+      "unit:P3",
+      "R:2",
+      2,
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      0,
+      []
+    ],
+    [
+      "D:K",
+      "cpu:r0",
+      1,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "// Essai local · Puce personnalisée\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(4, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(4, HIGH);\n  delay(500);\n  digitalWrite(4, LOW);\n  delay(500);\n}",
+    "main.py": "print(\"Bonjour !\")"
+  },
+  "activeFile": "sketch.ino"
+}

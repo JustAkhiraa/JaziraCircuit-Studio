@@ -1,0 +1,52 @@
+{
+  "name": "Essai · ESP32-P4 Function EV Board",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "p4",
+      "x": 59,
+      "y": 74
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 382,
+      "y": 539,
+      "value": 330
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "anodeRight": true,
+      "color": "#f3262c",
+      "x": 222,
+      "y": 523
+    }
+  ],
+  "wires": [
+    [
+      "cpu:h18",
+      "R:2",
+      2,
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      0,
+      []
+    ],
+    [
+      "D:K",
+      "cpu:h6",
+      1,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "const int LED = 4;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}",
+    "main.py": "from machine import Pin\nfrom time import sleep\n\nled = Pin(4, Pin.OUT)\n\nwhile True:\n    led.on()\n    sleep(0.5)\n    led.off()\n    sleep(0.5)"
+  },
+  "activeFile": "sketch.ino"
+}

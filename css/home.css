@@ -1,0 +1,97 @@
+/* Accueil sur le canevas vide. Le canevas reste clair dans les deux thèmes. */
+#welcome{position:absolute;inset:64px 12px 72px;margin:auto;height:fit-content;max-height:calc(100% - 136px);overflow:auto;width:min(460px,calc(100% - 24px));z-index:2;background:white;color:#232638;border:1px solid #dee0eb;border-radius:14px;box-shadow:0 10px 32px #1c283824;padding:20px;display:flex;flex-direction:column;gap:12px}
+#welcome h2{margin:0;font-size:18px;letter-spacing:-.3px}
+#welcome h3{margin:6px 0 0;font-size:13px;color:#4c5166;font-weight:600}
+#welcome p{margin:0;color:#4c5166;font-size:13.5px;line-height:1.5;max-width:65ch}
+#welcome .starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#welcome .starts button{height:auto;min-height:46px;white-space:normal;justify-content:flex-start;text-align:left;padding:8px 12px;background:#f1effb;color:#3d2c86;border:1px solid #e1dcf6}
+#welcome .starts button:hover{background:#e6e0fb;color:#2c1e6b}
+#welcome .starts .primary{grid-column:1/-1;justify-content:center;background:#6845c2;color:white;border-color:#6845c2;font-weight:600}
+#welcome .starts .primary:hover{background:#5a37b3;color:white}
+#welcome .recent{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.recentCard,.exCard{display:flex;flex-direction:column;align-items:stretch;height:auto;padding:6px;gap:6px;white-space:normal;text-align:left;border:1px solid var(--line);background:var(--raise);color:var(--fg)}
+#welcome .recentCard{border-color:#dee0eb;background:#f7f8fb;color:#232638}
+.recentCard span,.exCard span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere;text-align:left}
+.recentCard b,.exCard b{font-size:12.5px;font-weight:600;line-height:1.3}
+.recentCard small,.exCard small{font-size:11.5px;color:var(--dim);font-weight:400;line-height:1.35}
+#welcome .recentCard small{color:#565b70}
+.preview{display:block;width:100%;height:84px;background:#f8fafc;border:1px solid #e4e6ef;border-radius:8px}
+.preview.empty{display:flex;align-items:center;justify-content:center;gap:8px;color:#565b70;font-size:12px}
+.draftNote{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:44px;padding:8px 12px;white-space:normal;text-align:left;justify-content:flex-start;background:#fff4dc;color:#6b4300;border:1px solid #f0d394;font-size:13px}
+.draftNote:hover{background:#ffecc2;color:#553500}
+
+/* Galerie d'exemples et liste des projets. */
+.exGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px}
+.exCard .preview{height:110px}
+.startRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.projects10 .filters{display:grid;grid-template-columns:2fr repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.projects10 .find6{flex-direction:row;align-items:center;gap:0;border:1px solid var(--line);border-radius:7px;background:var(--raise);padding-left:8px}
+.projects10 .find6 input{border:0;background:none}
+#projectCount{color:var(--dim);font-size:12.5px}
+.projectList{display:flex;flex-direction:column;gap:6px}
+.projectRow{display:flex;gap:6px;align-items:stretch}
+.projectRow .filePick{flex:1;height:auto;min-height:52px;padding:6px 12px}
+.projectRow .filePick span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1;min-width:0;text-align:left}
+.projectRow small{color:var(--dim);font-weight:400;font-size:12px}
+.projectRow .trashRow{flex:none;width:46px}
+.panel button.danger{background:#a22237;border-color:#a22237;color:white}
+.tagBox{border:1px solid var(--line);border-radius:9px;padding:4px 10px!important}
+.panel .tagBox summary{min-height:44px}
+.tagBox[open]{display:flex;flex-direction:column;gap:9px;padding-bottom:10px!important}
+.trashItem{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.trashItem>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.trashItem small{color:var(--dim)}
+.draftView .preview{height:180px}
+
+/* Sauvegarde et onglets concurrents : messages persistants sur le canevas. */
+#saved.failed{color:var(--danger);cursor:pointer;font-weight:600}
+#saveAlert,#conflict{position:absolute;z-index:5;top:60px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,94%);display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:9px 12px;border-radius:11px;box-shadow:0 8px 26px #1c28382e;font-size:13px;line-height:1.45}
+#saveAlert{background:#5b202b;color:white}
+#conflict{background:#2b2350;color:white}
+#saveAlert span,#conflict span{flex:1 1 220px}
+#saveAlert button,#conflict button{color:white;background:#ffffff26;height:auto;min-height:36px;white-space:normal}
+#saveAlert button:hover,#conflict button:hover{background:#ffffff40;color:white}
+#conflict .primary{background:white;color:#2b2350;font-weight:600}
+#conflict .primary:hover{background:#ece6ff;color:#2b2350}
+
+/* Rectangle de sélection et éléments retenus. */
+#marquee{position:absolute;z-index:4;pointer-events:none;border:1.5px solid #6a3df0;background:#7851ff14;border-radius:3px}
+#marquee.touch{border-style:dashed;background:#7851ff0d}
+#marquee span{position:absolute;left:0;top:-24px;white-space:nowrap;background:#3b2a86;color:white;font-size:11.5px;padding:2px 7px;border-radius:5px}
+#stage [data-wire].marked>path:nth-child(2){stroke:#b59bff;stroke-width:8}
+
+@media(max-width:1010px){
+ #welcome .starts button,.projectRow .trashRow{min-height:48px}
+ .projects10 .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .projects10 .filters .find6{grid-column:1/-1}
+}
+@media(max-width:660px){
+ /* Sous la barre d'outils horizontale, au-dessus du zoom. */
+ #welcome{inset:128px 8px 68px;padding:16px;gap:10px;max-height:calc(100% - 196px)}
+ #welcome .recent{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #welcome .recent .recentCard:nth-child(3){display:none}
+ .startRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trashItem{grid-template-columns:1fr}
+ #saveAlert,#conflict{top:auto;bottom:118px}
+}
+/* Aligner et répartir, rotation de groupe. */
+.alignRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:6px;margin-bottom:8px}
+.alignRow button{justify-content:center;min-height:44px;white-space:nowrap}
+.panel h3{margin:10px 0 6px;font-size:13px;color:var(--soft)}
+.mirror .i{transform:scaleX(-1)}
+#props .primary{background:#6845c2;color:#fff;padding:0 12px}
+@media(hover:hover){#props .primary:hover{background:#5a37b3;color:#fff}}
+/* Lecture du circuit : trous reliés, bornes testées, isolement, fils superposés, longueurs. */
+#stage .pin.netShown{fill:#7851ff59;stroke:#6f4ced;stroke-width:1.5}
+#stage .pin.probed{fill:#08734d88;stroke:#08734d;stroke-width:2}
+#stage .dimmed{opacity:.14;transition:opacity .2s}
+#showAll{left:50%;transform:translateX(-50%);top:70px;padding:0 12px;gap:6px;height:40px;color:#633ae2;font-weight:600}
+#wirePick{position:fixed;z-index:95;display:flex;flex-direction:column;gap:2px;min-width:220px;max-width:min(360px,92vw);padding:6px;background:var(--raise);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 22px #10122260;font-size:13px}
+#wirePick b{padding:4px 6px 6px;color:var(--soft);font-weight:600}
+#wirePick button{justify-content:flex-start;height:auto;min-height:40px;white-space:normal;text-align:left}
+#wirePick i,.lengths i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lengths{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.lengths th,.lengths td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.lengths td:not(:first-child),.lengths th:not(:first-child){text-align:right}
+#refResult ul{margin:4px 0 8px;padding-left:18px;font-size:13px;line-height:1.6}
+#refResult .ok{color:var(--green)}

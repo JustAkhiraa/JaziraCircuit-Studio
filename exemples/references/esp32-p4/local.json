@@ -1,0 +1,8 @@
+{
+  "title": "Écran OLED sur les broches I²C par défaut",
+  "date": "2026-12-21",
+  "board": "p4",
+  "run": 500,
+  "oled": { "SDA": 7, "SCL": 8 },
+  "pixels": { "lit": 2768, "hash": 2032348544 }
+}

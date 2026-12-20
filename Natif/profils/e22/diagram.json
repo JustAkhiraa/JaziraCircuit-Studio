@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "board-esp32-s3-devkitc-1",
+      "top": 52,
+      "left": 342,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "unit",
+      "type": "chip-oce22x1",
+      "top": 171,
+      "left": 47,
+      "rotate": 0,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "unit:GND",
+      "cpu:GND.2",
+      "black",
+      []
+    ],
+    [
+      "unit:3V3",
+      "cpu:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "unit:EN",
+      "cpu:4",
+      "green",
+      []
+    ],
+    [
+      "unit:RDY",
+      "cpu:5",
+      "green",
+      []
+    ]
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Noms des broches et entrée analogique",
+  "date": "2026-12-21",
+  "board": "s3",
+  "run": 1000,
+  "pots": { "4": 512, "5": 1023 },
+  "gaps": { "MV": "Wokwi passe par sa courbe d’étalonnage (1898 mV). Le studio rend la tension réelle de l’entrée (1652 mV pour 512/1023 de 3,3 V)." }
+}

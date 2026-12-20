@@ -1,0 +1,449 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "wokwi-arduino-uno",
+      "top": 414,
+      "left": 62,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "bb",
+      "type": "wokwi-breadboard-half",
+      "top": 36,
+      "left": 0,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "L2",
+      "type": "wokwi-led",
+      "top": 29,
+      "left": 438,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R2",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 40,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L3",
+      "type": "wokwi-led",
+      "top": 134,
+      "left": 438,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R3",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 86,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L4",
+      "type": "wokwi-led",
+      "top": 239,
+      "left": 438,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R4",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 132,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L5",
+      "type": "wokwi-led",
+      "top": 134,
+      "left": 533,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R5",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 178,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L6",
+      "type": "wokwi-led",
+      "top": 29,
+      "left": 628,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R6",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 224,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L7",
+      "type": "wokwi-led",
+      "top": 134,
+      "left": 628,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R7",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 270,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    },
+    {
+      "id": "L8",
+      "type": "wokwi-led",
+      "top": 239,
+      "left": 628,
+      "rotate": 0,
+      "attrs": {
+        "color": "#2685ff"
+      }
+    },
+    {
+      "id": "R8",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 316,
+      "rotate": 90,
+      "attrs": {
+        "value": "150"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:GND.1",
+      "bb:bn.1",
+      "black",
+      []
+    ],
+    [
+      "R2:1",
+      "bb:3t.e",
+      "green",
+      []
+    ],
+    [
+      "R2:2",
+      "bb:3b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:3b.j",
+      "bb:bn.2",
+      "black",
+      []
+    ],
+    [
+      "L2:C",
+      "bb:3t.a",
+      "green",
+      [
+        "v12.24",
+        "h-46.08",
+        "v-110.16",
+        "h-349.92"
+      ]
+    ],
+    [
+      "cpu:2",
+      "L2:A",
+      "blue",
+      [
+        "v-80.64",
+        "h221.04",
+        "v-246.96",
+        "h-36.72"
+      ]
+    ],
+    [
+      "R3:1",
+      "bb:7t.e",
+      "green",
+      []
+    ],
+    [
+      "R3:2",
+      "bb:7b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:7b.j",
+      "bb:bn.5",
+      "black",
+      []
+    ],
+    [
+      "L3:C",
+      "bb:7t.a",
+      "green",
+      [
+        "v12.24",
+        "h-39.6",
+        "v-223.92",
+        "h-310.32"
+      ]
+    ],
+    [
+      "cpu:3",
+      "L3:A",
+      "blue",
+      [
+        "v-72",
+        "h225.36",
+        "v-150.48",
+        "h-28.08"
+      ]
+    ],
+    [
+      "R4:1",
+      "bb:11t.e",
+      "green",
+      []
+    ],
+    [
+      "R4:2",
+      "bb:11b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:11b.j",
+      "bb:bn.8",
+      "black",
+      []
+    ],
+    [
+      "L4:C",
+      "bb:11t.a",
+      "green",
+      [
+        "v12.24",
+        "h-33.12",
+        "v-337.68",
+        "h-270.72"
+      ]
+    ],
+    [
+      "cpu:4",
+      "L4:A",
+      "blue",
+      [
+        "v-63.36",
+        "h210.24",
+        "v-54"
+      ]
+    ],
+    [
+      "R5:1",
+      "bb:15t.e",
+      "green",
+      []
+    ],
+    [
+      "R5:2",
+      "bb:15b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:15b.j",
+      "bb:bn.11",
+      "black",
+      []
+    ],
+    [
+      "L5:C",
+      "bb:15t.a",
+      "green",
+      [
+        "v20.16",
+        "h-121.68",
+        "v-249.12",
+        "h-231.12"
+      ]
+    ],
+    [
+      "cpu:5",
+      "L5:A",
+      "blue",
+      [
+        "v-54.72",
+        "h318.24",
+        "v-167.76"
+      ]
+    ],
+    [
+      "R6:1",
+      "bb:19t.e",
+      "green",
+      []
+    ],
+    [
+      "R6:2",
+      "bb:19b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:19b.j",
+      "bb:bn.14",
+      "black",
+      []
+    ],
+    [
+      "L6:C",
+      "bb:19t.a",
+      "green",
+      [
+        "v28.08",
+        "h-210.24",
+        "v-160.56",
+        "h-191.52"
+      ]
+    ],
+    [
+      "cpu:6",
+      "L6:A",
+      "blue",
+      [
+        "v-46.08",
+        "h462.96",
+        "v-281.52",
+        "h-36.72"
+      ]
+    ],
+    [
+      "R7:1",
+      "bb:23t.e",
+      "green",
+      []
+    ],
+    [
+      "R7:2",
+      "bb:23b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:23b.j",
+      "bb:bn.17",
+      "black",
+      []
+    ],
+    [
+      "L7:C",
+      "bb:23t.a",
+      "green",
+      [
+        "v28.08",
+        "h-203.76",
+        "v-274.32",
+        "h-151.92"
+      ]
+    ],
+    [
+      "cpu:7",
+      "L7:A",
+      "blue",
+      [
+        "v-37.44",
+        "h467.28",
+        "v-185.04",
+        "h-28.08"
+      ]
+    ],
+    [
+      "R8:1",
+      "bb:27t.e",
+      "green",
+      []
+    ],
+    [
+      "R8:2",
+      "bb:27b.f",
+      "black",
+      []
+    ],
+    [
+      "bb:27b.j",
+      "bb:bn.20",
+      "black",
+      []
+    ],
+    [
+      "L8:C",
+      "bb:27t.a",
+      "green",
+      [
+        "v28.08",
+        "h-197.28",
+        "v-388.08",
+        "h-112.32"
+      ]
+    ],
+    [
+      "cpu:8",
+      "L8:A",
+      "blue",
+      [
+        "v-28.8",
+        "h452.16",
+        "v-88.56"
+      ]
+    ]
+  ]
+}

@@ -1,0 +1,1 @@
+void setup(){Serial.begin(115200);pinMode(4,OUTPUT);pinMode(5,INPUT);} void loop(){digitalWrite(4,HIGH);delay(40);Serial.print("H=");Serial.println(digitalRead(5));delay(460);digitalWrite(4,LOW);delay(40);Serial.print("L=");Serial.println(digitalRead(5));delay(460);}

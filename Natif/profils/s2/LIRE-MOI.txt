@@ -1,0 +1,53 @@
+JaziraCircuit Studio · Modules pour l’API Chips de Wokwi
+Le projet complet se rouvre dans JaziraCircuit avec jaziracircuit.json.
+Sur Wokwi Web, dans un projet vide, ouvre le menu des fichiers puis Upload file(s). Sélectionne les paires .chip.json et .chip.c. Remplace diagram.json par celui du dossier.
+Ajouter les sections de modules.toml dans wokwi.toml. Cette option .chip.wasm est destinée aux outils externes.
+Le programme GPIO est inclus dans la puce. Laisse sketch.ino vide avec void setup(){} void loop(){}. Modifie le programme dans le studio puis exporte à nouveau. Aucun système d’exploitation, processeur ni radio ne sont émulés.
+Les tests dans Wokwi Web portent sur les exemples en C. Les fichiers .wasm ont été exécutés localement.
+Moteur CC : plein = avant, moitié = arrière, vide = arrêt. Pas à pas : position modulo 16. RC : barre de charge estimée sur 3,3 V, sans rétroaction sur le réseau.
+
+ESP32-S2-DevKitC-1
+  l0_3V3
+  l1_3V3
+  l2
+  l3_GPIO4
+  l4_GPIO5
+  l5_GPIO6
+  l6_GPIO7
+  l7_GPIO15
+  l8_GPIO16
+  l9_GPIO17
+  l10_GPIO18
+  l11_GPIO8
+  l12_GPIO3
+  l13_GPIO46
+  l14_GPIO9
+  l15_GPIO10
+  l16_GPIO11
+  l17_GPIO12
+  l18_GPIO13
+  l19_GPIO14
+  l20_5V
+  l21_GND
+  r0_GND
+  r1_GPIO43
+  r2_GPIO44
+  r3_GPIO1
+  r4_GPIO2
+  r5_GPIO42
+  r6_GPIO41
+  r7_GPIO40
+  r8_GPIO39
+  r9_GPIO38
+  r10_GPIO37
+  r11_GPIO36
+  r12_GPIO35
+  r13_GPIO0
+  r14_GPIO45
+  r15_GPIO34
+  r16_GPIO33
+  r17_GPIO21
+  r18_GPIO20
+  r19_GPIO19
+  r20_GND
+  r21_GND

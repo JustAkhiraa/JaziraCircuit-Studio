@@ -1,0 +1,33 @@
+{
+  "name": "Orange Pi Zero 3",
+  "author": "JaziraCircuit Studio",
+  "pins": [
+    "h1_3V3",
+    "h2_5V",
+    "h3_GPIO229",
+    "h4_5V",
+    "h5_GPIO228",
+    "h6_GND",
+    "h7_GPIO73",
+    "h8_GPIO226",
+    "h9_GND",
+    "h10_GPIO227",
+    "h11_GPIO70",
+    "h12_GPIO75",
+    "h13_GPIO69",
+    "h14_GND",
+    "h15_GPIO72",
+    "h16_GPIO79",
+    "h17_3V3",
+    "h18_GPIO78",
+    "h19_GPIO231",
+    "h20_GND",
+    "h21_GPIO232",
+    "h22_GPIO71",
+    "h23_GPIO230",
+    "h24_GPIO233",
+    "h25_GND",
+    "h26_GPIO74"
+  ],
+  "controls": []
+}

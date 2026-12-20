@@ -1,0 +1,123 @@
+/* Points 91 à 100 : barre d'exercice, multimètre, liste des pièces, loupe de choix au doigt, animations réduites, affichage allégé.
+   Le canevas reste clair dans les deux thèmes : la barre et la loupe aussi. */
+
+/* ── Barre d'exercice ── */
+#exoBar{position:absolute;z-index:4;bottom:76px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));max-height:min(40%,250px);overflow:auto;overscroll-behavior:contain;background:white;color:#232638;border:1px solid #dee0eb;border-radius:12px;box-shadow:0 8px 26px #1c283826;padding:8px 12px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5}
+#exoBar header{display:flex;align-items:center;gap:8px;height:auto;padding:0;background:none;border:0}
+#exoBar .exoCount{font-size:12px;font-weight:600;color:#4c3a9e;white-space:nowrap}
+#exoBar button{color:#4c3a9e;min-height:36px}
+#exoBar button:hover{background:#efeafd}
+.exoDots{flex:1;display:flex;gap:3px;margin:0;padding:0;list-style:none;min-width:0}
+.exoDots li{flex:1;height:5px;border-radius:3px;background:#e3e4ec}
+.exoDots .done{background:#6845c2}
+.exoDots .now{background:repeating-linear-gradient(90deg,#6845c2 0 4px,#c9bdf2 4px 7px)}
+#exoBar h2{margin:0;font-size:15px;line-height:1.35;letter-spacing:-.2px}
+#exoBar .exoText{margin:0;max-width:65ch;color:#3b3f52}
+.exoState{margin:0;color:#4c5166;font-size:12.5px}
+.exoState.warn{color:#9b1c35;font-weight:550}
+.exoHint{margin:0;padding:7px 9px;border-radius:8px;background:#fff4dc;color:#553500}
+.exoHint b{margin-right:6px}
+.exoActs,.exoExtra{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.exoActs button{flex:1 1 120px;background:#f1effb;border:1px solid #e1dcf6}
+#exoBar .exoActs .primary,#exoBar .exoExtra .primary{background:#6845c2;color:white;border-color:#6845c2}
+#exoBar .exoActs .primary:hover,#exoBar .exoExtra .primary:hover{background:#5a37b3;color:white}
+.exoChoices{display:flex;flex-direction:column;gap:5px;width:100%}
+#exoBar .exoChoices button{justify-content:flex-start;text-align:left;white-space:normal;height:auto;min-height:40px;padding:6px 10px;background:#f7f8fb;border:1px solid #dee0eb;color:#232638}
+#exoBar .exoChoices button[aria-pressed=true]{border-color:#9b1c35;background:#fdecef}
+#exoBar .hold{background:#f7f8fb;border:1px solid #dee0eb;color:#232638}
+#exoBar .hold[aria-pressed=true]{background:#2b2350;color:white;border-color:#2b2350}
+#exoBar.folded .exoText,#exoBar.folded .exoExtra,#exoBar.folded .exoState,#exoBar.folded .exoHint,#exoBar.folded .exoActs{display:none}
+#exoBar.folded h2{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Un message (fil en cours, pointes du multimètre) : la barre se replie et le message se pose juste au-dessus, dans la place gardée. */
+#canvas:has(#guide:not([hidden])) #exoBar :is(.exoText,.exoExtra,.exoState,.exoHint,.exoActs){display:none}
+#canvas:has(#guide:not([hidden])) #exoBar h2{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#canvas:has(#exoBar) #guide{bottom:calc(var(--exoH,0px) + 84px)}
+#canvas:has(#exoBar) #toast{bottom:calc(var(--exoH,0px) + 86px)}
+.exo #welcome{display:none}
+#stage .exoFlash{filter:drop-shadow(0 0 7px #f5a524) drop-shadow(0 0 2px #b26b00);animation:exoPulse 1s ease-in-out 3}
+@keyframes exoPulse{50%{opacity:.55}}
+
+/* Rangée dans le panneau de droite (grand écran) : elle suit le thème, le montage n'est jamais caché. */
+#right>#exoBar{position:static;transform:none;width:auto;max-height:46%;flex:none;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:var(--base);color:var(--fg);padding:10px 14px 12px}
+#right>#exoBar .exoCount,#right>#exoBar button{color:var(--accent)}
+#right>#exoBar button:hover{background:var(--hover)}
+#right>#exoBar .exoText{color:var(--soft)}
+#right>#exoBar .exoState{color:var(--dim)}
+#right>#exoBar .exoState.warn{color:var(--danger)}
+#right>#exoBar .exoActs button{background:var(--raise);border-color:var(--line)}
+#right>#exoBar .exoDots li{background:var(--line)}
+#right>#exoBar .exoDots .done{background:var(--accent)}
+#right>#exoBar .exoDots .now{background:repeating-linear-gradient(90deg,var(--accent) 0 4px,var(--wash) 4px 7px)}
+#right>#exoBar .exoChoices button,#right>#exoBar .hold{background:var(--raise);border-color:var(--line);color:var(--fg)}
+#right>#exoBar .exoChoices button[aria-pressed=true]{border-color:var(--danger)}
+#right>#exoBar .hold[aria-pressed=true]{background:var(--accent);color:var(--base)}
+#right>#exoBar .exoHint{background:#fff4dc;color:#553500}
+#right>#exoBar .primary,#right>#exoBar .primary:hover{color:white}
+.meterActs{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.meterActs button{flex:1 1 110px}
+#exoBar .meterActs button{border:1px solid #dee0eb;background:#f7f8fb}
+#exoBar .meterActs .primary{background:#6845c2;color:white;border-color:#6845c2}
+#right>#exoBar .meterActs button{border-color:var(--line);background:var(--raise)}
+#right>#exoBar .meterActs .primary{background:#6845c2;color:white;border-color:#6845c2}
+/* Multimètre : un afficheur sombre, lisible sans la couleur grâce aux libellés des pointes. */
+.meter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;width:100%;padding:8px 10px;border-radius:9px;background:#1e2421;color:#e7f5ea}
+.meter p{margin:0;font-size:12px;line-height:1.6}
+.meter output{font:600 24px/1 ui-monospace,Menlo,monospace;color:#b9f5c9;text-align:right;min-width:6ch}
+.meter small{grid-column:1/-1;color:#b9c4bc;font-size:11.5px}
+.probe{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.probe.red{background:#ff5a5f}.probe.black{background:#111;box-shadow:0 0 0 1.5px #e7f5ea}
+
+/* Galerie, liste des étapes, bilan. */
+.exoCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}
+.exoCard{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--raise)}
+.exoCard h3{margin:0;font-size:14px}
+.exoCard p{margin:0;font-size:13px}
+.exoCard small{color:var(--dim)}
+.exoCard .exoProgress{color:var(--accent);font-weight:600}
+.exoCard .pair{margin-top:auto}
+.exoList{display:flex;flex-direction:column;gap:6px;margin:0;padding-left:22px}
+.exoList li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:8px}
+.exoList li::marker{color:var(--dim)}
+.exoList .done::marker{color:var(--green)}
+.exoList .now{background:var(--wash)}
+.exoList span{font-size:13px;color:var(--soft)}
+.exoList small{font-size:12px;color:var(--dim)}
+.exoList .anTools{flex-direction:row;display:flex;gap:4px}
+.describe{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.55;user-select:text}
+
+/* ── Lecteur d'écran : liste des pièces, visible seulement quand elle a le focus ── */
+.srOnly,#partNav:not(:focus-within){position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#partNav:focus-within{position:absolute;z-index:8;top:10px;left:max(10px,var(--safeL));width:min(340px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:white;color:#232638;border:2px solid #6845c2;border-radius:12px;box-shadow:0 10px 30px #1c28382e;padding:10px}
+#partNav h2{margin:0 0 6px;font-size:14px}
+#partNav ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+#partNav button{width:100%;height:auto;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal;padding:6px 9px;color:#232638;line-height:1.4;font-size:13px}
+#partNav button:focus-visible{outline:2px solid #6845c2;background:#efeafd}
+#partNav p{margin:8px 0 0;font-size:12px;color:#4c5166}
+
+/* ── Loupe de choix des bornes, au doigt ── */
+#pinChooser{position:fixed;z-index:96;background:white;color:#232638;border:2px solid #6845c2;border-radius:14px;box-shadow:0 12px 34px #1c283840;padding:6px;display:flex;flex-direction:column;gap:4px}
+#pinChooser header{display:flex;align-items:center;justify-content:space-between;height:auto;padding:0 0 0 6px;background:none;border:0;font-size:13px}
+#pinChooser header button{min-width:44px;min-height:44px;color:#232638}
+#pinChooser .lens{position:relative;overflow:hidden;border-radius:10px;background:#f8fafc}
+#pinChooser svg{width:100%;height:100%;display:block}
+#pinChooser .lens button{position:absolute;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;background:#6845c21f;border:2px solid #6845c2;color:#2b1d6e}
+#pinChooser .lens button span{position:absolute;top:44px;font-size:10px;font-weight:700;color:#2b1d6e;background:#ffffffe6;border-radius:4px;padding:0 3px;pointer-events:none}
+#pinChooser .lens button:focus-visible,#pinChooser .lens button:hover{background:#6845c2;color:white}
+#pinChooser p{margin:0;padding:0 6px 4px;font-size:13px;font-weight:550;max-width:300px}
+
+/* ── Animations réduites : aucun mouvement décoratif ; l'état reste visible ── */
+.calm *,.calm *::before,.calm *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+.calm button:active:not(:disabled){transform:none}
+.calm .part:hover svg{transform:none}
+
+/* ── Affichage allégé : sans ombres, le déplacement d'un grand montage reste fluide ── */
+.lite #stage .device:not(.selected):not(.marked){filter:none}
+.lite .part>svg{filter:none}
+
+@media(max-width:1010px){#exoBar button,#exoBar .exoChoices button{min-height:44px}#canvas:has(#props:not([hidden])) #exoBar{display:none}}
+@media(max-width:660px){#exoBar{bottom:66px;padding:6px 9px 8px;font-size:12.5px;max-height:38%}#exoBar h2{font-size:14px}#canvas:has(#exoBar) #toast{bottom:calc(var(--exoH,0px) + 74px)}}
+/* Canevas bas et large : la barre tient entre les deux colonnes d'outils, comme celle d'un exemple. */
+@container canvas (orientation:landscape) and (max-height:560px) and ((min-width:541px) or (min-aspect-ratio:13/10)){
+ #exoBar{bottom:max(8px,var(--safeB));width:min(480px,calc(100% - 236px - var(--safeR)));margin-left:calc(var(--safeR) / -2);max-height:calc(100% - 16px)}
+}
+@container canvas (max-width:540px) and (orientation:portrait){#exoBar{bottom:66px}}

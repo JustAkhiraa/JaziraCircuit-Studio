@@ -1,0 +1,41 @@
+JaziraCircuit Studio · Modules pour l’API Chips de Wokwi
+Le projet complet se rouvre dans JaziraCircuit avec jaziracircuit.json.
+Sur Wokwi Web, dans un projet vide, ouvre le menu des fichiers puis Upload file(s). Sélectionne les paires .chip.json et .chip.c. Remplace diagram.json par celui du dossier.
+Ajouter les sections de modules.toml dans wokwi.toml. Cette option .chip.wasm est destinée aux outils externes.
+Le programme du contrôleur d’origine reste à compiler pour sa cible.
+Les tests dans Wokwi Web portent sur les exemples en C. Les fichiers .wasm ont été exécutés localement.
+Moteur CC : plein = avant, moitié = arrière, vide = arrêt. Pas à pas : position modulo 16. RC : barre de charge estimée sur 3,3 V, sans rétroaction sur le réseau.
+
+Puce personnalisée
+  P1
+  P2
+  P3
+  P17
+  P18
+  P19
+  P20
+  P21
+  P22
+  P23
+  P24
+  P25
+  P26
+  P27
+  P28
+  P29
+  P30
+  P31
+  P32
+  P4
+  P5
+  P6
+  P7
+  P8
+  P9
+  P10
+  P11
+  P12
+  P13
+  P14
+  P15
+  P16

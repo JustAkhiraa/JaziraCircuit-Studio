@@ -1,0 +1,54 @@
+{
+  "name": "Essai · ESP32-E22-M2-1",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "s3",
+      "x": 475,
+      "y": 72
+    },
+    {
+      "id": "unit",
+      "type": "e22",
+      "x": 65,
+      "y": 238,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 220,
+      "color": "#f3262c",
+      "common": "cathode"
+    }
+  ],
+  "wires": [
+    [
+      "unit:GND",
+      "cpu:r0",
+      1,
+      []
+    ],
+    [
+      "unit:3V3",
+      "cpu:l0",
+      0,
+      []
+    ],
+    [
+      "unit:EN",
+      "cpu:l3",
+      2,
+      []
+    ],
+    [
+      "unit:RDY",
+      "cpu:l4",
+      2,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "// Essai local · ESP32-E22-M2-1\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(4, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(4,HIGH);\n  delay(40);\n  Serial.println(digitalRead(5));\n  delay(460);\n  digitalWrite(4,LOW);\n  delay(500);\n}",
+    "main.py": "print(\"Bonjour !\")"
+  },
+  "activeFile": "sketch.ino"
+}

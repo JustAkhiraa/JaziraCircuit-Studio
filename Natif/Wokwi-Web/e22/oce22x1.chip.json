@@ -1,0 +1,11 @@
+{
+  "name": "ESP32-E22-M2-1",
+  "author": "JaziraCircuit Studio",
+  "pins": [
+    "3V3",
+    "GND",
+    "EN",
+    "RDY"
+  ],
+  "controls": []
+}

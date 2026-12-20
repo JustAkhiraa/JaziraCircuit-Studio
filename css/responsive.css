@@ -1,0 +1,72 @@
+body.hideLib #library,body.focusCode #library,body.focusCode #canvas{display:none}
+body.focusCode #right{width:100%}
+body.hideLib #tools{top:80px}
+@media(min-width:1500px){#lines,#highlight,#code{font-size:14px}}
+@media(max-width:1200px){
+ .clock small{display:none}
+ #library{width:223px}
+ #list{padding-inline:10px}
+ #tools{top:80px;left:12px}
+ #right{width:328px}
+ #tabs button{padding:0 6px}
+ #lines,#highlight,#code{font-size:12px}
+ #lines{width:40px;padding-right:12px}
+ #title{max-width:13vw}
+ header{gap:4px;padding-inline:12px}
+ .brand{font-size:15px}
+ #export span{display:none}
+ .part{font-size:11.5px}
+}
+@media(max-width:1010px){
+ #mobile{display:flex;justify-content:space-evenly;background:var(--bar);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ #mobile button{height:52px;font-size:12px;flex:1}
+ #mobile .active{color:var(--accent)}
+ body:not(.showLibrary) #library,body:not(.showCode) #right,#collapse,#expand,footer #saved,footer i:last-of-type{display:none}
+ body.showLibrary #library,body.showCode #right{display:flex;width:100%;border:0}
+ body.showLibrary #canvas,body.showCode #canvas{display:none}
+ #run span{display:none}
+ #run,button,summary,#find,#tabs button,.float button{min-height:44px;min-width:44px}
+ #files{height:46px}
+ #tabs{justify-content:space-around}
+ #editor{padding-top:12px}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+ #list{padding-inline:16px}
+ .part{height:105px;font-size:12px}
+ .clock{margin:0}
+ .brand strong{display:none}
+ #tools{top:15px}
+ #tools,#snaps,#zoom,#modes{padding:3px;gap:0}
+ #modes{top:15px}
+ #title{max-width:26vw}
+ #lines,#highlight,#code{font-size:14px}
+}
+@media(max-width:660px){
+ header{height:56px;padding:0 6px;gap:1px}
+ header i,header .pen,header .clock,.brand strong,#board,#status i{display:none}
+ .brand{margin:0 3px}
+ .brand img{width:28px}
+ #title{max-width:100%;font-size:13px}
+ .project{flex:1}
+ header .grow{display:none}
+ #run,#stop,#step,#export,#theme{padding:0;min-width:44px;border:0}
+ #tools{left:10px;top:70px;flex-direction:row}
+ #tools i{height:18px;width:1px;border-left:1px solid var(--line)}
+ #modes{top:10px}
+ #modes button{padding:0 10px}
+ #zoom{bottom:10px;left:10px}
+ #snaps{bottom:10px;right:10px}
+ #mobile button{gap:4px;flex-direction:column;font-size:11px}
+ #status{padding:0 10px;gap:5px;font-size:11px}
+ #props{top:126px;width:max-content}
+ #lines,#highlight,#code{font-size:13px}
+ #menu{top:52px}
+}
+@media(max-width:480px){#counts .i{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Téléphone : le journal série garde la place, les réglages se serrent sur trois lignes courtes. */
+@media(max-width:660px){
+ #serialView .row{padding:4px 10px;gap:4px 8px}
+ #serialView label:has(#logFilter){flex:1 1 150px;font-size:0}
+ #serialView #logFilter{font-size:14px;width:100%;min-height:40px}
+ body #bench{min-height:48px;padding:6px 12px}
+}

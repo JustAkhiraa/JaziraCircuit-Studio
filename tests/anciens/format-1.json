@@ -1,0 +1,130 @@
+{
+ "name": "LED et bouton",
+ "parts": [
+  {
+   "id": "board",
+   "type": "half",
+   "x": 36,
+   "y": 273
+  },
+  {
+   "id": "cpu",
+   "type": "esp",
+   "x": 112,
+   "y": 0
+  },
+  {
+   "id": "R",
+   "type": "res",
+   "x": 212,
+   "y": 386,
+   "value": 220
+  },
+  {
+   "id": "D",
+   "type": "led",
+   "x": 276,
+   "y": 402,
+   "color": "#f3262c"
+  },
+  {
+   "id": "B",
+   "type": "button",
+   "x": 420,
+   "y": 447
+  }
+ ],
+ "wires": [
+  [
+   "cpu:b0",
+   "board:+0",
+   0,
+   [
+    [
+     160,
+     210
+    ],
+    [
+     76,
+     210
+    ]
+   ]
+  ],
+  [
+   "cpu:b1",
+   "board:-2",
+   1,
+   [
+    [
+     180,
+     230
+    ],
+    [
+     108,
+     230
+    ]
+   ]
+  ],
+  [
+   "cpu:b4",
+   "board:j7",
+   2,
+   [
+    [
+     240,
+     251
+    ],
+    [
+     164,
+     251
+    ]
+   ]
+  ],
+  [
+   "cpu:b8",
+   "board:j21",
+   3,
+   [
+    [
+     320,
+     222
+    ],
+    [
+     388,
+     222
+    ]
+   ]
+  ],
+  [
+   "board:-11",
+   "board:j15",
+   1,
+   [
+    [
+     284,
+     328
+    ],
+    [
+     292,
+     328
+    ]
+   ]
+  ],
+  [
+   "board:-20",
+   "board:j25",
+   1,
+   [
+    [
+     460,
+     328
+    ],
+    [
+     452,
+     328
+    ]
+   ]
+  ]
+ ],
+ "code": "// LED et bouton poussoir\nconst int LED = 4;\nconst int BOUTON = 18;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BOUTON, INPUT_PULLUP);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  int etat = digitalRead(BOUTON);\n\n  if (etat == LOW) {\n    digitalWrite(LED, HIGH);\n    Serial.println(\"LED allumée\");\n  } else {\n    digitalWrite(LED, LOW);\n  }\n\n  delay(50);\n}"
+}

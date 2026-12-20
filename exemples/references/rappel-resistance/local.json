@@ -1,0 +1,9 @@
+{
+  "title": "Rappel interne derrière une résistance",
+  "date": "2026-12-21",
+  "board": "uno",
+  "diagram": true,
+  "run": 600,
+  "expected": { "RAPPEL": "0011", "SANS": "0011" },
+  "gaps": { "RAPPEL": "Wokwi lit 1 en permanence : son rappel l’emporte sur la résistance de 220 Ω. Le studio calcule le pont formé par les deux résistances (0,03 V), comme sur une vraie carte." }
+}

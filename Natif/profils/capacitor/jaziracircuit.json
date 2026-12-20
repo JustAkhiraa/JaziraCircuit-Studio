@@ -1,0 +1,60 @@
+{
+  "name": "Essai · Condensateur",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "s3",
+      "x": 475,
+      "y": 72
+    },
+    {
+      "id": "unit",
+      "type": "capacitor",
+      "x": 65,
+      "y": 238,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 220,
+      "color": "#f3262c",
+      "common": "cathode",
+      "capacitance": 100
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 255,
+      "y": 178,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 1000,
+      "color": "#f3262c",
+      "common": "cathode"
+    }
+  ],
+  "wires": [
+    [
+      "unit:1",
+      "R:1",
+      2,
+      []
+    ],
+    [
+      "R:2",
+      "cpu:l3",
+      2,
+      []
+    ],
+    [
+      "unit:2",
+      "cpu:r0",
+      1,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "// Essai local · Condensateur\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(4, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(4, HIGH);\n  delay(500);\n  digitalWrite(4, LOW);\n  delay(500);\n}",
+    "main.py": "print(\"Bonjour !\")"
+  },
+  "activeFile": "sketch.ino"
+}

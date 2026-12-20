@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "chip-ocpi5x0",
+      "top": 45,
+      "left": 45,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "R",
+      "type": "wokwi-resistor",
+      "top": 382,
+      "left": 240,
+      "rotate": 0,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "D",
+      "type": "wokwi-led",
+      "top": 326,
+      "left": 144,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:h7_GPIO4",
+      "R:2",
+      "green",
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      "red",
+      []
+    ],
+    [
+      "D:C",
+      "cpu:h6_GND",
+      "black",
+      []
+    ]
+  ]
+}

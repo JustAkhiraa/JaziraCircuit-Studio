@@ -1,0 +1,60 @@
+{
+  "name": "Essai · Moteur CC",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "s3",
+      "x": 475,
+      "y": 72
+    },
+    {
+      "id": "unit",
+      "type": "motor",
+      "x": 65,
+      "y": 238,
+      "anodeRight": true,
+      "rowContacts": true,
+      "value": 220,
+      "color": "#f3262c",
+      "common": "cathode"
+    }
+  ],
+  "wires": [
+    [
+      "unit:GND",
+      "cpu:r0",
+      1,
+      []
+    ],
+    [
+      "unit:VCC",
+      "cpu:l0",
+      0,
+      []
+    ],
+    [
+      "unit:IN1",
+      "cpu:l0",
+      0,
+      []
+    ],
+    [
+      "unit:IN2",
+      "cpu:r0",
+      1,
+      []
+    ],
+    [
+      "unit:PWM",
+      "cpu:l3",
+      2,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "// Essai local · Moteur CC\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(4, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(4, HIGH);\n  delay(500);\n  digitalWrite(4, LOW);\n  delay(500);\n}",
+    "main.py": "print(\"Bonjour !\")"
+  },
+  "activeFile": "sketch.ino"
+}

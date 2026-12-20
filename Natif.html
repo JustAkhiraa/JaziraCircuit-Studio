@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* iPhone et iPad : pas de zoom automatique quand on touche un champ. Le pincement reste possible. */if(/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))document.querySelector('meta[name=viewport]').content+=',maximum-scale=1'</script>
+<title>Modules et firmwares · JaziraCircuit Studio</title><link rel="icon" href="logo.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#1c1e2d;font:15px/1.53 system-ui}header{background:#1b1b25;color:#fafaff}main,nav,.hero{width:min(1120px,94%);margin:auto}nav,section,.row,.actions,article{display:flex;align-items:center;gap:14px}nav{padding:21px 0;border-bottom:1px solid #ffffff24}nav a{color:#ccc3ff}nav a:first-child{display:flex;align-items:center;gap:9px;color:white;font-size:17px;margin-right:auto}nav img{width:29px}a{color:#583cc4;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}.hero{padding:36px 0 42px}h1{font-size:clamp(28px,4vw,40px);margin:0;line-height:1.13;letter-spacing:-.04em}.hero p{max-width:740px;color:#cecedb;margin:14px 0 0;font-size:16px}main{padding:32px 0 68px}section{align-items:stretch}section article{flex:1;align-items:flex-start;flex-direction:column;gap:9px;padding:21px}article,details{background:white;border:1px solid #dedfeb;border-radius:13px}article:target{outline:2px solid #967aff}article p{margin:0;color:#52566b}section .actions{margin-top:auto}h2,h3{margin:0;letter-spacing:-.02em}h2{font-size:21px}h3{font-size:17px}small,.tag{font-weight:650;font-size:13px;color:#106849}.pending{color:#8e5505}button,input{font:inherit;padding:9px 14px;border:1px solid #d5d7e4;border-radius:9px;background:white;color:#5136bd}button{cursor:pointer;font-weight:600}button:hover{background:#efecff}button:focus-visible,a:focus-visible{outline:3px solid #9479fb}button#recheck{background:#6645dc;border:0;color:#fff}input{color:inherit;width:235px;max-width:100%}.row{margin:34px 0 16px;flex-wrap:wrap}.row div,.grow{flex:1}.row small{color:#555a72}.actions{flex-wrap:wrap;font-size:14px}.module{padding:16px 21px;margin:9px 0;gap:20px;scroll-margin:20px}.module figure{margin:0;width:85px;display:grid;place-items:center}.module figure svg{width:85px;height:65px}.module p{font-size:14px}.module small{display:block;margin-top:3px}details{margin-top:16px;padding:14px 19px}summary{cursor:pointer;font-weight:600}li{margin:8px 0}code{font-size:13px}footer{margin-top:20px;color:#51566d}.hide{display:none}
+@media(max-width:800px){section{flex-direction:column}.row div{flex-basis:100%}.module{flex-wrap:wrap;gap:11px}.actions{width:100%}.module .actions{border-top:1px solid #efeff5;padding-top:12px}.module figure,.module figure svg{width:55px}nav{flex-wrap:wrap}.hero{padding:24px 0}input{flex:1;min-width:120px}.grow{min-width:165px}}
+</style></head>
+<body><header><nav><a href="index.html"><img src="logo.svg" alt="">JaziraCircuit Studio</a><a href="Comparaisons.html">Les 125 essais ↗</a></nav>
+<div class="hero"><h1>Modules et firmwares Wokwi</h1><p>Les cartes gardent leurs propres broches. Les essais ci-dessous distinguent la mesure réalisée sur Wokwi du contrôle que tu peux relancer ici, hors ligne.</p></div></header>
+<main><section>
+<article id="s31"><small>✓ Mesuré dans Wokwi</small><h2>ESP32-S31</h2><p>GPIO2 → GPIO4 donne <b>10</b> avec le cavalier et <b>11</b> une fois débranché. Firmware de diagnostic pour simulateur uniquement.</p><div class="actions"><a href="index.html#comparaison-s31">Ouvrir</a><a download href="Natif/esp32s31/diagram.json">Diagramme ↓</a><a download href="Natif/esp32s31/firmware.bin">Binaire ↓</a></div></article>
+<article id="c61"><small>✓ Mesuré dans Wokwi</small><h2>ESP32-C61</h2><p>GPIO2 → GPIO4 donne <b>10</b> avec le cavalier et <b>11</b> une fois débranché. Firmware de diagnostic pour simulateur uniquement.</p><div class="actions"><a href="index.html#comparaison-c61">Ouvrir</a><a download href="Natif/esp32c61/diagram.json">Diagramme ↓</a><a download href="Natif/esp32c61/firmware.bin">Binaire ↓</a></div></article>
+<article id="wifi"><small class="pending">À valider dans Wokwi</small><h2>Point d’accès Atelier</h2><p>Connexion et déconnexion simulées localement. Wokwi demande Hobby+ ou Pro pour le réseau personnalisé.</p><div class="actions"><a href="index.html#comparaison-wifi">Ouvrir</a><a download href="Natif/wifi/diagram.json">Diagramme ↓</a><a download href="Natif/wifi/sketch.ino">Code ↓</a></div></article>
+</section>
+<details><summary>Comment rejouer les essais sur Wokwi Web ?</summary>
+<ol><li>Pour le S31 et le C61, colle le diagramme dans un projet temporaire. Clique dans l’éditeur de code, presse F1, choisis <b>Upload Firmware and Start Simulation</b> et ouvre le binaire du même modèle. Lis le port série. Les fichiers sont réservés au simulateur.</li>
+<li>Pour les modules, décompresse le ZIP. Dans le menu des fichiers de Wokwi, choisis <b>Upload file(s)</b> et sélectionne ensemble les fichiers <code>.chip.c</code> et <code>.chip.json</code>. Remplace ensuite le contenu de <code>diagram.json</code>.</li>
+<li>Pour les 14 cartes GPIO, le programme est inclus dans la puce. Laisse <code>void setup(){} void loop(){}</code> dans le sketch. Pour les cinq périphériques, copie le sketch de leur hôte ESP32-S3. Lance la simulation. Les modules sont représentés en boîtiers génériques sur Wokwi.</li></ol></details>
+<div class="row"><div><h2>19 modules personnalisés</h2><small id="score" role="status">Mesures locales en cours…</small></div><input id="filter" type="search" aria-label="Filtrer les modules" placeholder="Modèle ou broche…"><button id="recheck">Relancer les tests</button></div>
+<div id="items"></div><footer>Les 14 cartes exécutent un sous-ensemble GPIO. Les périphériques reproduisent les signaux indiqués. Les tests ne couvrent ni un système d’exploitation, ni une radio, ni un processeur complet. <a href="Natif/README.md">Protocole et limites</a></footer></main>
+<script src="js/draw.js"></script>
+<script src="js/model.js"></script>
+<script src="js/boards.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/board-specs.js"></script><script src="js/trace.js"></script><script src="js/live-faults.js"></script><script src="js/net.js"></script><script src="js/rfid-lib.js"></script><script src="js/net-socket.js"></script><script src="js/net-async.js"></script><script src="js/net-arduino.js"></script><script src="js/net-time.js"></script><script src="js/arduino-json.js"></script><script src="js/serial.js"></script><script src="js/net-python.js"></script><script src="js/cpp.js"></script><script src="js/engine.js"></script>
+<script src="js/electric.js"></script>
+<script src="js/programs.js"></script>
+<script src="js/modules.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/versions.js"></script>
+<script src="js/board-tools.js"></script>
+<script src="js/ledc.js"></script><script src="js/extra.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/editor-tools.js"></script>
+<script src="js/bench.js"></script>
+<script src="js/training.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/esp-family.js"></script>
+<script src="js/python-translate.js"></script>
+<script src="js/esp32-examples.js"></script>
+<script src="js/starters.js"></script>
+<script src="js/next-boards.js"></script>
+<script src="js/pinouts.js"></script>
+<script src="js/compat.js"></script>
+<script src="js/peripherals.js"></script>
+<script src="js/exchange.js"></script>
+<script src="js/led-help.js"></script>
+<script src="js/buses.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/hardware-art.js"></script>
+<script src="js/portable.js"></script>
+<script src="js/devices.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/cross.js"></script>
+<script src="js/fixtures.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/module-wasm.js"></script><script src="js/native.js"></script><script src="js/wasm-guard.js"></script><script src="js/bench-native.js"></script><script src="js/module-page.js"></script></body></html>

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "wokwi-arduino-uno",
+      "top": 331,
+      "left": 46,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "bb",
+      "type": "wokwi-breadboard-half",
+      "top": 36,
+      "left": 0,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "L13",
+      "type": "wokwi-led",
+      "top": 4,
+      "left": 168,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    },
+    {
+      "id": "R13",
+      "type": "wokwi-resistor",
+      "top": 130,
+      "left": 166,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:GND.1",
+      "bb:bn.1",
+      "black",
+      []
+    ],
+    [
+      "R13:1",
+      "bb:14t.e",
+      "red",
+      []
+    ],
+    [
+      "R13:2",
+      "bb:14b.f",
+      "blue",
+      []
+    ],
+    [
+      "L13:A",
+      "bb:16t.a",
+      "red",
+      []
+    ],
+    [
+      "L13:C",
+      "bb:14t.a",
+      "black",
+      []
+    ],
+    [
+      "bb:14b.j",
+      "bb:bn.12",
+      "black",
+      []
+    ],
+    [
+      "cpu:13",
+      "bb:16t.e",
+      "blue",
+      []
+    ]
+  ]
+}

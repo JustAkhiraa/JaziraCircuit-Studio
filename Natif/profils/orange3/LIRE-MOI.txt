@@ -1,0 +1,35 @@
+JaziraCircuit Studio · Modules pour l’API Chips de Wokwi
+Le projet complet se rouvre dans JaziraCircuit avec jaziracircuit.json.
+Sur Wokwi Web, dans un projet vide, ouvre le menu des fichiers puis Upload file(s). Sélectionne les paires .chip.json et .chip.c. Remplace diagram.json par celui du dossier.
+Ajouter les sections de modules.toml dans wokwi.toml. Cette option .chip.wasm est destinée aux outils externes.
+Le programme GPIO est inclus dans la puce. Laisse sketch.ino vide avec void setup(){} void loop(){}. Modifie le programme dans le studio puis exporte à nouveau. Aucun système d’exploitation, processeur ni radio ne sont émulés.
+Les tests dans Wokwi Web portent sur les exemples en C. Les fichiers .wasm ont été exécutés localement.
+Moteur CC : plein = avant, moitié = arrière, vide = arrêt. Pas à pas : position modulo 16. RC : barre de charge estimée sur 3,3 V, sans rétroaction sur le réseau.
+
+Orange Pi Zero 3
+  h1_3V3
+  h2_5V
+  h3_GPIO229
+  h4_5V
+  h5_GPIO228
+  h6_GND
+  h7_GPIO73
+  h8_GPIO226
+  h9_GND
+  h10_GPIO227
+  h11_GPIO70
+  h12_GPIO75
+  h13_GPIO69
+  h14_GND
+  h15_GPIO72
+  h16_GPIO79
+  h17_3V3
+  h18_GPIO78
+  h19_GPIO231
+  h20_GND
+  h21_GPIO232
+  h22_GPIO71
+  h23_GPIO230
+  h24_GPIO233
+  h25_GND
+  h26_GPIO74

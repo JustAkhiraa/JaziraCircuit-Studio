@@ -1,0 +1,611 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "dependencies": {},
+  "parts": [
+    {
+      "type": "chip-ocpi5x0",
+      "id": "pi5",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d0",
+      "top": -100,
+      "left": 78,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r0",
+      "left": 146,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocpi4x0",
+      "id": "pi4",
+      "top": 0,
+      "left": 242,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d1",
+      "top": -100,
+      "left": 320,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "left": 388,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocorange3x0",
+      "id": "orange3",
+      "top": 0,
+      "left": 484,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d2",
+      "top": -100,
+      "left": 562,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "left": 630,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocorange5x0",
+      "id": "orange5",
+      "top": 0,
+      "left": 726,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d3",
+      "top": -100,
+      "left": 804,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "left": 872,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocberryx0",
+      "id": "berry",
+      "top": 0,
+      "left": 968,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d4",
+      "top": -100,
+      "left": 1046,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r4",
+      "left": 1114,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocbanana0x0",
+      "id": "banana0",
+      "top": 0,
+      "left": 1210,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d5",
+      "top": -100,
+      "left": 1288,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r5",
+      "left": 1356,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocgreenx0",
+      "id": "green",
+      "top": 0,
+      "left": 1452,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d6",
+      "top": -100,
+      "left": 1530,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r6",
+      "left": 1598,
+      "top": 28,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocbonex0",
+      "id": "bone",
+      "top": 490,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d7",
+      "top": 390,
+      "left": 78,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r7",
+      "left": 146,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-oclattex0",
+      "id": "latte",
+      "top": 490,
+      "left": 242,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d8",
+      "top": 390,
+      "left": 320,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r8",
+      "left": 388,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocdeltax0",
+      "id": "delta",
+      "top": 490,
+      "left": 484,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d9",
+      "top": 390,
+      "left": 562,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r9",
+      "left": 630,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocs2x0",
+      "id": "s2",
+      "top": 490,
+      "left": 726,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d10",
+      "top": 390,
+      "left": 804,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r10",
+      "left": 872,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-ocp4x0",
+      "id": "p4",
+      "top": 490,
+      "left": 968,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d11",
+      "top": 390,
+      "left": 1046,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r11",
+      "left": 1114,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-och21x0",
+      "id": "h21",
+      "top": 490,
+      "left": 1210,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d12",
+      "top": 390,
+      "left": 1288,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r12",
+      "left": 1356,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "chip-och4x0",
+      "id": "h4",
+      "top": 490,
+      "left": 1452,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "d13",
+      "top": 390,
+      "left": 1530,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r13",
+      "left": 1598,
+      "top": 518,
+      "attrs": {
+        "value": "330"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "pi5:h7_GPIO4",
+      "r0:2",
+      "green",
+      []
+    ],
+    [
+      "r0:1",
+      "d0:A",
+      "green",
+      []
+    ],
+    [
+      "d0:C",
+      "pi5:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "pi4:h7_GPIO4",
+      "r1:2",
+      "green",
+      []
+    ],
+    [
+      "r1:1",
+      "d1:A",
+      "green",
+      []
+    ],
+    [
+      "d1:C",
+      "pi4:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "orange3:h3_GPIO229",
+      "r2:2",
+      "green",
+      []
+    ],
+    [
+      "r2:1",
+      "d2:A",
+      "green",
+      []
+    ],
+    [
+      "d2:C",
+      "orange3:h25_GND",
+      "black",
+      []
+    ],
+    [
+      "orange5:h3_GPIO47",
+      "r3:2",
+      "green",
+      []
+    ],
+    [
+      "r3:1",
+      "d3:A",
+      "green",
+      []
+    ],
+    [
+      "d3:C",
+      "orange5:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "berry:h3_GPIO3",
+      "r4:2",
+      "green",
+      []
+    ],
+    [
+      "r4:1",
+      "d4:A",
+      "green",
+      []
+    ],
+    [
+      "d4:C",
+      "berry:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "banana0:h3_GPIO3",
+      "r5:2",
+      "green",
+      []
+    ],
+    [
+      "r5:1",
+      "d5:A",
+      "green",
+      []
+    ],
+    [
+      "d5:C",
+      "banana0:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "green:h4_GPIO4",
+      "r6:2",
+      "green",
+      []
+    ],
+    [
+      "r6:1",
+      "d6:A",
+      "green",
+      []
+    ],
+    [
+      "d6:C",
+      "green:h1_GND",
+      "black",
+      []
+    ],
+    [
+      "bone:h4_GPIO4",
+      "r7:2",
+      "green",
+      []
+    ],
+    [
+      "r7:1",
+      "d7:A",
+      "green",
+      []
+    ],
+    [
+      "d7:C",
+      "bone:h1_GND",
+      "black",
+      []
+    ],
+    [
+      "latte:h7_GPIO4",
+      "r8:2",
+      "green",
+      []
+    ],
+    [
+      "r8:1",
+      "d8:A",
+      "green",
+      []
+    ],
+    [
+      "d8:C",
+      "latte:h1_GND",
+      "black",
+      []
+    ],
+    [
+      "delta:h7_GPIO4",
+      "r9:2",
+      "green",
+      []
+    ],
+    [
+      "r9:1",
+      "d9:A",
+      "green",
+      []
+    ],
+    [
+      "d9:C",
+      "delta:h1_GND",
+      "black",
+      []
+    ],
+    [
+      "s2:l3_GPIO4",
+      "r10:2",
+      "green",
+      []
+    ],
+    [
+      "r10:1",
+      "d10:A",
+      "green",
+      []
+    ],
+    [
+      "d10:C",
+      "s2:l21_GND",
+      "black",
+      []
+    ],
+    [
+      "p4:h18_GPIO4",
+      "r11:2",
+      "green",
+      []
+    ],
+    [
+      "r11:1",
+      "d11:A",
+      "green",
+      []
+    ],
+    [
+      "d11:C",
+      "p4:h6_GND",
+      "black",
+      []
+    ],
+    [
+      "h21:t5_GPIO4",
+      "r12:2",
+      "green",
+      []
+    ],
+    [
+      "r12:1",
+      "d12:A",
+      "green",
+      []
+    ],
+    [
+      "d12:C",
+      "h21:b0_GND",
+      "black",
+      []
+    ],
+    [
+      "h4:t5_GPIO4",
+      "r13:2",
+      "green",
+      []
+    ],
+    [
+      "r13:1",
+      "d13:A",
+      "green",
+      []
+    ],
+    [
+      "d13:C",
+      "h4:b0_GND",
+      "black",
+      []
+    ]
+  ]
+}

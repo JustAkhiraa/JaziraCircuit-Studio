@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "board-esp32-devkit-c-v4",
+      "top": 84,
+      "left": 158,
+      "rotate": 0,
+      "attrs": {
+        "env": "micropython-20260406-v1.28.0"
+      }
+    },
+    {
+      "id": "sensor",
+      "type": "wokwi-dht22",
+      "top": 68,
+      "left": 30,
+      "rotate": 0,
+      "attrs": {
+        "temperature": "20",
+        "humidity": "55"
+      }
+    },
+    {
+      "id": "D",
+      "type": "wokwi-led",
+      "top": 120,
+      "left": 348,
+      "rotate": 0,
+      "attrs": {
+        "color": "#f3262c"
+      }
+    },
+    {
+      "id": "R",
+      "type": "wokwi-resistor",
+      "top": 207,
+      "left": 369,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "sensor:VCC",
+      "cpu:3V3",
+      "red",
+      []
+    ],
+    [
+      "sensor:SDA",
+      "cpu:27",
+      "green",
+      []
+    ],
+    [
+      "sensor:GND",
+      "cpu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cpu:15",
+      "R:2",
+      "red",
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      "red",
+      []
+    ],
+    [
+      "D:C",
+      "cpu:GND.2",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

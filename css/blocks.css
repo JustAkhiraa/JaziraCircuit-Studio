@@ -1,0 +1,43 @@
+/* Blocs reliés au texte, bibliothèques du projet et puces WebAssembly. */
+.blkBar button{flex:0 1 auto}
+.blk{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.blkItem{--ink:var(--soft);border:1px solid color-mix(in srgb,var(--ink) 34%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--ink) 9%,var(--base));padding:8px 10px;min-width:0}
+.fam-broche{--ink:#a98bff}.fam-temps{--ink:#ffb273}.fam-serie{--ink:#5bd9b4}.fam-logique{--ink:#7fb5ff}.fam-variable{--ink:#f39ac7}.fam-appel{--ink:#d6cf7a}.fam-texte{--ink:var(--dim)}
+.light .fam-broche{--ink:#5b34b8}.light .fam-temps{--ink:#9a4a08}.light .fam-serie{--ink:#08674a}.light .fam-logique{--ink:#1f56a8}.light .fam-variable{--ink:#a02368}.light .fam-appel{--ink:#6a5a08}
+.blkHead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}
+.blkName{display:flex;align-items:center;gap:7px;min-height:38px;color:var(--ink);font-size:13px}
+.blkName svg{width:17px;height:17px;flex:none}
+.blkName b{color:var(--fg);font-weight:600}
+.panel .blkField{flex:0 1 auto;gap:2px;font-size:11.5px}
+.panel .blkField input,.panel .blkField select{font:13px Menlo,ui-monospace,monospace;background:var(--raise)}
+.panel .blkField input{width:calc(var(--n)*1ch + 34px);max-width:100%}
+.panel .blkField select{width:auto}
+.blkSide{display:flex;align-items:center;gap:2px;margin-left:auto}
+.blkTools{display:flex;align-items:center;gap:2px}
+.panel button.blkLine{font-size:12px;padding:8px;margin-left:auto;color:var(--dim);min-height:38px;white-space:nowrap}
+.panel .blkTool{min-width:34px;min-height:34px;padding:0;display:grid;place-items:center;border-color:transparent;background:none;color:var(--soft)}
+.panel .blkTool:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.panel .blkTool:disabled{opacity:.32}
+.blkTool svg{width:16px;height:16px}
+.blkInner{margin:8px 0 2px;padding:8px;border-radius:7px;background:var(--base)}
+.blkWhen{display:block;font-size:12px;color:var(--soft);margin-bottom:6px}
+.panel select.blkAdd{width:auto;max-width:100%;margin-top:6px;min-height:34px;padding:4px 8px;font-size:12.5px;color:var(--soft);background:none;border-style:dashed}
+.panel select.blkAdd option,.panel select.blkAdd optgroup{color:var(--fg);background:var(--raise)}
+.blkItem code{font:12.5px Menlo,ui-monospace,monospace;color:var(--soft);align-self:center;overflow-wrap:anywhere;min-width:0}
+.blkItem.now{outline:2px solid var(--green);outline-offset:1px}
+.panel .blkText{color:var(--soft)}
+.panel .blkText .link{padding:2px 5px;min-height:28px}
+/* Bibliothèques */
+.libIssues{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px;line-height:1.5}
+.libIssues li{padding:8px 10px;border-radius:7px;background:var(--raise)}
+.panel .libIssues .warn{color:var(--fg)}.panel .libIssues .error{color:var(--danger);font-weight:600}
+.libList{display:grid}
+.libRow{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.libRow>div{flex:1 1 230px;min-width:0;display:grid;gap:2px;font-size:14px}
+.libRow small{color:var(--dim);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.panel .libRow label{flex:0 1 200px}
+.panel textarea#libCommand{min-height:74px;font-size:12px}
+/* Puces */
+.chipLog{margin:0;padding:10px;border-radius:7px;background:var(--raise);font:12px/1.55 Menlo,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+@media(pointer:coarse){.panel .blkTool,.panel button.blkLine{min-width:44px;min-height:44px}.panel .blkField input,.panel .blkField select,.panel select.blkAdd{min-height:44px;font-size:16px}.panel .blkText .link{min-height:44px;min-width:44px}}
+@media(max-width:560px){.blkSide{display:contents}.blkBar button:last-child{flex-basis:100%}.blkItem{padding:4px 8px 8px}.blkHead{gap:0 8px;align-items:center}.blkName{flex:1 1 60%}.panel .blkField{order:1;flex:1 1 36%}.blkItem code{order:1;flex:1 1 100%}.blkTools{order:2;flex:1 1 100%;justify-content:flex-end;margin-bottom:-6px}.blkInner{padding:6px;margin-top:4px}.panel .blkField input,.panel .blkField select{width:100%}}

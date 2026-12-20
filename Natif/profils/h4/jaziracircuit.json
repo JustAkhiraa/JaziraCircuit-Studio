@@ -1,0 +1,52 @@
+{
+  "name": "Essai · ESP32-H4 · GPIO",
+  "profiles": [],
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "h4",
+      "x": 87,
+      "y": 158
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 382,
+      "y": 539,
+      "value": 330
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "anodeRight": true,
+      "color": "#f3262c",
+      "x": 222,
+      "y": 523
+    }
+  ],
+  "wires": [
+    [
+      "cpu:t5",
+      "R:2",
+      2,
+      []
+    ],
+    [
+      "R:1",
+      "D:A",
+      0,
+      []
+    ],
+    [
+      "D:K",
+      "cpu:b0",
+      1,
+      []
+    ]
+  ],
+  "files": {
+    "sketch.ino": "const int LED = 4;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}",
+    "main.py": "from machine import Pin\nfrom time import sleep\n\nled = Pin(4, Pin.OUT)\n\nwhile True:\n    led.on()\n    sleep(0.5)\n    led.off()\n    sleep(0.5)"
+  },
+  "activeFile": "sketch.ino"
+}

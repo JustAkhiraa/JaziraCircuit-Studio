@@ -1,0 +1,33 @@
+{
+  "name": "Orange Pi 5",
+  "author": "JaziraCircuit Studio",
+  "pins": [
+    "h1_3V3",
+    "h2_5V",
+    "h3_GPIO47",
+    "h4_5V",
+    "h5_GPIO46",
+    "h6_GND",
+    "h7_GPIO54",
+    "h8_GPIO131",
+    "h9_GND",
+    "h10_GPIO132",
+    "h11_GPIO138",
+    "h12_GPIO29",
+    "h13_GPIO139",
+    "h14_GND",
+    "h15_GPIO28",
+    "h16_GPIO59",
+    "h17_3V3",
+    "h18_GPIO58",
+    "h19_GPIO49",
+    "h20_GND",
+    "h21_GPIO48",
+    "h22_GPIO92",
+    "h23_GPIO50",
+    "h24_GPIO52",
+    "h25_GND",
+    "h26_GPIO35"
+  ],
+  "controls": []
+}

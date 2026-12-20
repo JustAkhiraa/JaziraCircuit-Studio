@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c61-devkitc-1",
+      "id": "cpu",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led",
+      "top": -70,
+      "left": 150,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r",
+      "left": 140,
+      "top": 15,
+      "attrs": {
+        "value": "330"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:2",
+      "cpu:4",
+      "blue",
+      []
+    ],
+    [
+      "cpu:2",
+      "r:2",
+      "green",
+      []
+    ],
+    [
+      "led:A",
+      "r:1",
+      "green",
+      []
+    ],
+    [
+      "led:C",
+      "cpu:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

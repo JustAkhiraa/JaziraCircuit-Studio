@@ -1,0 +1,6 @@
+.DS_Store
+_archives/
+_pilotage/
+CLAUDE.md
+.env*
+node_modules/

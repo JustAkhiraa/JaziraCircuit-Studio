@@ -1,0 +1,16 @@
+{
+ "name": "JaziraCircuit Studio",
+ "short_name": "JaziraCircuit",
+ "description": "Concevoir, programmer et tester un montage électronique.",
+ "lang": "fr",
+ "start_url": "index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#17181e",
+ "theme_color": "#1b1c23",
+ "icons": [
+  {"src": "icones/ecran-accueil-180.png", "sizes": "180x180", "type": "image/png"},
+  {"src": "icones/ecran-accueil-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ]
+}

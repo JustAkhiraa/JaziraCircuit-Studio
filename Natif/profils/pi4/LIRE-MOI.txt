@@ -1,0 +1,49 @@
+JaziraCircuit Studio · Modules pour l’API Chips de Wokwi
+Le projet complet se rouvre dans JaziraCircuit avec jaziracircuit.json.
+Sur Wokwi Web, dans un projet vide, ouvre le menu des fichiers puis Upload file(s). Sélectionne les paires .chip.json et .chip.c. Remplace diagram.json par celui du dossier.
+Ajouter les sections de modules.toml dans wokwi.toml. Cette option .chip.wasm est destinée aux outils externes.
+Le programme GPIO est inclus dans la puce. Laisse sketch.ino vide avec void setup(){} void loop(){}. Modifie le programme dans le studio puis exporte à nouveau. Aucun système d’exploitation, processeur ni radio ne sont émulés.
+Les tests dans Wokwi Web portent sur les exemples en C. Les fichiers .wasm ont été exécutés localement.
+Moteur CC : plein = avant, moitié = arrière, vide = arrêt. Pas à pas : position modulo 16. RC : barre de charge estimée sur 3,3 V, sans rétroaction sur le réseau.
+
+Raspberry Pi 4 B
+  h1_3V3
+  h2_5V
+  h3_GPIO2
+  h4_5V
+  h5_GPIO3
+  h6_GND
+  h7_GPIO4
+  h8_GPIO14
+  h9_GND
+  h10_GPIO15
+  h11_GPIO17
+  h12_GPIO18
+  h13_GPIO27
+  h14_GND
+  h15_GPIO22
+  h16_GPIO23
+  h17_3V3
+  h18_GPIO24
+  h19_GPIO10
+  h20_GND
+  h21_GPIO9
+  h22_GPIO25
+  h23_GPIO11
+  h24_GPIO8
+  h25_GND
+  h26_GPIO7
+  h27_GPIO0
+  h28_GPIO1
+  h29_GPIO5
+  h30_GND
+  h31_GPIO6
+  h32_GPIO12
+  h33_GPIO13
+  h34_GND
+  h35_GPIO19
+  h36_GPIO16
+  h37_GPIO26
+  h38_GPIO20
+  h39_GND
+  h40_GPIO21

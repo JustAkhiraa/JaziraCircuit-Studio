@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "author": "JaziraCircuit Studio",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "board-esp32-s3-devkitc-1",
+      "top": 40,
+      "left": 220,
+      "rotate": 0,
+      "attrs": {}
+    },
+    {
+      "id": "B",
+      "type": "wokwi-pushbutton",
+      "top": 91,
+      "left": 60,
+      "rotate": 0,
+      "attrs": {
+        "color": "green",
+        "key": "B"
+      }
+    },
+    {
+      "id": "D",
+      "type": "wokwi-led",
+      "top": 258,
+      "left": 75,
+      "rotate": 0,
+      "attrs": {
+        "color": "#13d4e5"
+      }
+    },
+    {
+      "id": "R",
+      "type": "wokwi-resistor",
+      "top": 188,
+      "left": 127,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cpu:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "cpu:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "cpu:4",
+      "B:2.r",
+      "green",
+      []
+    ],
+    [
+      "cpu:GND.2",
+      "B:1.l",
+      "black",
+      []
+    ],
+    [
+      "cpu:15",
+      "R:1",
+      "green",
+      []
+    ],
+    [
+      "R:2",
+      "D:A",
+      "red",
+      []
+    ],
+    [
+      "D:C",
+      "cpu:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

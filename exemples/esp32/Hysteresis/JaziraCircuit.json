@@ -1,0 +1,111 @@
+{
+  "name": "ESP32 · Hystérésis 24 / 26 °C",
+  "parts": [
+    {
+      "id": "cpu",
+      "type": "esp38",
+      "x": 220,
+      "y": 490,
+      "rot": 270
+    },
+    {
+      "id": "sensor",
+      "type": "dht",
+      "x": 42,
+      "y": 95,
+      "temperature": 20,
+      "humidity": 55
+    },
+    {
+      "id": "D",
+      "type": "led",
+      "color": "#f3262c",
+      "anodeRight": true,
+      "x": 506,
+      "y": 236
+    },
+    {
+      "id": "R",
+      "type": "res",
+      "x": 522,
+      "y": 335,
+      "value": 220,
+      "rot": 90
+    }
+  ],
+  "wires": [
+    [
+      "sensor:VCC",
+      "cpu:t18",
+      0,
+      [
+        [
+          78,
+          265
+        ],
+        [
+          182,
+          265
+        ],
+        [
+          182,
+          150
+        ]
+      ]
+    ],
+    [
+      "sensor:DATA",
+      "cpu:t8",
+      2,
+      [
+        [
+          94,
+          320
+        ]
+      ]
+    ],
+    [
+      "sensor:GND",
+      "cpu:t5",
+      1,
+      [
+        [
+          126,
+          371
+        ]
+      ]
+    ],
+    [
+      "cpu:b3",
+      "R:2",
+      0,
+      [
+        [
+          522,
+          405
+        ]
+      ]
+    ],
+    [
+      "R:1",
+      "D:A",
+      0,
+      []
+    ],
+    [
+      "D:K",
+      "cpu:b12",
+      1,
+      []
+    ]
+  ],
+  "activeFile": "main.py",
+  "files": {
+    "main.py": "from machine import Pin\nfrom time import sleep\nimport dht\n\ncapteur = dht.DHT22(Pin(27))\nled = Pin(15, Pin.OUT)\nled.off()\n\nwhile True:\n    sleep(2)\n    try:\n        capteur.measure()\n        temp = capteur.temperature()\n        hum = capteur.humidity()\n        temp_f = temp * 9 / 5 + 32\n        print(\"Temp : %3.1f °C\" % temp)\n        print(\"Temp : %3.1f °F\" % temp_f)\n        print(\"Humidité : %3.1f %%\" % hum)\n        if temp > 26:\n            led.on()\n        elif temp < 24:\n            led.off()\n    except OSError:\n        print(\"Erreur DHT22\")",
+    "sketch.ino": "#include <DHT.h>\nDHT capteur(27, DHT22);\nconst int LED = 15;\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(LED, OUTPUT);\n  capteur.begin();\n}\n\nvoid loop() {\n  delay(2000);\n  float t = capteur.readTemperature();\n  float h = capteur.readHumidity();\n  if (isnan(t) || isnan(h)) {\n    Serial.println(\"Erreur DHT22\");\n  } else {\n    Serial.print(t, 1);\n    Serial.println(\" °C\");\n    Serial.print(t * 1.8 + 32, 1);\n    Serial.println(\" °F\");\n    Serial.print(h, 1);\n    Serial.println(\" %\");\n    if (t > 26) {\n      digitalWrite(LED, HIGH);\n    } else if (t < 24) {\n      digitalWrite(LED, LOW);\n    }\n  }\n}"
+  },
+  "lab": {
+    "exercise": 2,
+    "bounce": 0
+  }
+}
