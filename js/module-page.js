@@ -3,6 +3,8 @@ const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const el=id=>document.getElementById(id)
 const web={e22:'EN haut puis bas, RDY lu à 1 puis 0',customChip:'LED éteinte puis allumée avec P2 à la masse',motor:'Indicateur actif puis inactif',stepper:'Progression de l’indicateur de position',capacitor:'Variation de la barre de charge après correction'}
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0">'+defs+'</svg>')
+// Un module mis de côté garde sa place dans profiles9 (numéro du module WebAssembly), sans être affiché.
+const shown=profiles9.filter(id=>!asideModels.has(id))
 function filter(){
  const q=el('filter').value.toLowerCase().trim()
  for(const item of el('items').children)item.classList.toggle('hide',!item.textContent.toLowerCase().includes(q))
@@ -15,7 +17,7 @@ function budget(id){
 }
 function run(){
  let count=0
- el('items').innerHTML=profiles9.map(id=>{
+ el('items').innerHTML=shown.map(id=>{
  const model=catalog[id],board=!web[id]
  let result,ok=false
  try{
@@ -25,7 +27,7 @@ function run(){
  }catch(e){result=e.message}
  return `<article class="module" id="${id}"><figure>${thumbnail(id)}</figure><div class="grow"><h3>${esc(model.name)}</h3><p>Wokwi Web · ${web[id]||'LED allumée puis éteinte'}</p><small class="${ok?'':'pending'}">${ok?'✓ Local':'Échec'} · ${esc(result)}</small>${budget(id)}</div><div class="actions"><a href="index.html#essai-${id}">Ouvrir ↗</a><button data-zip="${id}" aria-label="Télécharger ${esc(model.name)}">Module ZIP ↓</button></div></article>`
  }).join('')
- el('score').textContent=count+' / '+profiles9.length+' contrôles WebAssembly réussis à '+new Date().toLocaleTimeString('fr-FR')
+ el('score').textContent=count+' / '+shown.length+' contrôles WebAssembly réussis à '+new Date().toLocaleTimeString('fr-FR')
  filter()
 }
 el('filter').oninput=filter

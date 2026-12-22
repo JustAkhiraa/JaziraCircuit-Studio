@@ -156,6 +156,8 @@ function machine(source,io){
  }
  Object.assign(vars,typeof ledcConstants==='undefined'?{}:ledcConstants,typeof netConstants==='undefined'?{}:netConstants,{ADC_0db:0,ADC_2_5db:1,ADC_6db:2,ADC_11db:3,FILE_READ:0,FILE_WRITE:1,FILE_APPEND:2})
  const vm={vars,port:io,model,now:0,wake:0,pc:0,log:[],baud:9600,rx:''}
+ // Raspberry Pi 5 : les broches passent par le contrôleur RP1 (rp1.js).
+ if(typeof rp1Has==='function'&&rp1Has(model))vm.rp1=rp1New()
  const interrupts=new Map(),digitalState=new Map()
  // Minuteries matérielles ESP32 (API 3.x et 2.x). Chaque alarme lance sa fonction à l'heure prévue.
  const timers=[]
@@ -240,7 +242,7 @@ function machine(source,io){
  const level=read(pin)
  if(level===irq.last)continue
  irq.last=level
- if(irq.mode!==1&&irq.mode!==(level?3:2))continue
+ if(vm.rp1&&pin<28?!rp1Edge(vm.rp1,pin,level,vm.now):irq.mode!==1&&irq.mode!==(level?3:2))continue
  const wake=vm.wake
  vm.wake=vm.now;quota=0
  if(irq.handler)irq.handler();else runFunction(funcs.get(irq.name),[],irq.name)
@@ -251,10 +253,11 @@ function machine(source,io){
  // Événements du réseau (connexion, coupure, message direct) : chacun lance sa fonction, à son heure.
  function fireNet(until){
  for(const e of netEvents(vm,until)){
- if(!funcs.has(e.name))continue
+ if(!e.run&&!funcs.has(e.name))continue
  const wake=vm.wake
  vm.now=Math.max(vm.now,Math.min(e.t,until));vm.wake=vm.now;quota=0
- runFunction(funcs.get(e.name),e.args,e.name)
+ vm.inEvent=!!e.ble
+ try{if(e.run)e.run();else runFunction(funcs.get(e.name),e.args,e.name)}finally{vm.inEvent=false}
  vm.wake=Math.max(wake,vm.wake)
  }
  }
@@ -355,6 +358,7 @@ function machine(source,io){
  const waves=(t=vm.now)=>{if(io.trace)traceWaves(io.trace,io,vm,Math.max(t,io.trace.last))}
  vm.slow=slow
  function sendI2C(frame){
+ if(vm.rp1)rp1Frame(vm,frame)
  if(!vm.wire||typeof busTime==='undefined')return
  const hz=frame.hz||vm.wireHz||(typeof isPy==='function'&&isPy()?400000:100000)
  if(io.trace)traceI2C(io.trace,Math.max(vm.now,vm.wake),{sda:vm.wire[0],scl:vm.wire[1],...frame,hz})
@@ -482,8 +486,8 @@ function machine(source,io){
  }
  case 'attachInterrupt':
  if(!funcs.has(b)||![1,2,3].includes(c))throw Error('Interruption invalide.')
- interrupts.set(a,{name:b,last:read(a),mode:c});return
- case 'detachInterrupt':interrupts.delete(a);return
+ interrupts.set(a,{name:b,last:read(a),mode:c});if(vm.rp1)rp1Watch(vm.rp1,a,c);return
+ case 'detachInterrupt':interrupts.delete(a);if(vm.rp1)rp1Watch(vm.rp1,a,0);return
  case 'EEPROM.begin':case 'EEPROM.commit':return 1
  case 'EEPROM.write':case 'EEPROM.update':case 'EEPROM.read':
  if(!Number.isInteger(a)||a<0||a>=1024)throw Error('Adresse EEPROM entre 0 et 1023.')
@@ -562,12 +566,14 @@ function machine(source,io){
  }
  // Toute fonction de la carte qui fait attendre laisse sa trace : delay(), pulseIn(), échanges sur un bus…
  vm.call=(call,args)=>{
+ if(vm.rp1)rp1Before(vm,call,args)
  const wake=vm.wake,from=Math.max(vm.now,wake),r=builtin(call,args)
+ if(vm.rp1)rp1After(vm,call,args)
  if(vm.wake>wake)vm.waited(call,from)
  return r
  }
- vm.attach=(pin,mode,handler,name)=>{interrupts.set(pin,{handler,name,last:read(pin),mode})}
- vm.detach=pin=>{interrupts.delete(pin)}
+ vm.attach=(pin,mode,handler,name)=>{interrupts.set(pin,{handler,name,last:read(pin),mode});if(vm.rp1)rp1Watch(vm.rp1,pin,mode)}
+ vm.detach=pin=>{interrupts.delete(pin);if(vm.rp1)rp1Watch(vm.rp1,pin,0)}
  const pythonStep=python?source(vm):null
  vm.step=()=>{
  vm.now=Math.max(vm.wake,vm.now)

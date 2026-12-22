@@ -1,8 +1,8 @@
 # JaziraCircuit Studio — améliorations et travail restant
 
-Cette feuille de route décrit les prochaines étapes. La version 0.10 est documentée dans le [banc d’essai](https://justakhiraa.github.io/JaziraCircuit-Studio/Comparaisons.html) et le [journal des mesures](../Natif/README.md).
+Cette feuille de route décrit les prochaines étapes. La version 0.11 est documentée dans le [banc d’essai](https://justakhiraa.github.io/JaziraCircuit-Studio/Comparaisons.html) et le [journal des mesures](../Natif/README.md).
 
-**Point de départ** — 104 mesures concordantes sur 106 références communes. Une différence vient de Wokwi (rappel interne derrière une résistance), l’autre d’un point d’accès sans mesure distante. Les 19 autres profils ont été essayés comme puces personnalisées, avec des modèles de comportement limités. Aucun pourcentage global ne décrit la fidélité des processeurs, des radios ou des systèmes d’exploitation.
+**Point de départ** — 104 mesures concordantes sur 106 références communes. Une différence vient de Wokwi (rappel interne derrière une résistance), l’autre d’un point d’accès sans mesure distante. Dix-huit autres profils ont été essayés comme puces personnalisées, avec des modèles de comportement limités. Aucun pourcentage global ne décrit la fidélité des processeurs, des radios ou des systèmes d’exploitation.
 
 ## P0 — Wi-Fi sans abonnement
 
@@ -11,14 +11,14 @@ Cette feuille de route décrit les prochaines étapes. La version 0.10 est docum
 - [ ] **Séparer les résultats.** Wokwi réserve le [point d’accès personnalisé](https://docs.wokwi.com/parts/wokwi-wifi-ap) à Hobby+ ou Pro. Garder la case Atelier distante ouverte. Comparer gratuitement le même programme à un ESP32 de référence sur un réseau de laboratoire si disponible, avec une colonne distincte pour le matériel.
 - [x] **Passerelle IoT libre et facultative.** Fait le 22 décembre 2026 pour HTTP, MQTT et WebSocket : `scripts/passerelle.py`. Prévoir un service local indépendant de GitHub Pages pour HTTP, MQTT et WebSocket. Exiger un choix explicite des destinations, limiter les accès, masquer les clés et permettre de couper le réseau en un clic. Conserver une simulation déterministe sans passerelle.
 
-## P0 — 19 profils à faire fonctionner au-delà du clignotement
+## P0 — 18 profils à faire fonctionner au-delà du clignotement
 
 Pour chaque carte, identifier la révision, le processeur, le brochage documenté et les périphériques supportés. Faire tourner un programme modifiable de la cible d’origine, sans réaffectation sur S3 ou Mega. Distinguer « GPIO simulés », « périphériques modélisés », « binaire cible exécuté » et « système démarré ». Pour une carte Linux, documenter séparément l’exécution des applications et celle du noyau. Pour les composants, comparer les signaux et les états physiques. L’hôte de commande d’un module reste une pièce du montage.
 
 | Suivi | Profil | Premier contrôle à obtenir |
 |---|---|---|
-| ◐ 01 | Raspberry Pi 5 | Valider le connecteur 40 broches et le contrôleur RP1, une interruption de bouton et la lecture I²C. Fait : interruption et I²C. Reste le contrôleur RP1. |
-| ☐ 02 | Raspberry Pi 4 B | Tester la numérotation BCM et physique, une boucle SPI et la sortie PWM. |
+| ☑ 01 | Raspberry Pi 5 | Valider le connecteur 40 broches et le contrôleur RP1, une interruption de bouton et la lecture I²C. Fait le 22 décembre 2026 : fonctions des 28 broches, registres, interruptions, I²C, SPI, UART et PWM d’après le document officiel, `gpiozero` et `RPi.GPIO`. Reste à comparer à une vraie carte. |
+| ◐ 02 | Raspberry Pi 4 B | Tester la numérotation BCM et physique, une boucle SPI et la sortie PWM. Fait le 22 décembre 2026 : les deux numérotations et la PWM, avec `RPi.GPIO`. Reste la boucle SPI. |
 | ☐ 03 | Orange Pi Zero 3 | Vérifier le dessin et l’orientation du connecteur 26 broches sur la révision réelle. Lire un capteur sur le bus de la carte. |
 | ☐ 04 | Orange Pi 5 | Vérifier le multiplexage des broches et un échange UART bidirectionnel avec erreurs de débit. |
 | ☐ 05 | Banana Pi M2 Berry | Tester l’adressage I²C et le retrait du capteur pendant l’exécution. |
@@ -29,10 +29,10 @@ Pour chaque carte, identifier la révision, le processeur, le brochage document�
 | ☑ 10 | LattePanda 3 Delta | Vérifier le schéma de cette révision et tester l’échange de commandes entre hôte et coprocesseur. Fait : dialogue série et redémarrages séparés. |
 | ◐ 11 | ESP32-S2-DevKitC-1 | Exécuter un firmware S2 compilé pour cette carte. Vérifier ADC, minuterie et console. Fait : même résultat que Wokwi avec le croquis interprété. Reste le binaire. |
 | ◐ 12 | ESP32-P4 Function EV Board | Amorcer un binaire P4, tester un affichage et distinguer le coprocesseur radio du processeur principal. Fait : écran OLED identique à Wokwi, rôle du coprocesseur documenté. Reste le binaire. |
-| ☐ 13 | ESP32-H21 | Confirmer les documents publics et la chaîne de compilation. Tester réveil et trames radio prises en charge. |
-| ☐ 14 | ESP32-H4 | Identifier la révision disponible, démarrer son firmware et tester les événements BLE documentés. |
+| ◐ 13 | ESP32-H21 | Confirmer les documents publics et la chaîne de compilation. Tester réveil et trames radio prises en charge. Fait : Bluetooth LE simulé, commun aux ESP32. Restent le réveil, Thread et Zigbee. |
+| ◐ 14 | ESP32-H4 | Identifier la révision disponible, démarrer son firmware et tester les événements BLE documentés. Fait : événements BLE simulés, communs aux ESP32. Reste le firmware. |
 | ☑ 15 | Puce personnalisée | Exécuter du WASM isolé avec limites de temps et mémoire. Vérifier interruptions, temporisateurs et affichage. Fait : exécution isolée, limites, minuteries, I²C, SPI, écran et liaison série. |
-| ☐ 16 | ESP32-E22 | Aller au-delà de EN/RDY avec le protocole hôte documenté, les délais de réponse et les pannes de liaison. |
+| — 16 | ESP32-E22 | Mis de côté le 22 décembre 2026 : aucune fiche technique publique. À reprendre si Espressif publie le protocole hôte. |
 | ☑ 17 | Moteur CC | Fait le 21 décembre : vitesse, mise en vitesse, courant de démarrage et blocage selon la charge et le PWM. Reste à comparer à un moteur réel. |
 | ◐ 18 | Pilote STEP/DIR | Fait le 21 décembre : pas perdus et déplacement sous charge, rampe d’accélération. Reste : impulsions trop courtes. |
 | ◐ 19 | Condensateur | Fait le 21 décembre : sur 1 kΩ et 100 µF, 63,2 % de la tension finale à 100 ms (écart sous 0,5 %). Reste : la décharge. |
@@ -95,7 +95,7 @@ Objectif inspiré de [Tinkercad Circuits](https://www.tinkercad.com/circuits) et
 
 ### Ordre de reprise
 
-1. Définir les références de mesure des 19 profils.
+1. Définir les références de mesure des 18 profils.
 2. Commencer par le condensateur, le moteur, le pilote STEP/DIR, l’ESP32-S2 et l’Orange Pi Zero 3. Conserver un rapport par modèle.
 3. Intégrer les scénarios aux tests automatisés avant d’élargir aux autres cibles et aux services collaboratifs.
 

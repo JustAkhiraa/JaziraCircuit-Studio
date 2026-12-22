@@ -21,7 +21,7 @@ for(const [level,title] of [['Simplifié','modèles · vérifier les protocoles 
  const own=results.filter(r=>r.level===level)
  follow[own.length+' '+title]=own.map(r=>r.name+' · '+r.result).join('|')
 }
-follow['Trois interfaces virtuelles · vérifier les futurs profils physiques']=results.filter(r=>['Virtuel','Interface'].includes(r.level)).map(r=>r.name+' · '+r.result).join('|')
+follow['Interfaces virtuelles · vérifier les futurs profils physiques']=results.filter(r=>['Virtuel','Interface'].includes(r.level)).map(r=>r.name+' · '+r.result).join('|')
 const details6=[
  "Atelier → Deux essais ou programmes → Série. Ignore les heures en début de ligne.",
  "Atelier → Deux essais ou programmes → VCD. Compare les transitions des voies de 1 bit.",

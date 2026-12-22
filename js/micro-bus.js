@@ -34,6 +34,8 @@ function microHardware(vm,fn,n,getRun){
  const timers=vm.pyTimers??=new Map()
  return {
   _bus_defaut:fn('_bus_defaut',([id],_,l)=>V.Tup(microWire(vm.model||'',n(id,l)).map(V.Ent))),
+  // SoftI2C : bus fait par le programme, permis sur toutes les broches.
+  _bus_doux:fn('_bus_doux',([sda,scl],_,l)=>{(vm.softWire??=new Set()).add(n(sda,l)+','+n(scl,l))}),
   _bus_ecrire:fn('_bus_ecrire',([sda,scl,hz,address,data,stop],_,l)=>{
    bus(sda,scl,hz,l);const bytes=data.t==='list'||data.t==='tuple'?data.v.flatMap(x=>microBytes(V,x,l)):microBytes(V,data,l)
    return V.Ent(send(n(address,l),bytes,V.vrai(stop),l))
@@ -99,6 +101,7 @@ class I2C:
 class SoftI2C(I2C):
     def __init__(self, scl, sda, freq=400000, timeout=50000):
         super().__init__(0, scl, sda, freq)
+        _bus_doux(self._sda, self._scl)
 
 class SPI:
     MSB = 0

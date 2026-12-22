@@ -74,6 +74,11 @@ function verify(){
   const clean=validateProject({name:'x',parts,wires,files,activeFile,lab});assert.ok(clean.parts.every(p=>!p.garde),id+' '+JSON.stringify(clean.parts.map(p=>p.garde).filter(Boolean)))
  }
 
+ // L'ESP32-E22 est mis de côté : plus proposé, mais un ancien projet qui l'emploie s'ouvre et garde ses fils.
+ assert.ok(library.every(g=>g.slice(1).every(x=>x[0]!=='e22')),'E22 encore proposé')
+ const radio=open({name:'Ancien',parts:[{id:'E',type:'e22',x:0,y:0,rot:0},{id:'cpu',type:'esp',x:300,y:0,rot:0}],wires:[['E:EN','cpu:'+pins.esp.find(p=>p.num===4).id,0,[]]],files:{'sketch.ino':'void setup(){}void loop(){}'},activeFile:'sketch.ino'}).data
+ assert.equal(radio.parts.find(p=>p.id==='E').type,'e22');assert.equal(radio.wires.length,1)
+
  // ── 85. Catalogue : révision, licence, journal, révisions gardées avec le projet ──
  for(const t of Object.keys(catalog).filter(t=>pins[t])){const m=modelVersions[t];assert.ok(m&&m.r.length,t+' sans fiche');assert.ok(m.r.every(([s,x],i)=>modelSteps[s]&&x&&(!i||s>=m.r[i-1][0])),t)}
  for(const [d,v] of modelSteps)assert.ok(/^\d{4}-\d\d-\d\d$/.test(d)&&v)

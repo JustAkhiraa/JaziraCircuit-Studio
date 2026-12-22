@@ -1623,7 +1623,13 @@
        « nonlocal x » (celle de la fonction qui l'entoure). */
     function poser(env, nom, val) {
       let vars = env.vars;
-      if (env.globales && env.globales.has(nom)) vars = global;
+      if (env.globales && env.globales.has(nom)) {
+        /* JaziraCircuit : « global » vise les variables du fichier où la
+           fonction est écrite, pas celles du programme principal. */
+        let e = env;
+        while (e.parent) e = e.parent;
+        vars = e.vars;
+      }
       else if (env.nonlocales && env.nonlocales.has(nom)) {
         let e = env.parent;
         while (e && (e.estClasse || !(nom in e.vars))) e = e.parent;
@@ -5311,6 +5317,8 @@
       const x = args[0];
       if (!x) return Oct([], change);
       if (x.t === "bytes") return Oct(x.v, change);
+      const propre = speciale(x, "__bytes__", []); /* JaziraCircuit : bytes(UUID). */
+      if (propre && propre.t === "bytes") return Oct(propre.v, change);
       if (x.t === "str") {
         if (args.length < 2) throw new ErreurPy("Précise l'encodage : bytes(texte, \"utf-8\").", l, "TypeError",
           "string argument without an encoding");

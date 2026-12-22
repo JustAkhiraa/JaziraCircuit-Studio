@@ -42,7 +42,7 @@ function firmwarePanel(example){
   $('fwOne').onclick=()=>{
    ready()
    if(!vm)return $('step').click()
-   try{vm.instruction();io.setTime(vm.now);lights(io.lights());clock(vm.now);markStep(vm.line)}catch(e){failure(e)}
+   try{vm.instruction();io.setTime(vm.now);lights(shownLights(io));clock(vm.now);markStep(vm.line)}catch(e){failure(e)}
   }
   $('fwGo').onclick=()=>{if(!vm?.line)return notice('Lance d’abord le programme.');if(activeFile!=='sketch.ino')return notice('Ouvre d’abord sketch.ino.');gotoLine(vm.line)}
   function ready(){if(running)$('run').click();if(firmware7!==selected){halt();setFirmware(selected)}}

@@ -30,7 +30,7 @@ const litKey=lit=>parts.filter(p=>p.type==='led').map(p=>lit[p.id]>.05?1:0).join
 // Pendant la simulation, seules les LED qui changent d'état refont les noms, une fois par seconde au plus.
 function relabelRunning(){
  if(!vm||!io||schematic)return
- const lit=io.lights(),key=litKey(lit)+[...pressed].join()
+ const lit=io.shown?.out||io.lights(),key=litKey(lit)+[...pressed].join()
  if(key===readerLit)return
  readerLit=key
  for(const g of stage.querySelectorAll('#world > .device')){const p=part(g.dataset.id);if(p&&(p.type==='led'||roleTypes.bouton.includes(p.type)))g.setAttribute('aria-label',describePart(p,lit))}

@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','trace','live-faults','net','rfid-lib','net-socket','net-async','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','home','autosave','selection','circuit-read','electric-lab','motor-model'];files.push('exercises')
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','home','autosave','selection','circuit-read','electric-lab','motor-model'];files.push('exercises')
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
 function memoryStorage(){
  const data=new Map()
@@ -200,6 +200,17 @@ function verify(){
   assert.ok(motor.commanded>=19,'pas demandés : '+motor.commanded)
   assert.equal(motor.lost>0,lostSome,wait+' ms : '+motor.lost+' perdus')
   near(motor.angle,1.8*(motor.commanded-motor.lost),1e-9,'angle')
+ }
+
+ // LED en PWM : lumière moyenne à l'écran, sans toucher au calcul du moment.
+ {
+  build([{id:'D',type:'led',color:'#f00'},{id:'R',type:'res',value:220}],[])
+  parts.push({id:'E',type:'esp',x:0,y:0,rot:0,active:true})
+  const gpio=n=>'E:'+pins.esp.find(p=>p.num===n).id
+  wires=[[gpio(4),'R:1',0,[]],['R:2','D:A',0,[]],['D:K','E:'+pinOf('esp','GND'),0,[]]]
+  const light=duty=>{const net=network(new Set());net.modes[4]=1;net.level[4]=3.3*duty;if(duty<1)net.pwm[4]=duty;net.setTime(3);const seen=net.lights().D,current=net.currents.D,shown=shownLights(net).D;assert.equal(net.lights().D,seen);assert.equal(net.currents.D,current);return {shown,mA:net.shown?.currents.D*1000}}
+  const full=light(1).shown;assert.ok(full>.5)
+  near(light(.5).shown,full/2,1e-9,'demi-lumière');near(light(.1).shown,full/10,1e-9,'un dixième');near(light(.25).mA,light(.5).mA/2,1e-9,'courant moyen')
  }
 
  // Projet importé : mauvais contacts, schéma de référence et seuils gardés.

@@ -2,12 +2,12 @@
 // WiFi, WiFiClient, WiFiServer, WiFiUDP, HTTPClient, WebServer, PubSubClient (MQTT), ESPmDNS et ESP-NOW.
 // Chaque fonction est un générateur : un « yield » laisse avancer le temps, les autres cartes et le montage.
 
-const netClasses=new Set(['WiFiClient','WiFiClientSecure','WiFiServer','WiFiUDP','HTTPClient','WebServer','PubSubClient','NTPClient','WebSocketsClient','WebSocketsServer','MFRC522','HardwareSerial','SoftwareSerial',...asyncClasses])
-const netAlias={NetworkClient:'WiFiClient',NetworkClientSecure:'WiFiClientSecure',NetworkServer:'WiFiServer',NetworkUDP:'WiFiUDP',Stream:'HardwareSerial',Print:'HardwareSerial',EspSoftwareSerial:'SoftwareSerial',AsyncResponseStream:'AsyncWebServerResponse',AsyncBasicResponse:'AsyncWebServerResponse',AsyncClient:'WiFiClient',WebSocketsServerCore:'WebSocketsServer'}
+const netClasses=new Set(['WiFiClient','WiFiClientSecure','WiFiServer','WiFiUDP','HTTPClient','WebServer','PubSubClient','NTPClient','WebSocketsClient','WebSocketsServer','MFRC522','HardwareSerial','SoftwareSerial',...tftClasses,...asyncClasses,...bleClasses])
+const netAlias={...tftAlias,NetworkClient:'WiFiClient',NetworkClientSecure:'WiFiClientSecure',NetworkServer:'WiFiServer',NetworkUDP:'WiFiUDP',Stream:'HardwareSerial',Print:'HardwareSerial',EspSoftwareSerial:'SoftwareSerial',AsyncResponseStream:'AsyncWebServerResponse',AsyncBasicResponse:'AsyncWebServerResponse',AsyncClient:'WiFiClient',WebSocketsServerCore:'WebSocketsServer'}
 // Types lus comme des nombres, ou comme des objets fournis par la bibliothèque.
-const netInts=new Set(['wl_status_t','WiFiEvent_t','arduino_event_id_t','HTTPMethod','wifi_mode_t','esp_now_send_status_t','wifi_event_id_t','wifi_auth_mode_t','AwsEventType','WStype_t','WebRequestMethodComposite','WebRequestMethod'])
-const netStructs=new Set(['WiFiEventInfo_t','arduino_event_info_t','esp_now_recv_info_t','esp_now_recv_info','wifi_tx_info_t','esp_now_send_info_t','esp_now_recv_cb_t','esp_now_send_cb_t','AwsFrameInfo'])
-const netConstants={...asyncConstants,...rfidConstants,WL_NO_SHIELD:255,WL_STOPPED:254,WL_IDLE_STATUS:0,WL_NO_SSID_AVAIL:1,WL_SCAN_COMPLETED:2,WL_CONNECTED:3,WL_CONNECT_FAILED:4,WL_CONNECTION_LOST:5,WL_DISCONNECTED:6,
+const netInts=new Set(['wl_status_t','WiFiEvent_t','arduino_event_id_t','HTTPMethod','wifi_mode_t','esp_now_send_status_t','wifi_event_id_t','wifi_auth_mode_t','AwsEventType','WStype_t','WebRequestMethodComposite','WebRequestMethod',...bleInts])
+const netStructs=new Set(['WiFiEventInfo_t','arduino_event_info_t','esp_now_recv_info_t','esp_now_recv_info','wifi_tx_info_t','esp_now_send_info_t','esp_now_recv_cb_t','esp_now_send_cb_t','AwsFrameInfo',...bleStructs])
+const netConstants={...asyncConstants,...rfidConstants,...tftConstants,...bleConstants,WL_NO_SHIELD:255,WL_STOPPED:254,WL_IDLE_STATUS:0,WL_NO_SSID_AVAIL:1,WL_SCAN_COMPLETED:2,WL_CONNECTED:3,WL_CONNECT_FAILED:4,WL_CONNECTION_LOST:5,WL_DISCONNECTED:6,
  WIFI_OFF:0,WIFI_STA:1,WIFI_AP:2,WIFI_AP_STA:3,WIFI_MODE_NULL:0,WIFI_MODE_STA:1,WIFI_MODE_AP:2,WIFI_MODE_APSTA:3,WIFI_IF_STA:0,WIFI_IF_AP:1,WIFI_AUTH_OPEN:0,WIFI_AUTH_WEP:1,WIFI_AUTH_WPA_PSK:2,WIFI_AUTH_WPA2_PSK:3,WIFI_AUTH_WPA_WPA2_PSK:4,WIFI_AUTH_WPA3_PSK:6,WIFI_SCAN_RUNNING:-1,WIFI_SCAN_FAILED:-2,WIFI_PS_NONE:0,WIFI_PS_MIN_MODEM:1,WIFI_PS_MAX_MODEM:2,
  ARDUINO_EVENT_WIFI_READY:101,ARDUINO_EVENT_WIFI_SCAN_DONE:102,ARDUINO_EVENT_WIFI_STA_START:110,ARDUINO_EVENT_WIFI_STA_STOP:111,ARDUINO_EVENT_WIFI_STA_CONNECTED:112,ARDUINO_EVENT_WIFI_STA_DISCONNECTED:113,ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:114,ARDUINO_EVENT_WIFI_STA_GOT_IP:115,ARDUINO_EVENT_WIFI_STA_GOT_IP6:116,ARDUINO_EVENT_WIFI_STA_LOST_IP:117,ARDUINO_EVENT_WIFI_AP_START:130,ARDUINO_EVENT_WIFI_AP_STOP:131,ARDUINO_EVENT_WIFI_AP_STACONNECTED:132,ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:133,ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED:134,
  WIFI_REASON_UNSPECIFIED:1,WIFI_REASON_AUTH_EXPIRE:2,WIFI_REASON_NOT_ASSOCED:7,WIFI_REASON_ASSOC_LEAVE:8,WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:15,WIFI_REASON_BEACON_TIMEOUT:200,WIFI_REASON_NO_AP_FOUND:201,WIFI_REASON_AUTH_FAIL:202,WIFI_REASON_ASSOC_FAIL:203,WIFI_REASON_HANDSHAKE_TIMEOUT:204,WIFI_REASON_CONNECTION_FAIL:205,
@@ -22,8 +22,10 @@ const httpMethods={0:'DELETE',1:'GET',2:'HEAD',3:'POST',4:'PUT',6:'OPTIONS',28:'
 const netTexts=new Set('SSID psk BSSIDstr macAddress getHostname softAPSSID softAPmacAddress getString header headerName errorToString getLocation readString readStringUntil arg argName uri hostHeader pathArg urlDecode responseCodeToString softAPPSK toString'.split(' '))
 const netIps=new Set('localIP gatewayIP subnetMask dnsIP broadcastIP networkID softAPIP softAPBroadcastIP remoteIP queryHost'.split(' '))
 const netBools=new Set('isListening overflow isConnected connected hasArg hasHeader hasClient authenticate subscribe publish unsubscribe loop config softAP softAPConfig softAPdisconnect disconnect reconnect getAutoReconnect setAutoReconnect getSleep hostByName setHostname eraseAP'.split(' '))
-function netType(cls,op){
+function netType(cls,op,args){
+ if(cls==='BLEDevice'||bleTypes[cls])return bleType(cls,op,args)
  if(asyncTypes[cls])return asyncType(cls,op)
+ if(tftClasses.includes(cls))return tftType(cls,op)
  if(cls==='MFRC522')return op==='PICC_GetTypeName'?cppTypes.string:/^PICC_(?:Is|Read)/.test(op)?cppTypes.bool:cppTypes.int
  if(cls.startsWith('WebSockets'))return op==='remoteIP'?{k:'string',ip:true}:/^(?:send|broadcast|isConnected)/.test(op)?cppTypes.bool:cppTypes.int
  if(cls==='NTPClient')return op==='getFormattedTime'?cppTypes.string:['update','forceUpdate','isTimeSet'].includes(op)?cppTypes.bool:op==='begin'||op==='end'?cppTypes.void:cppTypes.long
@@ -60,7 +62,9 @@ function* netSleep(vm,ms){vm.wake=netClock(vm)+Math.max(0,ms);yield;lanOf(vm).ru
 // Événements de la carte dont l'heure est passée : engine.js appelle les fonctions du programme.
 function netEvents(vm,until){
  const lan=lanOf(vm);lan.run(until)
- const s=lan.stations.get(netOwner(vm)),out=[];if(!s)return out
+ const s=lan.stations.get(netOwner(vm)),out=[]
+ bleEvents(vm,until,out)
+ if(!s)return out
  while(s.events.length){
   let k=0;for(let i=1;i<s.events.length;i++)if(s.events[i].t<s.events[k].t)k=i
   if(s.events[k].t>until)break
@@ -91,7 +95,7 @@ class NetObject{
 function netNew(cls,args=[]){
  cls=netAlias[cls]||cls
  const port=args.find(a=>typeof a==='number')
- const state=asyncTypes[cls]?asyncNew(cls,args):{
+ const state=tftClasses.includes(cls)?tftNew(cls,args):asyncTypes[cls]?asyncNew(cls,args):bleTypes[cls]?bleNew(cls,args):{
   MFRC522:()=>rfidNew(args.filter(a=>typeof a==='number')),
   WebSocketsClient:()=>({host:'',port:80,path:'/',conn:null,up:false,last:null,every:500,fn:null,beat:0}),
   WebSocketsServer:()=>({port:port||81,clients:new Map(),fn:null}),
@@ -128,9 +132,11 @@ function* netOpen(vm,host,port,wait){
 }
 
 // ── Appels ─────────────────────────────────────────────────────────────
-const netStatic=/^(?:WiFi|MDNS|esp_now)[._]/
-const netGlobal=name=>netStatic.test(name)||/^esp_(?:now|wifi)_/.test(name)
+const netStatic=/^(?:WiFi|MDNS|esp_now|BLEDevice)[._]/
+const netGlobal=name=>netStatic.test(name)||/^esp_(?:now|wifi|ble)_/.test(name)
 function* netCall(vm,name,args){
+ if(name.startsWith('BLEDevice.'))return yield* bleDevice(vm,name.slice(10),args)
+ if(name.startsWith('esp_ble_')){if(name==='esp_ble_tx_power_set')return 0;throw Error(name+'() vient de la bibliothèque interne d’Espressif. Le studio imite BLEDevice.h.')}
  if(name.startsWith('WiFi.'))return yield* wifiCall(vm,name.slice(5),args)
  if(name.startsWith('MDNS.')){
   const lan=lanOf(vm),op=name.slice(5)
@@ -260,11 +266,14 @@ function espNowCall(vm,name,args){
 const structuredCopy=v=>Array.isArray(v)?v.map(structuredCopy):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,structuredCopy(x)])):v
 
 // ── Méthodes des objets ────────────────────────────────────────────────
-function* netMethod(vm,o,op,args){
+function* netMethod(vm,o,op,args,ts){
  if(o?.get&&!o.net)o=o.get()
  if(!o?.net)throw Error('Cet objet est vide : '+op+'() est impossible.')
  if(o.cls==='HardwareSerial'||o.cls==='SoftwareSerial')return yield* serialMethod(vm,o.s,op,args,o)
  if(o.cls==='MFRC522')return yield* rfidMethod(vm,o.s,op,args,o)
+ if(tftClasses.includes(o.cls))return yield* tftMethod(vm,o.s,op,args,o)
+ if(o.cls==='BluetoothSerial')return yield* btMethod(vm,o.s,op,args,o)
+ if(bleTypes[o.cls])return yield* bleMethod(vm,o.s,op,args,o,ts)
  netStation(vm);lanOf(vm).run(netClock(vm))
  const run={WiFiClient:clientMethod,WiFiClientSecure:clientMethod,WiFiServer:serverMethod,WiFiUDP:udpMethod,HTTPClient:httpMethod,WebServer:webMethod,PubSubClient:mqttMethod,NTPClient:ntpMethod,WebSocketsClient:wsClientMethod,WebSocketsServer:wsServerMethod}[o.cls]||asyncMethod
  return yield* run(vm,o.s,op,args,o)

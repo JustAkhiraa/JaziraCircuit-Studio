@@ -4,19 +4,19 @@ const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
 const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','esp32-projects')
+files.push('library-index','libraries','esp32-projects','pi5-projects')
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
 const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
 runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder})
 
 function checks(){
  const load=(d,py)=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab={};activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
- const open=(id,py)=>load(espProjects.find(e=>e.id===id).make(),py)
+ const open=(id,py)=>load([...espProjects,...piProjects].find(e=>e.id===id).make(),py)
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const lit=(...ids)=>ids.map(id=>+((io.lights()[id]||0)>.05)).join(''),said=()=>vm.log.map(e=>e.text).join(''),lines=()=>said().trim().split(/\r?\n/)
  const press=(ms=100)=>{pressed.add('B');advance(ms);pressed.delete('B');advance(20)}
  // Toutes les pièces sont alimentées et câblées sans défaut signalé.
- for(const e of espProjects){load(e.make());advance(200);assert(parts.length>3&&wires.every(w=>w.slice(0,2).every(k=>{const [id,p]=k.split(':');return pins[part(id).type].some(q=>q.id===p)})),e.id)}
+ for(const e of [...espProjects,...piProjects]){load(e.make());advance(200);assert(parts.length>3&&wires.every(w=>w.slice(0,2).every(k=>{const [id,p]=k.split(':');return pins[part(id).type].some(q=>q.id===p)})),e.id)}
 
  for(const py of [false,true]){
   open('projet-feu',py);const now=()=>lit('R','J','V','PR','PV')
@@ -32,6 +32,14 @@ function checks(){
   open('projet-alarme',py);advance(200);assert.equal(lit('D'),'0');press();advance(3300);assert.match(lines().at(-1),/^Armée/);assert.equal(lit('D'),'1')
   part('PIR').value=1;advance(300);part('PIR').value=0;assert.match(lines().at(-1),/Mouvement/);press();advance(200);assert.match(lines().at(-1),/Désarmée/)
   press();advance(3300);part('PIR').value=1;advance(300);part('PIR').value=0;advance(5300);assert.match(lines().at(-1),/Sirène/);const heard=()=>!!(vm.tones?.has(26)||io.pwm[26]>.4);assert(heard(),'le buzzer sonne');assert([660,880].includes(vm.tones?.get(26)?.frequency||vm.pwmHz[26]));advance(15000);assert.match(lines().at(-1),/^Armée/);assert(!heard(),'il se tait')
+ }
+
+ // Raspberry Pi 5 : la lampe suit l'inclinaison, le bouton passe par une interruption du RP1.
+ for(const py of [false,true]){
+  open('pi5-lampe',py);advance(600);const force=()=>io.pwm[18]
+  assert(Math.abs(force()-.5)<.01,'demi-lumière : '+force());assert.match(lines().at(-1),/Inclinaison 500 mg, lampe (?:127|49 ?%|50 ?%)/);assert(!/absent/.test(said()))
+  part('M').value=-1;advance(600);assert(force()>.99);press();advance(400);assert.equal(force(),0);press();advance(400);assert(force()>.99)
+  assert.equal(vm.rp1.pins[17].irqs,2);assert.equal(rp1Pin(vm,18).name,'PWM0[2]');assert(vm.rp1.i2c[1].frames>4&&!vm.rp1.i2c[1].missing)
  }
 
  open('projet-coffre');advance(500);assert.deepEqual(lines(),['Firmware Version: 0x92 = v2.0','Présente un badge']);assert.equal(lit('R','V'),'00')
@@ -57,5 +65,12 @@ function checks(){
  // Servomoteur piloté à la main : 1,5 ms sur 20 ms, soit 90 degrés.
  run('ledcAttach(4,50,14);ledcWrite(4,1229);');assert(Math.abs(vm.servo[4]-90)<.2)
  assert.throws(()=>run('ledcWrite(4,10);'),/Ajoute ledcAttach/);assert.throws(()=>run('ledcSetup(0,5000,8);'),/version 3/);assert.throws(()=>run('ledcAttach(4,40000000,8);'),/80 MHz/);assert.throws(()=>run('ledcAttach(4,50,16);','s3'),/14 bits/);assert.throws(()=>run('ledcAttach(9,5000,8);','uno'),/analogWrite/)
- console.log('PWM matériel des ESP32, 5 projets joués en C++, 3 en MicroPython, et lecteur de badges MFRC522 vérifiés.')
+ // Aide au stationnement : gpiozero et C++ donnent le même comportement.
+  for(const py of [true,false]){
+   open('pi5-distance',py);const on=n=>io.level[n]>0
+   advance(900);assert(on(17)&&!on(27),'loin : vert');part('U').distance=40;advance(700);assert(!on(17)&&on(27),'près : rouge')
+   let beeps=0,last=false;for(let k=0;k<100;k++){advance(10);if(on(18)&&!last)beeps++;last=on(18)}assert(beeps>=2&&beeps<=5,'bips : '+beeps)
+   pressed.add('B');advance(100);pressed.delete('B');advance(400);let heard=false;for(let k=0;k<60;k++){advance(10);heard||=on(18)}assert(!heard,'son coupé')
+  }
+ console.log('PWM matériel des ESP32, 7 projets joués en C++, 5 en Python, et lecteur de badges MFRC522 vérifiés.')
 }

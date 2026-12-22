@@ -362,10 +362,10 @@ void loop() {
   delay(20);
 }
 `
-// Montage autour d'une carte ESP32. Une borne s'écrit par son numéro de GPIO ou par son nom : 25, '3V3', 'GND'.
-function boardMount(name,sketch,python,list,links){
- const at=k=>'cpu:'+pins.esp.find(p=>typeof k==='number'?p.num===k:p.label===k).id
- return {name,parts:[{id:'cpu',type:'esp',x:0,y:0,rot:0,active:true},...list.map(p=>({rot:0,...(p.type==='res'?{value:220}:p.type==='motion'?{value:0}:{}),...p}))],wires:links.map(([a,b,c=2])=>[typeof a==='number'||!String(a).includes(':')?at(a):a,typeof b==='number'||!String(b).includes(':')?at(b):b,c,[]]),files:{'sketch.ino':sketch,'main.py':python||'# Cet exemple est écrit en C++ : ouvre sketch.ino.\n'},activeFile:'sketch.ino'}
+// Montage autour d'une carte, ESP32 par défaut. Une borne s'écrit par son numéro de GPIO ou par son nom : 25, '3V3', 'GND'.
+function boardMount(name,sketch,python,list,links,type='esp'){
+ const at=k=>'cpu:'+pins[type].find(p=>typeof k==='number'?p.num===k:p.label===k).id
+ return {name,parts:[{id:'cpu',type,x:0,y:0,rot:0,active:true},...list.map(p=>({rot:0,...(p.type==='res'?{value:220}:p.type==='motion'?{value:0}:{}),...p}))],wires:links.map(([a,b,c=2])=>[typeof a==='number'||!String(a).includes(':')?at(a):a,typeof b==='number'||!String(b).includes(':')?at(b):b,c,[]]),files:{'sketch.ino':sketch,'main.py':python||'# Cet exemple est écrit en C++ : ouvre sketch.ino.\n'},activeFile:'sketch.ino'}
 }
 // LED au-dessus de la carte, avec sa résistance debout. Sa cathode est à gauche.
 const mountLed=(id,x,gpio,color)=>({parts:[{id,type:'led',color,anodeRight:true,x,y:-170},{id:'R'+id,type:'res',x:x+16,y:-76,rot:90}],links:[[id+':A','R'+id+':1',0],['R'+id+':2',gpio,2]]})

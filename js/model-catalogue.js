@@ -32,7 +32,7 @@ function modelPanel(only=''){
  panel('Catalogue des modèles',note('Chaque pièce a un numéro de révision. Il change quand ses bornes, ses réglages ou son comportement changent. Un projet garde les révisions qu’il utilise.')+
   '<div class="mcTools"><label class="find6">'+icon('search')+'<input id="mcFind" type="search" placeholder="Chercher un modèle…" aria-label="Chercher un modèle" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(only?catalog[only].name:'')+'"></label>'+pick('mcShow','Afficher',[['','Tous les modèles'],['here','Ceux de ce montage'],['new','Changés dans la dernière version']],'')+'</div>'+
   '<p id="mcCount" role="status"></p><div id="mcList"></div>'+action('mcSave','Télécharger le catalogue','download'),true)
- const all=Object.keys(modelVersions).filter(t=>catalog[t]).sort((a,b)=>catalog[a].name.localeCompare(catalog[b].name,'fr'))
+ const all=Object.keys(modelVersions).filter(t=>catalog[t]&&(!asideModels.has(t)||parts.some(p=>p.type===t))).sort((a,b)=>catalog[a].name.localeCompare(catalog[b].name,'fr'))
  const fill=()=>{
   const q=normalize(val('mcFind')),show=val('mcShow'),list=all.filter(t=>normalize(catalog[t].name+' '+t+' '+(exchangeTypes[t]||'')).includes(q)&&(show!=='here'||parts.some(p=>p.type===t))&&(show!=='new'||modelVersions[t].r.at(-1)[0]===modelSteps.length-1))
   $('mcCount').textContent=list.length+' modèle'+(list.length>1?'s':'')+' sur '+all.length

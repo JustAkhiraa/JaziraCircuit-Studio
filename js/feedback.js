@@ -50,8 +50,9 @@ function updateReading(values){
  $('trial').hidden=$('tryButton').hidden=!hasButton
  let n=values[led?.id]||0
  let result=led?(n>0?'LED allumée':'LED éteinte'):''
- let ma=io&&vm?io.currents[led?.id]||0:0
- let detail=vm&&led&&io.currents[led.id]===null?'Ajouter 220 Ω':vm&&led?(ma*1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' mA':''
+ const flow=io?.shown?.currents||io?.currents
+ let ma=io&&vm?flow[led?.id]||0:0
+ let detail=vm&&led&&flow[led.id]===null?'Ajouter 220 Ω':vm&&led?(ma*1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' mA':''
  const lamps=parts.filter(p=>p.type==='led')
  if(lamps.length>1){
  const all=lamps.filter(p=>values[p.id]>0)

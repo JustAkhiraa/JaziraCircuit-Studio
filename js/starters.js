@@ -51,7 +51,7 @@ function newDesign(name='',group=0){
  function fill(){
  const q=modelSearch(val('starterSearch'))
  families.forEach((f,i)=>$('group'+i).classList.toggle('chosen',!q&&i===group))
- const cards=q?[...models,'e22'].filter(t=>modelSearch((families.find(f=>f.includes(t))?.[0]||'')+catalog[t].name+aliases[t]).includes(q)):[...families[group].slice(1),...(group===0?['e22']:[])]
+ const cards=q?models.filter(t=>modelSearch((families.find(f=>f.includes(t))?.[0]||'')+catalog[t].name+aliases[t]).includes(q)):families[group].slice(1)
  $('starterList').innerHTML=cards.map(t=>`<button data-starter="${t}">${thumbnail(t)}<span>${esc(catalog[t].name)}<small>${esc(dataSheets[t])}</small></span></button>`).join('')||note('Aucun modèle trouvé. Essaie une référence plus courte.')
  }
  families.forEach((_,i)=>$('group'+i).onclick=()=>{group=i;$('starterSearch').value='';fill()})

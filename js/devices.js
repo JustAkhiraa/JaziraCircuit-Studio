@@ -217,12 +217,12 @@ function spiPorts8(m){
  m.spiFast=!parts.some(p=>['maxLed',...registers].includes(p.type)||p.type.startsWith('df'))
  for(const p of parts){
  const t=p.type
- if(!['rfid','sd','tft','nokia','paper'].includes(t))continue
- const pin=k=>signalPin(p,k,io),display=['tft','nokia','paper'].includes(t)
+ if(!['rfid','sd','tft','touch','nokia','paper'].includes(t))continue
+ const pin=k=>signalPin(p,k,io),display=['tft','touch','nokia','paper'].includes(t)
  const data=pin(t==='sd'?'DI':t==='paper'||t==='nokia'?'DIN':'MOSI')
  const clk=pin(t==='nokia'||t==='paper'?'CLK':'SCK')
  const cs=pin(t==='nokia'?'CE':t==='rfid'?'SDA':'CS')
- const dc=pin(t==='tft'?'D/C':'DC')
+ const dc=pin(t==='tft'||t==='touch'?'D/C':'DC')
  if(data!==m.spi[0]||clk!==m.spi[1]||cs==null)continue
  if(!display&&pin(t==='sd'?'DO':'MISO')!==m.miso)continue
  if(display&&dc==null)continue
@@ -230,6 +230,59 @@ function spiPorts8(m){
  m.links.push({id:p.id,t,cs,dc,rst:pin('RST')})
  }
  return m.links
+}
+// ── Mémoire d'image d'un écran SPI ─────────────────────────────────────
+function spiRaster(m,id,t){
+ m.rasters??=new Map()
+ if(!m.rasters.has(id)){
+  const [w,h]=t==='tft'||t==='touch'?[240,320]:t==='nokia'?[84,48]:[296,128]
+  m.rasters.set(id,{w,h,pixels:new Uint32Array(w*h),version:1,col:0,row:0,x:0,y:0,right:w-1,bottom:h-1})
+ }
+ return m.rasters.get(id)
+}
+// ILI9341 : case de l'image pour une colonne et une ligne. Le registre 0x36 échange (32), retourne en largeur (64) ou en hauteur (128).
+function rasterCell(f,x,y){
+ const m=f.mad||0;if(m&32)[x,y]=[y,x]
+ if(!(m&64))x=239-x
+ if(m&128)y=319-y
+ return x<0||x>239||y<0||y>319?-1:y*240+x
+}
+// Un point de 16 bits, puis la case suivante de la fenêtre. Sans le bit 8 du registre 0x36, rouge et bleu sont échangés.
+function rasterPlot(f,n){
+ const r=Math.round((n>>11)*255/31),g=Math.round((n>>5&63)*255/63),b=Math.round((n&31)*255/31),i=rasterCell(f,f.col,f.row)
+ if(i>=0)f.pixels[i]=f.mad&8?r<<16|g<<8|b:b<<16|g<<8|r
+ f.version++
+ if(++f.col>f.right){f.col=f.x;if(++f.row>f.bottom)f.row=f.y}
+}
+function rasterRead(f,x,y){
+ const v=f.pixels[rasterCell(f,x,y)]||0,[r,b]=f.mad&8?[v>>16,v&255]:[v&255,v>>16]
+ return Math.round(r*31/255)<<11|Math.round((v>>8&255)*63/255)<<5|Math.round(b*31/255)
+}
+// Commande de l'ILI9341 et ses valeurs, appliquée dès que la dernière valeur est là.
+function rasterCommand(f,cmd,a=[]){
+ const n=a.length,word=k=>(a[k]&255)*256+(a[k+1]&255)
+ if(n===0){
+  if(cmd===1){f.mad=0;f.flip=f.off=false;f.scroll=0}
+  if(cmd===32||cmd===33)f.flip=cmd===33
+  if(cmd===16||cmd===40)f.off=true
+  if(cmd===17||cmd===41)f.off=false
+  if(cmd===44){f.col=f.x;f.row=f.y}
+ }
+ if(cmd===54&&n===1)f.mad=a[0]&255
+ if(cmd===55&&n===2)f.scroll=word(0)%320
+ if((cmd===42||cmd===43)&&n===4){
+  const x=cmd===42,limit=x!==!!((f.mad||0)&32)?239:319
+  f[x?'x':'y']=Math.min(limit,word(0));f[x?'right':'bottom']=Math.min(limit,word(2))
+ }
+ f.version++
+}
+// Image montrée : écran éteint, couleurs inversées et défilement ne changent pas la mémoire.
+function rasterShown(f){
+ if(f.off)return new Uint32Array(f.pixels.length)
+ if(!f.flip&&!f.scroll)return f.pixels
+ const out=new Uint32Array(f.pixels.length),shift=(f.scroll||0)*f.w
+ for(let i=0;i<out.length;i++){const v=f.pixels[(i+shift)%out.length];out[i]=f.flip?v^0xffffff:v}
+ return out
 }
 function spiByte8(m,b){
  let response=0
@@ -249,12 +302,7 @@ function spiByte8(m,b){
   }
   continue
  }
- m.rasters??=new Map()
- if(!m.rasters.has(id)){
-  const [w,h]=t==='tft'?[240,320]:t==='nokia'?[84,48]:[296,128]
-  m.rasters.set(id,{w,h,pixels:new Uint32Array(w*h),version:1,col:0,row:0,x:0,y:0,right:w-1,bottom:h-1})
- }
- const f=m.rasters.get(id)
+ const f=spiRaster(m,id,t),color=t==='tft'||t==='touch'
  if(t==='nokia'){
   if(!level[dc]){
    if((b&248)===32)f.ext=b&1
@@ -270,7 +318,7 @@ function spiByte8(m,b){
  }
  if(!level[dc]){
   f.cmd=b;f.args=[];f.hi=null
-  if(t==='tft'&&b===44){f.col=f.x;f.row=f.y}
+  if(color)rasterCommand(f,b)
   if(t==='paper'){
    if(b===18){f.ram=new Uint8Array(4736).fill(255);f.col=f.row=0;f.right=15;f.bottom=295;f.dir=0}
    if(b===32&&f.ram){
@@ -298,19 +346,10 @@ function spiByte8(m,b){
    }
   }
  }else{
-  if(f.cmd===54)f.rgb=!!(b&8)
-  if([42,43].includes(f.cmd)&&a.length===4){
-   const x=f.cmd===42,limit=x?239:319
-   f[x?'x':'y']=Math.min(limit,a[0]*256+a[1])
-   f[x?'right':'bottom']=Math.min(limit,a[2]*256+a[3])
-  }
   if(f.cmd===44){
    if(f.hi==null){f.hi=b;continue}
-   const n=f.hi*256+b,r=Math.round((n>>11)*255/31),g=Math.round((n>>5&63)*255/63),blue=Math.round((n&31)*255/31)
-   f.pixels[f.row*240+f.col]=(f.rgb?r:blue)<<16|g<<8|(f.rgb?blue:r)
-   f.hi=null;f.version++
-   if(++f.col>f.right){f.col=f.x;if(++f.row>f.bottom)f.row=f.y}
-  }
+   rasterPlot(f,f.hi*256+b);f.hi=null
+  }else if(a.length<=4&&f.done!==a.length+f.cmd*8){f.done=a.length+f.cmd*8;rasterCommand(f,f.cmd,a)}
  }
  }
  return response

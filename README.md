@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.10.0, licence MIT.
+Atelier de circuits pour navigateur. Version 0.11.0, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -12,7 +12,7 @@ Aucune installation ni compilation.
 
 Ouvre le [studio](index.html), les [modules et firmwares](Natif.html) ou le [comparatif des scénarios](Comparaisons.html). Les anciens identifiants de stockage du navigateur sont conservés. Si le navigateur isole les fichiers locaux par chemin, importe la sauvegarde JSON.
 
-**Résultat du banc** · 128 essais locaux. Sur 106 références communes, 104 mesures concordent pour le critère indiqué. Deux différences sont expliquées dans la page des [écarts](Comparaisons.html#ecarts) : une résistance derrière un rappel interne, et un accès Wi-Fi personnalisé qui demande une offre payante sur Wokwi. Les 19 autres profils ont fait l’objet d’essais fonctionnels dans Wokwi Web avec des puces personnalisées. Ces résultats ne garantissent pas l’équivalence d’un périphérique entier.
+**Résultat du banc** · 127 essais locaux. Sur 106 références communes, 104 mesures concordent pour le critère indiqué. Deux différences sont expliquées dans la page des [écarts](Comparaisons.html#ecarts) : une résistance derrière un rappel interne, et un accès Wi-Fi personnalisé qui demande une offre payante sur Wokwi. Dix-huit autres profils ont fait l’objet d’essais fonctionnels dans Wokwi Web avec des puces personnalisées. Ces résultats ne garantissent pas l’équivalence d’un périphérique entier.
 
 ### Corrections vérifiées
 
@@ -72,7 +72,7 @@ Le studio montre les erreurs à leur ligne, la place prise dans la carte et les 
 
 ### Cartes et comparaison
 
-Ouvre [le studio](index.html), puis Composants → Cartes → ESP32. Cherche S31, P4, C5, C6, C61, S3, H21, H4 ou E22. Les 37 profils de cartes simulent les GPIO. Le S31 utilise le connecteur J2. Les H21 et H4 sont des adaptateurs virtuels. Le module E22 présente une interface pédagogique EN et RDY avec un S3 hôte. Les radios, le système d’exploitation et les firmwares de ces puces ne sont pas exécutés.
+Ouvre [le studio](index.html), puis Composants → Cartes → ESP32. Cherche S31, P4, C5, C6, C61, S3, H21 ou H4. Les profils de cartes simulent les GPIO. Le S31 utilise le connecteur J2. Les H21 et H4 sont des adaptateurs virtuels. Le Wi-Fi et le Bluetooth LE sont simulés. Le système d’exploitation et les firmwares de ces puces ne sont pas exécutés. L’ESP32-E22 est mis de côté : Espressif n’a pas publié sa documentation. Un ancien projet qui l’emploie s’ouvre toujours.
 
 Consulte aussi les [50 outils et leurs limites](docs/Guide-0.6.md).
 
@@ -134,6 +134,16 @@ La galerie « Exemples » contient aussi cinq petits projets ESP32 complets :
 - **Alarme de porte** : armement, délai pour désarmer, puis sirène. C++ et MicroPython.
 - **Coffre à badge** : lecteur RC522, servomoteur et blocage après trois refus. C++.
 - **Compteur de passages** : deux détecteurs donnent le sens, un écran OLED affiche le total. C++.
+
+Trois exemples emploient le Bluetooth :
+
+- **Lampe Bluetooth** : le téléphone virtuel l'allume et l'éteint. C++ et MicroPython.
+- **Deux cartes** : le bouton de l'une allume la LED de l'autre. C++.
+- **Ceinture cardio** : le pouls s'affiche sur un écran OLED. C++.
+
+Trois exemples emploient l'écran couleur : une station météo, un compteur à aiguille et un dessin au doigt. C++.
+
+Deux exemples emploient le Raspberry Pi 5 : une lampe inclinée et une aide au stationnement écrite avec `gpiozero`.
 
 - [Bouton et LED](index.html#exemple-bouton)
 - [Front et rebonds](index.html#exemple-rebonds)
@@ -392,8 +402,7 @@ Limites :
 - Les signaux UART, I²C et SPI sont redessinés à partir des octets
   échangés, à la vitesse réglée dans le programme.
 - Les écrans OLED, LCD I²C, TM1637 et les pixels sont dessinés aussi. Les
-  bibliothèques d'écrans couleur (TFT) ne sont pas imitées : écris leurs
-  octets avec `SPI.transfer()`.
+  écrans couleur montrent le début de chaque dessin seulement (64 octets).
 - Par défaut, un échange sur un bus ne fait pas attendre le programme.
   Coche « Compter la durée des bus » pour l'imiter.
 - Le calcul du processeur ne prend pas de temps simulé.
@@ -474,12 +483,52 @@ Limites :
 
 - HTTPS est simulé sans chiffrement. Le studio vérifie seulement que le
   programme règle un certificat, ou appelle `setInsecure()`.
-- MQTT : qualité de service 0. Le Bluetooth n'est pas imité.
+- MQTT : qualité de service 0.
 - `serveStatic()` n'est pas imité : le studio n'a pas de fichiers LittleFS.
 - La passerelle garde huit liaisons ouvertes au plus.
 - Le refus d'une clé est annoncé après trois secondes : cette durée est
   une estimation, elle n'a pas été mesurée.
 - Le signal ne dépend pas de la distance. Il se règle sur le point d'accès.
+
+## Bluetooth LE
+
+Deux cartes, ou une carte et un téléphone virtuel, se trouvent, se relient et échangent des valeurs. Rien ne sort du navigateur : ton vrai Bluetooth n'est jamais employé.
+
+- **En C++** : `BLEDevice`, `BLEServer`, `BLEClient`, `BLEScan` et leurs classes, comme dans le cœur ESP32.
+- **En MicroPython** : le module `bluetooth`, sur ESP32 et Raspberry Pi Pico W. `aioble` n'est pas imité.
+- **Téléphone virtuel** : Atelier, « Bluetooth et téléphone virtuel ». Il cherche les cartes, lit, écrit et s'abonne.
+
+Limites :
+
+- Le Bluetooth classique (`BluetoothSerial`) n'est pas simulé.
+- Les ESP32-S2, ESP32-P4 et Pico sans W n'ont pas cette radio. Le studio le dit.
+- Les durées sont calculées. Elles n'ont pas été comparées à une vraie carte.
+- Thread et Zigbee ne sont pas simulés.
+
+## Écrans couleur
+
+L'écran ILI9341 se programme avec `Adafruit_ILI9341` ou `TFT_eSPI`. La dalle tactile se lit avec `Adafruit_FT6206`.
+
+- **Écran en grand** : Atelier, « Écran en grand ». L'image s'affiche droite, on peut la toucher et l'enregistrer en PNG.
+- **Broches de `TFT_eSPI`** : elles viennent d'un onglet `User_Setup.h` du projet. « Écran en grand » peut l'écrire d'après tes fils.
+- **Rien ne s'affiche ?** Le studio compare les broches du programme aux fils et dit lequel ne va pas.
+
+Limites :
+
+- Les grandes polices de `TFT_eSPI` sont remplacées par celle du studio, agrandie.
+- Les images JPEG, les polices personnalisées et les autres contrôleurs ne sont pas imités.
+
+## Raspberry Pi 5 et contrôleur RP1
+
+Sur cette carte, une puce à part, le RP1, commande les broches. Atelier, « Contrôleur RP1 » montre la fonction choisie par chaque broche, ses registres, ses interruptions et ses bus. Le studio refuse les mêmes broches que le RP1 pour l'I²C, le SPI, l'UART et la PWM.
+
+En Python, sur les Raspberry Pi 4 et 5 :
+
+- **`gpiozero`** : LED, LED progressive, LED RGB, feu tricolore, buzzer, bouton, servomoteur, moteur, capteur de distance et de présence.
+- **`RPi.GPIO`** : entrées, sorties, interruptions et PWM, avec les deux numérotations.
+- **`signal.pause()`** garde le programme en vie. Sans lui, les broches se relâchent à la fin, comme sur la vraie carte.
+
+Linux, les fichiers du système et les périphériques USB ne sont pas simulés. Un programme sans fin reste possible, comme `while True`.
 
 ## Pannes pendant la simulation
 
@@ -564,7 +613,7 @@ de lecture des capteurs prennent le premier module de chaque type.
 | --- | --- |
 | Potentiomètre | VCC et GND alimentés, lire SIG avec analogRead. Tourner à la souris en marche. |
 | DHT22 | Relier SDA (DATA) à un GPIO, alimenter VCC et GND. Régler les curseurs. Lire temperature() et humidity(). |
-| HC-SR04 | Alimenter le module, câbler TRIG et ECHO. Lire distance() en cm ou pulseIn(echo, HIGH) après l’impulsion TRIG. |
+| HC-SR04 | Alimenter le module, câbler TRIG et ECHO. Lire distance() en cm ou pulseIn(echo, HIGH) après l’impulsion TRIG. ECHO sort 5 V : sur une carte en 3,3 V, passe par deux résistances (330 et 470 Ω). Le studio lit ce pont. |
 | RC522 | Relier 3.3V, GND et les quatre signaux SPI à des GPIO distincts. Cliquer sur Passer un badge. Lire badge() pendant le passage, ou utiliser la bibliothèque MFRC522. Le numéro choisi donne ses octets : A001 devient 41 30 30 31. Un numéro de 4, 7 ou 10 octets s’écrit aussi en hexadécimal. La mémoire du badge n’est pas simulée. |
 | Servo | Alimenter V+ et GND. Relier PWM et utiliser servoWrite(4, 90) sur GPIO 4. |
 | Buzzer actif | Relier 2 (+) à une sortie et 1 (−) à la masse. tone et noTone sont disponibles. |
@@ -578,7 +627,7 @@ Les autres modules comprennent LCD 16 × 2, matrice LED, clavier, joystick, phot
 
 Ces fonctions de module sont propres au simulateur.
 Les lectures DHT22, distance et badge sont virtuelles.
-Les protocoles physiques et le bus I²C ne sont pas émulés bit à bit.
+Pour ces raccourcis, le bus n’est pas émulé bit à bit.
 
 ## Partager en lecture seule
 
@@ -669,6 +718,10 @@ exécuter la commande suivante si Node est déjà installé.
     node tests/micro.cjs
     node tests/services.cjs
     node tests/liaisons.cjs
+    node tests/bluetooth.cjs
+    node tests/couleur.cjs
+    node tests/rp1.cjs
+    node tests/raspberry.cjs
     node tests/brochages.cjs
     node tests/outils.cjs
     node tests/avr.cjs

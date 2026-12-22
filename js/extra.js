@@ -137,6 +137,7 @@ function extraCall(name,args,vm){
  case 'screenAt':case 'screenCell':case 'pixelAt':case 'readPart':case 'wifiConnected':return localHardware(name,args,vm)
  case 'screenOp':case 'findScreen':return libraryScreen(name,args,vm)
  case 'oledOp':return oledOp(args,vm)
+ case 'tftPins':vm.tftPins=args;return 0
  case 'len':return a.length
  case 'scanBus':case 'oneScan':case 'oneConvert':case 'oneRead':case 'pulseDuty':case 'pulseNs':case 'pyFloat':return serialBusCall(name,args,vm)
  case 'pixel':

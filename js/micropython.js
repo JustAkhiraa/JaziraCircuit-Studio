@@ -1,6 +1,6 @@
 // MicroPython sur PyMini (pymini.js). Les modules de la carte appellent les fonctions du moteur (engine.js).
 // Ce qui n'est pas couvert ici reste traduit vers le C++ par python-translate.js, en secours.
-const pyminiModules=['machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules)]
+const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules)]
 
 // Le programme peut-il tourner sur PyMini ? Sinon, l'ancienne traduction prend le relais.
 function pyminiReady(sources=files){
@@ -54,7 +54,7 @@ function micropython(sources=files,mainFile='main.py'){
    if(finished){vm.wake=Math.max(vm.wake,vm.now+10);return}
    if(current!==run.ATTENDRE&&!current.repos){vm.line=current.fichier===mainFile?current.l:vm.line;vm.file=current.fichier;if(sources[current.fichier]!=null)vm.pyLast=current}
    const next=pyStep(run,vm,mainFile,current,sources)
-   if(next===null){finished=true;vm.wake=Math.max(vm.wake,vm.now+10);return}
+   if(next===null){finished=true;vm.pyEnd?.();vm.wake=Math.max(vm.wake,vm.now+10);return}
    // Saisie absente : on relit le moniteur série toutes les 10 ms.
    if(next===run.ATTENDRE)vm.wake=Math.max(vm.wake,vm.now+10)
    current=next
@@ -220,6 +220,10 @@ function pyModule(name,vm,sources,getRun){
  if(net)return net
  const tasks=typeof asyncModule==='function'?asyncModule(name,vm,fn,getRun):null
  if(tasks)return tasks
+ const radio=typeof bleModule==='function'&&sources[name+'.py']==null?bleModule(name,vm,fn,getRun):null
+ if(radio)return radio
+ const pi=typeof piModule==='function'&&sources[name+'.py']==null?piModule(name,vm,fn,n,getRun):null
+ if(pi)return pi
  if(modules[name])return modules[name]()
  const micro=sources[name+'.py']==null?microModule(name,vm,fn,n):null
  if(micro)return micro

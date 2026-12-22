@@ -116,8 +116,9 @@ function wireAction(vm,op,a,b){
  word(59,(p.value||0)*scale);word(61,0);word(63,scale);word(65,((p.temperature??25)-36.53)*340)
  }
  if(t==='touch'){
- r[2]=+(p.xAxis!=null&&p.yAxis!=null)
- r[3]=(p.xAxis>>8)&15;r[4]=p.xAxis;r[5]=(p.yAxis>>8)&15;r[6]=p.yAxis
+ const at=touchFlip(p)
+ r[2]=+!!at;r[3]=at?at.x>>8:0;r[4]=at?at.x:0;r[5]=at?at.y>>8:0;r[6]=at?at.y:0
+ r[163]=100;r[168]=17 // Circuit FT6206, fabricant FocalTech.
  }
  const advance=()=>state.at=(state.at+1)&(t==='rtc'?63:255)
  if(reading){

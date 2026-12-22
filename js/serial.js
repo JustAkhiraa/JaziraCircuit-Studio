@@ -4,9 +4,10 @@
 const serialUnits={
  esp:[[1,3],[27,26],[25,4]],esp38:[[1,3],[27,26],[25,4]],s2:[[43,44],[5,4]],s2m:[[43,44],[5,4]],s3:[[43,44],[16,15],[20,19]],s3cam:[[43,44],[16,15],[20,19]],x3:[[43,44],[16,15],[20,19]],
  c3:[[21,20],[19,18]],xC3:[[21,20],[19,18]],c5:[[11,12],[5,4]],c6:[[16,17],[5,4]],xC6:[[16,17],[5,4]],c61:[[11,10],[29,8]],h2:[[24,23],[1,0]],p4:[[37,38],[10,11]],s31:[[58,59]],
+ pi5:[[14,15],[0,1],[4,5],[8,9],[12,13]], // UART0 à UART4 du RP1
  uno:[[1,0]],nano:[[1,0]],mega:[[1,0],[18,19],[16,17],[14,15]],pico:[null,[0,1],[8,9]],picow:[null,[0,1],[8,9]],pico2:[null,[0,1],[8,9]],pico2w:[null,[0,1],[8,9]]
 }
-const serialCount={esp:3,esp38:3,s2:2,s2m:2,s3:3,s3cam:3,x3:3,c3:2,xC3:2,c5:2,c6:2,xC6:2,c61:3,h2:2,p4:5,uno:1,nano:1,mega:4,pico:3,picow:3,pico2:3,pico2w:3}
+const serialCount={pi5:5,esp:3,esp38:3,s2:2,s2m:2,s3:3,s3cam:3,x3:3,c3:2,xC3:2,c5:2,c6:2,xC6:2,c61:3,h2:2,p4:5,uno:1,nano:1,mega:4,pico:3,picow:3,pico2:3,pico2w:3}
 const serialAvr=type=>['uno','nano','mega','tiny','latte','delta'].includes(type)
 const serialName=/^Serial([0-5])$/
 const serialFrame=f=>1+f.bits+(f.parity==='N'?0:1)+f.stop
@@ -96,6 +97,7 @@ function serialMisread(from,l,byte,start){
 const serialTerminal=(vm,num)=>{const p=typeof parts==='undefined'?null:parts.find(p=>p.id===netOwner(vm)),pin=p&&(pins[p.type]||[]).find(k=>k.num===num);return pin?p.id+':'+pin.id:null}
 function serialOpen(vm,id,{baud,format,tx,rx,...more}){
  const lan=lanOf(vm),t=netClock(vm),port=vm.port
+ if(vm.rp1&&!more.soft)rp1Serial(vm,tx,rx)
  // Au repos, la sortie est à 1. L'entrée est tirée vers le haut.
  if(tx!=null&&port.modes){port.modes[tx]=1;port.level[tx]=serialAvr(vm.model)?5:3.3}
  if(rx!=null&&rx!==tx&&port.modes&&port.modes[rx]!==1)port.modes[rx]=2
@@ -156,7 +158,7 @@ function* serialMethod(vm,s,op,args,o){
    }
    const {tx,rx}=serialPinsOf(vm,s)
    if(tx==null&&rx==null)throw Error('Précise les broches : '+(s.soft?'SoftwareSerial nom(rx, tx)':'begin(vitesse, SERIAL_8N1, rx, tx)')+'.')
-   s.end=serialOpen(vm,s.soft?'SoftwareSerial '+rx+'/'+tx:'Serial'+s.unit,{baud:s.baud,format:s.format,tx,rx,limit:s.size||(serialAvr(vm.model)?64:256),keep:op!=='begin'})
+   s.end=serialOpen(vm,s.soft?'SoftwareSerial '+rx+'/'+tx:'Serial'+s.unit,{baud:s.baud,soft:!!s.soft,format:s.format,tx,rx,limit:s.size||(serialAvr(vm.model)?64:256),keep:op!=='begin'})
    // Une carte AVR n'écoute qu'une liaison logicielle à la fois : la dernière ouverte.
    if(s.soft){vm.softSerials??=new Set();vm.softSerials.add(s);serialListen(vm,s)}
    return 1

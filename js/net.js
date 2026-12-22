@@ -28,6 +28,7 @@ function cleanNet(source){
  if(source.mqtt)out.mqtt={host:host(source.mqtt.host),user:text(source.mqtt.user,120),pass:text(source.mqtt.pass,120),messages:(Array.isArray(source.mqtt.messages)?source.mqtt.messages:[]).slice(0,40).map(m=>({topic:text(m?.topic,200),payload:text(m?.payload,4000),at:num(m?.at,0,1e8,0),every:num(m?.every,0,1e8,0),retain:!!m?.retain})).filter(m=>m.topic&&!/[#+]/.test(m.topic))}
  if(Array.isArray(source.saved))out.saved=source.saved.slice(0,12).filter(s=>s&&typeof s==='object').map(s=>({name:text(s.name,60)||'Scénario',...base(s)}))
  if(cleanDate(source.date))out.date=source.date
+ const near=typeof cleanObjects==='function'?cleanObjects(source.ble):[];if(near.length)out.ble=near
  if(Array.isArray(source.allow))out.allow=source.allow.map(gateOrigin).filter(Boolean).slice(0,12)
  return out
 }
@@ -48,11 +49,12 @@ function newLan(cfg=netConfig(),pieces=typeof parts==='undefined'?[]:parts){
   }
   lan.now=Math.max(lan.now,t)
  }
- lan.solo=()=>lan.stations.size<2&&!(lan.serial?.ends.size>1)&&!lan.gate?.busy&&!lan.gate?.links&&!lan.visits
+ lan.solo=()=>lan.stations.size<2&&!(lan.ble?.nodes.size>1)&&!(lan.bt?.size>1)&&!(lan.serial?.ends.size>1)&&!lan.gate?.busy&&!lan.gate?.links&&!lan.visits
  lan.clock=cfg.date?Date.parse(cfg.date+':00Z'):Date.now() // Heure servie à l'instant 0.
  recompute(lan,0)
  syncAps(lan,pieces,0)
  for(const e of cfg.events||[])plan(lan,e)
+ for(const key of cfg.ble||[])bleObject(lan,key)
  for(const m of cfg.mqtt.messages||[])lan.at(m.at,function again(t){if(!lan.cond.mqttOff)brokerPublish(lan,m.topic,m.payload,m.retain,t,'service');if(m.every>0)lan.at(t+Math.max(50,m.every),again)})
  return lan
 }
@@ -144,7 +146,7 @@ const wifiChannel=85,wifiJoin=80,wifiScan=2100 // ms par canal, association, rec
 function station(lan,owner,number){
  let s=lan.stations.get(owner)
  if(!s){
-  const n=number||++lan.macs
+  const n=number||lan.ble?.nodes.get(owner)?.n||++lan.macs
   s={n,owner,mode:0,started:false,status:254,ssid:'',key:'',hint:0,ap:null,ip:'0.0.0.0',auto:true,first:true,gen:0,phase:'off',events:[],history:[],cut:lan.active.some(e=>e.do==='carte'&&e.target===owner),fixed:null,host:'esp32-'+n.toString(16).padStart(6,'0'),mac:'02:4A:5A:00:00:'+n.toString(16).padStart(2,'0').toUpperCase(),soft:null,reason:0}
   lan.stations.set(owner,s)
  }
@@ -233,6 +235,7 @@ function closeAll(lan,s,t){for(const c of [...lan.conns])for(const side of [0,1]
 // Carte éteinte ou redémarrée : ses liaisons, ses serveurs et son point d'accès disparaissent.
 function powerOff(lan,owner,t){
  if(typeof serialOff==='function')serialOff(lan,owner)
+ if(typeof bleOff==='function'){bleOff(lan,owner,t);btOff(lan,owner,t)}
  const s=lan.stations.get(owner);if(!s)return
  s.gen++;closeAll(lan,s,t)
  if(linked(s))s.history.push({t,up:false,why:0})
@@ -537,6 +540,7 @@ function log(lan,e){lan.journal.push(e);if(lan.journal.length>800)lan.journal.sp
 function netServices(lan){
  const map=new Map()
  for(const e of lan?.journal||[]){
+  if(e.proto.startsWith('Bluetooth'))continue // Il a son propre écran.
   const k=e.owner+'|'+e.proto+'|'+e.dest,r=map.get(k)||{owner:e.owner,proto:e.proto,dest:e.dest,count:0,errors:0,sum:0,timed:0,max:0,last:'',real:false}
   r.count++;if(e.error){r.errors++;r.why=e.error}
   if(Number.isFinite(e.ms)&&!e.error){r.sum+=e.ms;r.timed++;r.max=Math.max(r.max,e.ms)}

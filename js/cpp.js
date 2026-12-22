@@ -89,7 +89,7 @@ const cppWords=new Set([...Object.keys(cppInts),'float','double','void','auto','
 const cppPeer=name=>({name,fields:[['peer_addr',6],['lmk',16],['channel'],['ifidx'],['encrypt']].map(([n,size])=>({name:n,type:size?{k:'arr',of:{k:'int',bits:8,un:1},size}:{k:'int',bits:8,un:1}})),methods:new Map(),ctors:[]})
 // lenient : lecture pour les blocs. Un type inconnu est accepté, setup() et loop() ne sont pas obligatoires.
 function cppParse(source,lenient=false){
- const clean=source.replace(/\b(?:IRAM_ATTR|ARDUINO_ISR_ATTR|ICACHE_RAM_ATTR|DRAM_ATTR|RTC_DATA_ATTR|PROGMEM|override|noexcept)\b/g,m=>' '.repeat(m.length))
+ const clean=source.replace(/\bstd\s*::\s*string\b/g,m=>'String'.padEnd(m.length)).replace(/\bBLECharacteristicCallbacks\s*::\s*Status(?=\s+\w)/g,m=>'Status'.padEnd(m.length)).replace(/\b(?:IRAM_ATTR|ARDUINO_ISR_ATTR|ICACHE_RAM_ATTR|DRAM_ATTR|RTC_DATA_ATTR|PROGMEM|override|noexcept)\b/g,m=>' '.repeat(m.length))
   .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,m=>m[0]==='/'?m.replace(/[^\n]/g,' '):m)
  const re=/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[A-Za-z_]\w*|0[xX][\da-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[uUlLfF]*|<<=|>>=|\.\.\.|->|::|\+\+|--|<<|>>|[-+*/%&|^=!<>]=|&&|\|\||\S/g
  const tokens=[],rows=[],starts=[],ends=[];let m,row=1,at=0
@@ -97,8 +97,9 @@ function cppParse(source,lenient=false){
   for(;at<m.index;at++)if(clean.charCodeAt(at)===10)row++
   tokens.push(m[0]);rows.push(row);starts.push(m.index);ends.push(m.index+m[0].length)
  }
+ if(typeof bleOld==='function'&&!lenient)bleOld(source)
  let i=0
- const structs=new Map(typeof netClasses==='undefined'?[]:['esp_now_peer_info_t','esp_now_peer_info'].map(name=>[name,cppPeer(name)]).concat(Object.keys(timeStructs).map(name=>[name,timeStruct(name)]))),enums=new Map(),types=new Map(),funcs=new Map(),globals=[],lambdas=[]
+ const structs=new Map(typeof netClasses==='undefined'?[]:['esp_now_peer_info_t','esp_now_peer_info'].map(name=>[name,cppPeer(name)]).concat([['TS_Point',tftPoint()]],Object.keys(timeStructs).map(name=>[name,timeStruct(name)]),/\bBLE/.test(source)?bleParents.map(name=>[name,{name,fields:[],methods:new Map(),ctors:[]}]):[])),enums=new Map(),types=new Map(/\bonStatus\s*\(/.test(source)&&!/\benum\s+(?:class\s+)?Status\b/.test(source)?[['Status',{k:'int',bits:0,un:0}]]:[]),funcs=new Map(),globals=[],lambdas=[]
  const peek=(k=0)=>tokens[i+k],line=()=>rows[i]??rows.at(-1)??1
  const fail=(text,l=line())=>{throw Object.assign(Error(text),{line:l})}
  function take(want){
@@ -217,6 +218,12 @@ function cppParse(source,lenient=false){
    if(peek()==='::'){
     take();const v=take()
     if(t==='DeserializationError'&&jsonErrors.includes(v))return {k:'num',v:jsonErrors.indexOf(v),type:{k:'int',bits:0,un:0},l}
+    if(typeof bleStatic==='function'&&t.startsWith('BLE')){
+     const w=v==='Status'&&eat('::')?take():v,s=bleStatic(t,w)
+     if(typeof s==='number')return {k:'num',v:s,type:{k:'int',bits:0,un:0},l}
+     if(s)return {k:'name',v:s,l}
+     return {k:'name',v:w,l}
+    }
     return {k:'name',v:t==='DeserializationOption'?t+'.'+v:v,l}
    }
    if(peek()==='('&&(cppInts[t]||['float','double','String'].includes(t)||structs.has(t)||types.has(t))){
@@ -360,7 +367,8 @@ function cppParse(source,lenient=false){
   const l=line();take();const name=isName(peek())?take():'?'+structs.size
   const s={name,fields:[],methods:new Map(),ctors:[]}
   if(peek()===';'){structs.set(name,structs.get(name)||s);return {type:{k:'obj',name},name,l}}
-  if(eat(':')){eat('public');eat('private');const base=structs.get(peek());if(!base)fail('Classe de base inconnue : '+peek()+'.');take();s.fields=base.fields.slice();s.methods=new Map(base.methods)}
+  if(eat(':'))do{eat('public');eat('private');const base=structs.get(peek());if(!base)fail('Classe de base inconnue : '+peek()+'.');take();s.fields.push(...base.fields);for(const [k,m] of base.methods)s.methods.set(k,m)}while(eat(','))
+  const bases=new Set(s.methods.values())
   structs.set(name,s);take('{')
   while(peek()!=='}'){
    if(['public','private','protected'].includes(peek())&&peek(1)===':'){i+=2;continue}
@@ -375,7 +383,8 @@ function cppParse(source,lenient=false){
    if(isName(peek())&&peek(1)==='('){
     const fn=take();take('(');const args=params();eat('const')
     if(eat(';')){s.methods.set(fn,{name:fn,args,type:p.type,proto:true});continue}
-    s.methods.set(fn,{name:fn,args,type:p.type,body:block(),l:nl});continue
+    const twin=s.methods.get(fn) // Même nom, autre nombre de valeurs : les deux existent.
+    s.methods.set(fn,{name:fn,args,type:p.type,body:block(),l:nl,also:twin?.body&&!bases.has(twin)&&twin.args.length!==args.length?twin:null});continue
    }
    i=start;s.fields.push(...declaration().vars)
   }
@@ -666,7 +675,7 @@ function cppRun(tree,vm,funcs){
   }
   if(n.k==='unary'&&n.op==='*'){
    const p=E(n.a,sc)
-   return make(p.t.k==='ptr'||p.t.k==='arr'?p.t.of:p.t.k==='string'?T.char:T.dyn,[p],v=>Array.isArray(v)?{get:()=>v[0],set:x=>v[0]=x}:v?.get?v:typeof v==='string'?{get:()=>v.charCodeAt(0)||0,set(){}}:bad('Pointeur vide.',n.l))
+   return make(p.t.k==='ptr'||p.t.k==='arr'?p.t.of:p.t.k==='string'?T.char:T.dyn,[p],v=>Array.isArray(v)?{get:()=>v[0],set:x=>v[0]=x}:v?.net?{get:()=>v,set(){}}:v?.get?v:typeof v==='string'?{get:()=>v.charCodeAt(0)||0,set(){}}:bad('Pointeur vide.',n.l))
   }
   if(n.k==='call'||n.k==='new'||n.k==='str'||n.k==='cond'||n.k==='bin'||n.k==='cast'){const e=E(n,sc);return make(e.t,[e],v=>{let x=v;return {get:()=>x,set:y=>x=y}})}
   bad('On ne peut pas modifier cette valeur.',n.l)
@@ -768,6 +777,14 @@ function cppRun(tree,vm,funcs){
    return r?.k==='return'?r.v===undefined||fn.t.k==='void'?r.v:convert(r.v,fn.t):fn.t.k==='void'?undefined:0
   }finally{depth--;vm.leave(mark)}
  }
+ // Fonction d'un objet du programme, appelée par une bibliothèque : onConnect(), onWrite()…
+ vm.flowOn=function*(o,name,values){
+  const s=isObj(o)&&tree.structs.get(o.$),list=[],was=vm.inEvent
+  for(let m=s?.methods.get(name);m;m=m.also)if(m.body)list.unshift(ready(m,s))
+  vm.inEvent=true
+  try{for(const fn of list)yield* invoke(fn,values,o)}finally{vm.inEvent=was}
+ }
+ vm.callOn=(o,name,values)=>{const g=vm.flowOn(o,name,values);let n=0;while(!g.next().done)if(++n>20000)bad('Boucle trop longue dans '+name+'().')}
  // Appel depuis l'extérieur (interruption, minuterie) : la fonction se déroule d'un trait.
  for(const [name,fn] of tree.funcs)if(fn.body)funcs.set(name,{run(values){
   const g=invoke(ready(fn),values.map((v,k)=>v));let r,n=0
@@ -822,6 +839,7 @@ function cppRun(tree,vm,funcs){
   bad('Cet appel n’est pas reconnu.',l)
  }
  function method(base,m,s,n,sc){
+  for(let k=m;k;k=k.also)if(k.args.length===n.args.length)m=k
   const r=ready(m,s)
   if(n.args.length>r.sig.length||r.sig.slice(n.args.length).some(a=>!a.init))bad(m.name+'() attend '+r.sig.length+' valeur'+(r.sig.length>1?'s':'')+', pas '+n.args.length+'.',n.l)
   const kids=n.args.map((a,k)=>argument(a,r.sig[k],sc))
@@ -855,9 +873,9 @@ function cppRun(tree,vm,funcs){
  }
  // Appel réseau : il peut durer. Le programme reprend quand la réponse est là, et le reste du montage vit pendant ce temps.
  function netCalled(base,cls,op,n,sc){
-  const args=n.args.map(a=>plain(a,sc)),ts=args.map(a=>a.t),word=(v,k)=>Array.isArray(v)&&!/^read(?:Bytes)?$/.test(op)&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
+  const radio=/^BLE|^BluetoothSerial/.test(cls),args=n.args.map(a=>radio&&a.k==='cast'&&a.type.k==='ptr'&&narrow(a.type.of)?memory(E(a.a,sc)):radio?memory(plain(a,sc),true):plain(a,sc)),ts=args.map(a=>a.t),word=(v,k)=>Array.isArray(v)&&!/^read(?:Bytes)?$/.test(op)&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
   const name=base?cls+'.'+op:cls
-  return {t:base?netType(cls,op):netType(cls.split(/[._]/)[0],cls.split('.')[1]||cls),g:function*(fr){
+  return {t:base?netType(cls,op,n.args):netType(cls.split(/[._]/)[0],cls.split('.')[1]||cls),g:function*(fr){
    const o=base?base.g?yield* base.g(fr):base.f(fr):null;let v=[],call=op
    for(let k=0;k<args.length;k++)v.push(word(args[k].g?yield* args[k].g(fr):args[k].f(fr),k))
    if(base&&/^print(?:ln|f|fAll)?$/.test(op)&&cls!=='HTTPClient'){
@@ -866,7 +884,7 @@ function cppRun(tree,vm,funcs){
    }
    const from=Math.max(vm.now,vm.wake)
    try{
-    const r=base?yield* netMethod(vm,o,call,v):yield* netCall(vm,cls,v)
+    const r=base?yield* netMethod(vm,o,call,v,ts):yield* netCall(vm,cls,v)
     if(vm.wake-from>=2)vm.waited(name,from,n.l)
     return r===true?1:r===false?0:r
    }catch(e){if(e instanceof Error)e.line??=n.l;throw e}
@@ -1022,7 +1040,7 @@ function cppRun(tree,vm,funcs){
   })
   if(name==='memset')return make(T.void,args,(a,v,size)=>{for(let k=0;k<a.length;k++)a[k]=typeof a[k]==='number'?wrap(v,T.char):a[k]})
   // Une structure reçue par radio se recopie champ par champ.
-  if(name==='memcpy')return make(T.void,args,(a,b)=>{if(a?.set&&!Array.isArray(a)){a.set(b?.get?b.get():b);return}if(isObj(a)){if(!isObj(b)||a.$!==b.$)bad('memcpy() recopie entre deux structures du même type.',l);Object.assign(a,clone(b));return}for(let k=0;k<Math.min(a.length,b.length);k++)a[k]=b[k]})
+  if(name==='memcpy')return make(T.void,args,(a,b,count)=>{const ta=args[0].t.of,tb=args[1].t.of;if(narrow(ta)&&Array.isArray(a)&&tb&&!narrow(tb)&&(b?.get||isObj(b)||Array.isArray(b)&&b.length))b=toBytes(b.get&&!b.$?b.get():b,Array.isArray(b)?{k:'arr',of:tb}:tb).slice(0,count);if(a?.set&&!Array.isArray(a)){a.set(isBytes(b)&&scalar(ta)?fromBytes(b,ta):b?.get?b.get():b);return}if(isObj(a)&&isBytes(b)){Object.assign(a,fromBytes(b,{k:'obj',name:a.$}));return}if(isObj(a)){if(!isObj(b)||a.$!==b.$)bad('memcpy() recopie entre deux structures du même type.',l);Object.assign(a,clone(b));return}for(let k=0;k<Math.min(a.length,b.length);k++)a[k]=b[k]})
   if(name==='vTaskDelay')return make(T.void,args,ms=>vm.call('delay',[ms]))
   if(name==='portTICK_PERIOD_MS')return constant(1,T.int)
   if(name==='ESP.restart')return {t:T.void,f:()=>{vm.restart='ESP.restart()';vm.wake+=1}}
@@ -1053,6 +1071,38 @@ function cppRun(tree,vm,funcs){
  // Sur 32 bits, chaque champ commence à un multiple de sa taille : le compilateur laisse des octets vides.
  const align=t=>intBits===16?1:t.k==='arr'?align(t.of):t.k==='obj'?Math.max(1,...tree.structs.get(t.name).fields.map(f=>align(typed(f.type)))):Math.min(8,size(t))
  function sizeOfStruct(t){let at=0;for(const f of tree.structs.get(t.name).fields){const ft=typed(f.type),a=align(ft);at=Math.ceil(at/a)*a+size(ft)}const a=align(t);return Math.ceil(at/a)*a}
+ // Mémoire d'une valeur, octet par octet, le plus faible d'abord, comme sur la carte.
+ const narrow=t=>t?.k==='int'&&bitsOf(t)===8,scalar=t=>t?.k==='int'||t?.k==='float'
+ function toBytes(v,t){
+  if(t.k==='arr')return Array.isArray(v)?v.flatMap(x=>toBytes(x,t.of)):[]
+  if(t.k==='obj'){
+   const out=new Array(size(t)).fill(0);let at=0
+   for(const f of tree.structs.get(t.name).fields){const ft=typed(f.type),a=align(ft);at=Math.ceil(at/a)*a;toBytes(v[f.name],ft).forEach((b,k)=>{out[at+k]=b});at+=size(ft)}
+   return out
+  }
+  if(!scalar(t))return new Array(size(t)).fill(0)
+  const d=new DataView(new ArrayBuffer(8)),n=size(t)
+  if(t.k==='int')d.setBigInt64(0,BigInt.asIntN(64,BigInt(Math.trunc(Number(v)||0))),true);else if(n===4)d.setFloat32(0,v,true);else d.setFloat64(0,v,true)
+  return [...new Uint8Array(d.buffer,0,n)]
+ }
+ function fromBytes(bytes,t,at=0){
+  if(t.k==='arr')return Array.from({length:t.size||0},(_,k)=>fromBytes(bytes,t.of,at+k*size(t.of)))
+  if(t.k==='obj'){
+   const o=blank(t);let p=at
+   for(const f of tree.structs.get(t.name).fields){const ft=typed(f.type),a=align(ft);p=at+Math.ceil((p-at)/a)*a;if(ft.k!=='string')o[f.name]=fromBytes(bytes,ft,p);p+=size(ft)}
+   return o
+  }
+  const d=new DataView(new ArrayBuffer(8)),n=size(t);for(let k=0;k<n;k++)d.setUint8(k,bytes[at+k]||0)
+  return t.k==='float'?n===4?d.getFloat32(0,true):d.getFloat64(0,true):t.k==='int'?wrap(Number(d.getBigUint64(0,true)),t):0
+ }
+ const isBytes=v=>Array.isArray(v)&&typeof v[0]==='number'
+ // (uint8_t*)&valeur, donné à une bibliothèque : les octets de la valeur, selon son type.
+ function memory(e,plainly){
+  const t=e.t
+  if(t.k==='arr'&&!narrow(t.of)&&!plainly)return make({k:'ptr',of:T.char},[e],v=>toBytes(v,t))
+  if(t.k!=='ptr'||!t.of||!scalar(t.of)&&(plainly||t.of.k!=='obj'&&t.of.k!=='arr'))return e
+  return make({k:'ptr',of:T.char},[e],v=>v?.get&&!v.$?toBytes(v.get(),t.of):Array.isArray(v)?narrow(t.of)?v:toBytes(v,t.of.k==='arr'?t.of:{k:'arr',of:t.of}):isObj(v)&&t.of.k==='obj'?toBytes(v,t.of):v)
+ }
  // Expression → fonction prête à être rappelée.
  function E(n,sc){
   switch(n.k){
@@ -1075,7 +1125,10 @@ function cppRun(tree,vm,funcs){
    case 'index':case 'member':{const p=place(n,sc);return make(p.t,[p],r=>r.get())}
    case 'call':return call(n,sc)
    case 'new':{const o=construct(n.type,n.args,sc,n.l);return n.value?o:{...o,t:{k:'ptr',of:n.type}}}
-   case 'cast':{const e=E(n.a,sc),t=n.type;return t.k==='string'&&!t.lit?make(t,[e],v=>cppFormat(v,e.t)):t.k==='void'?e:make(t,[e],v=>convert(v,t))}
+   case 'cast':{const e=E(n.a,sc),t=n.type;return t.k==='string'&&!t.lit?make(t,[e],v=>cppFormat(v,e.t)):t.k==='void'?e:
+    // (float*)octets : la mémoire se relit avec le nouveau type.
+    t.k==='ptr'&&(scalar(t.of)&&!narrow(t.of)||t.of?.k==='obj')&&(e.t.k==='ptr'||e.t.k==='arr')&&narrow(e.t.of)?make(t,[e],v=>!isBytes(v)?v:t.of.k==='obj'?fromBytes(v,t.of):Array.from({length:Math.floor(v.length/size(t.of))},(_,k)=>fromBytes(v,t.of,k*size(t.of)))):
+    make(t,[e],v=>convert(v,t))}
    case 'sizeof':{const t=n.type||E(n.a,sc).t;return constant(size(t),{k:'int',bits:intBits,un:1})}
    case 'list':return initial(n,{k:'arr',of:n.items.length?E(n.items[0],sc).t:T.int},sc)
    case 'comma':{const a=E(n.a,sc),b=E(n.b,sc);return make(b.t,[a,b],(x,y)=>y)}
@@ -1110,6 +1163,8 @@ function cppRun(tree,vm,funcs){
      if(n.op==='|'&&a.t.k==='json')return make(b.t,[a,b],(x,y)=>{x=unbox(x);return b.t.k==='json'?x.value===null?y:x:x.fits(b.t)?x.to(b.t):y})
      a=plain(n.a,sc);b=plain(n.b,sc)
     }
+    // Deux BLEUUID ou deux BLEAddress se comparent par leur contenu.
+    if((n.op==='=='||n.op==='!=')&&a.t.k==='net'&&b.t.k==='net')return make(T.bool,[a,b],(x,y)=>+(bleEqual(x,y)===(n.op==='==')))
     const [t,f]=operator(n.op,a.t,b.t,n.l);return make(t,[a,b],f)
    }
    case 'step':{

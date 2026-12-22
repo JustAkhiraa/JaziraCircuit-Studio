@@ -141,6 +141,11 @@ modulesV4.quad.attrs.colon='1'
 const inherited={smallButton:'button',miniBB:'half'}
 registerBank('Coprocesseurs',[['e22','ESP32-E22-M2-1','e22','3V3 GND EN RDY','radio',{},'Interface de test virtuelle. EN et RDY représentent le dialogue avec un hôte. Aucun PCIe, Wi-Fi ou Bluetooth réel.']])
 delete extendedTypes.e22
+// Modèles mis de côté : plus proposés ni comptés, mais les anciens projets s'ouvrent encore.
+// ESP32-E22 : aucune fiche technique ni protocole hôte publics au 22 décembre 2026. À reprendre quand Espressif en publiera.
+const asideModels=new Set(['e22'])
+for(const group of library)for(let i=group.length-1;i>0;i--)if(asideModels.has(group[i][0]))group.splice(i,1)
+for(let i=library.length-1;i>=0;i--)if(library[i].length===1)library.splice(i,1)
 catalog.e22.box='-6 -5 182 246'
 pins.e22.forEach((pin,i)=>Object.assign(pin,{x:37+i*34,y:229,name:pin.id+' · contact virtuel'}))
 dataSheets.e22='Coprocesseur radio · hôte requis · interface virtuelle'

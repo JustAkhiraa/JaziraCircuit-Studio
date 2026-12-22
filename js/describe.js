@@ -58,6 +58,7 @@ function partState(p,lit={}){
  if(p.type==='ldr')list.push((p.lux??500)+' lux')
  if(p.type==='sonar')list.push((p.distance??40)+' cm')
  if(p.type==='relay')list.push(p.closed?'contact fermé':'contact ouvert')
+ if(vm&&(p.type==='tft'||p.type==='touch')){const text=vm.rasters?.get(p.id)?.said?.split('\n').map(s=>s.trim()).filter(Boolean).slice(-4).join(', ');list.push(text?'affiche : '+text:'aucun texte affiché')}
  if(isBoard(p))list.push(p===controller()?(vm?'programme en marche':'carte active'):'carte secondaire')
  if(p.locked)list.push('verrouillée')
  return list.join(', ')

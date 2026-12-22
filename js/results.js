@@ -1014,13 +1014,5 @@ const results=[
   "id": "",
   "n": 32,
   "result": "XOR local entre P1 et P2 vers P3, sans code externe"
- },
- {
-  "t": "e22",
-  "level": "Interface",
-  "name": "ESP32-E22-M2-1",
-  "id": "",
-  "n": 4,
-  "result": "Réponse virtuelle EN et RDY, sans radio"
  }
 ]

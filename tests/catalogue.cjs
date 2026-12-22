@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','trace','live-faults','net','rfid-lib','net-socket','net-async','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing']
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 const rows=runInNewContext(source+`
 let code={},vm,io,lastSample,lastLog,samples,lastPress
@@ -164,11 +164,12 @@ function verify(){
  const short=fromDiagram({version:1,parts:[{type:'wokwi-vcc',id:'v'},{type:'wokwi-gnd',id:'g'}],connections:[['v:VCC','g:GND','red',[]]]})
  ;({parts,wires}=short)
  assert.throws(()=>network(new Set()).lights(),/Court-circuit/)
+ rows.aside=[...asideModels]
  return rows
 }
 const mapped=rows.filter(r=>r.id)
 console.log(rows.length+' essais · '+mapped.length+' conversions locales · '+new Set(mapped.map(r=>r.id)).size+' identifiants distincts · '+mapped.filter(r=>r.level==='GPIO').length+' cartes')
 if(process.argv.includes('--rapport')){
  const {writeFileSync}=require('node:fs')
- writeFileSync(join(__dirname,'..','js','results.js'),'const results='+JSON.stringify(rows,null,1)+'\n')
+ writeFileSync(join(__dirname,'..','js','results.js'),'const results='+JSON.stringify(rows.filter(r=>!rows.aside.includes(r.t)),null,1)+'\n')
 }

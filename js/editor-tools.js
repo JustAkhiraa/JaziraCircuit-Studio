@@ -62,7 +62,7 @@ function checkLater(){
  },500)
 }
 // Fonctions que les modules du studio prennent en charge : heure, JSON, réseau, PWM des ESP32.
-const cppKnows=name=>typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&!!netGlobal(name)||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
+const cppKnows=name=>typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&(!!netGlobal(name)||netClasses.has(name)||Object.hasOwn(netAlias,name))||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
 function lint(){
  checkLater()
  drawBreakpoints()
@@ -80,7 +80,7 @@ function lint(){
  // Python : fonctions intégrées, classes du fichier et noms importés. Les appels pointés (objet.méthode) ne sont pas vérifiés.
  const py=isPy()
  if(py){
- for(const k of 'in and or not is if elif else return yield lambda while for assert del print input len int float str repr bool abs round min max sum range list tuple set dict enumerate zip sorted reversed type isinstance hasattr getattr setattr super open map filter any all chr ord divmod pow hex bin oct id callable const Exception ValueError TypeError KeyError IndexError OSError RuntimeError ZeroDivisionError NameError AttributeError NotImplementedError AssertionError'.split(' '))known.add(k)
+ for(const k of 'in and or not is if elif else return yield lambda while for assert del print input len int float str repr bool abs round min max sum range list tuple set dict enumerate zip sorted reversed type isinstance hasattr getattr setattr super open map filter any all chr ord divmod pow hex bin oct id callable bytes bytearray memoryview iter next vars const Exception ValueError TypeError KeyError IndexError OSError RuntimeError ZeroDivisionError NameError AttributeError NotImplementedError AssertionError'.split(' '))known.add(k)
  for(const m of code.value.matchAll(/^\s*class\s+(\w+)/gm))known.add(m[1])
  for(const m of code.value.matchAll(/^\s*from\s+[\w.]+\s+import\s+(?:\(([\w\s,]+)\)|([\w \t,]+))/gm))for(const item of (m[1]||m[2]).split(','))known.add(item.trim().split(/\s+as\s+/).at(-1))
  }
@@ -90,7 +90,7 @@ function lint(){
  const row=$('highlight').children[i]
  if(!row)return
  // Une méthode appelée sur un résultat, comme f().g() ou p->g(), dépend de l’objet : elle se vérifie au lancement.
- const name=[...line.replace(/"[^"]*"|'[^']*'|\/\/.*|#.*/g,'').matchAll(/(->\s*|[)\]]\s*\.)?([\w.]+)\s*\(/g)].filter(m=>!m[1]).map(m=>m[2]).find(n=>!known.has(n)&&!(!py&&cppKnows(n))&&!(py&&n.includes('.'))&&!own.has(n.split('.')[0])&&!/\.(clearDisplay|display|drawPixel|drawFastHLine|drawFastVLine|drawLine|drawRect|drawRoundRect|fillRect|fillRoundRect|fillScreen|drawCircle|fillCircle|invertDisplay|setTextSize|setTextColor|println|getCursorX|getCursorY|width|height|dim|fill|show|Color|setPixelColor|init|backlight|clear|setCursor|print|setBrightness|showNumberDec|on|off|attach|write|scan|read_temp|convert_temp|duty|duty_ns|duty_u16|value|measure|temperature|humidity|format|high|low|begin|readTemperature|readHumidity)$/.test(n))
+ const name=[...line.replace(/"[^"]*"|'[^']*'|\/\/.*|#.*/g,'').matchAll(/(->\s*|::\s*|[)\]]\s*\.)?([\w.]+)\s*\(/g)].filter(m=>!m[1]).map(m=>m[2]).find(n=>!known.has(n)&&!(!py&&cppKnows(n))&&!(py&&n.includes('.'))&&!own.has(n.split('.')[0])&&!/\.(clearDisplay|display|drawPixel|drawFastHLine|drawFastVLine|drawLine|drawRect|drawRoundRect|fillRect|fillRoundRect|fillScreen|drawCircle|fillCircle|invertDisplay|setTextSize|setTextColor|println|getCursorX|getCursorY|width|height|dim|fill|show|Color|setPixelColor|init|backlight|clear|setCursor|print|setBrightness|showNumberDec|on|off|attach|write|scan|read_temp|convert_temp|duty|duty_ns|duty_u16|value|measure|temperature|humidity|format|high|low|begin|readTemperature|readHumidity)$/.test(n))
  row.classList.toggle('unknown',!!name)
  $('lines').children[i].title=name?name+' · fonction non reconnue dans ce fichier':''
  })

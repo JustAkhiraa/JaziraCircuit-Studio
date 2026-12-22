@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','trace','live-faults','net','rfid-lib','net-socket','net-async','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema']
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 runInNewContext(source+'\n('+verify.toString()+')()', {assert})
 console.log('Simulation vérifiée.')

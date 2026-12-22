@@ -103,7 +103,7 @@ function thumbnail(t){
 const modelSearch=s=>normalize(s).replace(/[^a-z0-9]/g,'')
 function familyCards(q){
  const cards=families.map(([label,...types],i)=>{
- const all=(i===0?' ESP32-E22 ':'')+types.map(t=>catalog[t].name).join(' ')
+ const all=types.map(t=>catalog[t].name).join(' ')
  if(!modelSearch(label+' '+all+' '+types.map(t=>aliases[t]).join(' ')+' cartes microcontroleurs').includes(modelSearch(q)))return ''
  return `<button class="part family" data-family="${i}">${thumbnail(types[0])}<span>${label}${icon('down')}</span></button>`
  }).filter(Boolean)
@@ -123,7 +123,6 @@ function popup(title,body){
 }
 function chooseModel(index){
  let [name,...types]=index==='all'?['Toutes les cartes',...models]:families[index]
- if(name==='ESP32'||index==='all')types.push('e22')
  const query=modelSearch($('search').value)
  if(query)types.sort((a,b)=>Number(modelSearch(catalog[b].name).includes(query))-Number(modelSearch(catalog[a].name).includes(query)))
  const d=popup(name,'<div class="modelGrid6">'+types.map(t=>`<button class="model" data-model="${t}">${thumbnail(t)}<span>${catalog[t].name}<small>${dataSheets[t]}</small></span>${icon('plus')}</button>`).join('')+

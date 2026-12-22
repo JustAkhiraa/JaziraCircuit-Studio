@@ -146,7 +146,7 @@ function drawPeripheral(p,el,get){
  if(p.type==='customChip'&&p.display&&typeof chipScreen==='function')chipScreen(p,el)
  const t=p.type,unit=modulesV4[t],set=(sel,s)=>{const a=el.querySelector(sel);if(a)a.textContent=s}
  const ready=!!vm&&!!requiredBus[t]&&(peripheralReady(p,io)||(vm.frames?.has(p.id)&&Object.hasOwn(pixelsPerDevice,t)&&pixelPower(p,io)))
- if(['tft','paper','nokia'].includes(t))renderSpi8(el,ready&&vm.rasters?.get(p.id),unit.width)
+ if(['tft','touch','paper','nokia'].includes(t))renderSpi8(el,ready&&vm.rasters?.get(p.id),unit.width,screenLight(p))
  set('.v4label',t==='probe8'&&vm?.channels?.has(p.id)?vm.channels.get(p.id).events.length+' échantillons':styleValue(p))
  if(t==='meter'){
  const {hz,watts}=pixelMeter(ready?vm:null,p.id)
@@ -198,18 +198,24 @@ function drawPeripheral(p,el,get){
 }
 
 // L’image reste vectorielle autour de la dalle. Le tampon SPI n’est réencodé qu’après une écriture.
-function renderSpi8(el,frame,width){
+// Rétroéclairage : si LED est relié à une broche de la carte, c'est elle qui l'allume, au besoin en PWM.
+function screenLight(p,net=io){
+ const pin=p.type==='tft'||p.type==='touch'?signalPin(p,'LED',net):null
+ return pin==null?1:net.pwm?.[pin]??+(net.level?.[pin]>0)
+}
+// Image d'un écran SPI, dans un canevas à sa taille.
+function rasterCanvas(frame,canvas=document.createElement('canvas')){
+ canvas.width=frame.w;canvas.height=frame.h
+ const ctx=canvas.getContext('2d'),data=ctx.createImageData(frame.w,frame.h),out=new Uint32Array(data.data.buffer),shown=rasterShown(frame)
+ for(let i=0;i<shown.length;i++){const v=shown[i];out[i]=0xff000000|(v&255)<<16|v&0xff00|v>>16&255}
+ ctx.putImageData(data,0,0);return canvas
+}
+function renderSpi8(el,frame,width,light=1){
  let image=el.querySelector('.spiRaster')
+ if(image)image.style.opacity=light
  if(!frame){image?.remove();return}
  if(image?.dataset.revision===String(frame.version)&&image._source===frame)return
- const canvas=document.createElement('canvas')
- canvas.width=frame.w;canvas.height=frame.h
- const ctx=canvas.getContext('2d'),data=ctx.createImageData(frame.w,frame.h)
- for(let i=0;i<frame.pixels.length;i++){
-  const rgb=frame.pixels[i]
-  data.data.set([rgb>>16,rgb>>8&255,rgb&255,255],i*4)
- }
- ctx.putImageData(data,0,0)
+ const canvas=rasterCanvas(frame)
  if(!image){
   image=document.createElementNS('http://www.w3.org/2000/svg','image')
   image.setAttribute('class','spiRaster')

@@ -67,7 +67,7 @@ function displayLevel(p,get,key){
  return diff<1.3?0:Math.min(1,diff/logicVoltage())
 }
 function signalPin(part,key,ioNet=io){
- const cpu=controller()
+ const cpu=ioNet?.owner&&parts.find(p=>p.id===ioNet.owner)||controller()
  if(!cpu||!ioNet?.root)return
  const ref=ioNet.root(part.id+':'+key)
  return pins[cpu.type].find(k=>k.num!=null&&ioNet.root(cpu.id+':'+k.id)===ref)?.num
@@ -226,6 +226,21 @@ function pinGuide(instance){
  $('pinType').onchange=draw;draw()
 }
 
+// Broche qui entend ECHO : directement, ou derrière un pont diviseur (5 V vers 3,3 V) si la tension suffit.
+function echoPin(p,net=io){
+ const direct=signalPin(p,'ECHO',net)
+ if(direct!=null||!net?.root)return direct
+ const cpu=net.owner&&parts.find(q=>q.id===net.owner)||controller(),echo=net.root(p.id+':ECHO'),zero=k=>net.voltage(k)===0,ends=parts.filter(r=>r.type==='res').map(r=>[net.root(r.id+':1'),net.root(r.id+':2'),r.value||220,zero(r.id+':1'),zero(r.id+':2')])
+ for(const [a,b,ohms] of ends){
+  if(a===b||a!==echo&&b!==echo)continue
+  const node=a===echo?b:a,num=pins[cpu?.type]?.find(k=>k.num!=null&&net.root(cpu.id+':'+k.id)===node)?.num
+  if(num==null)continue
+  let down=0
+  for(const [c,d,r,c0,d0] of ends)if(c!==echo&&d!==echo&&(c===node&&d0||d===node&&c0))down+=1/r
+  const volts=(net.voltage(p.id+':VCC')||0)/(1+ohms*down)
+  if(volts>=(logicLevels[logicFamily(cpu.type)]?.high??2))return num
+ }
+}
 function moduleReady(p,net=io){
  if(!p||!net?.voltage)return false
  const signals=keys=>{
@@ -242,14 +257,14 @@ function moduleReady(p,net=io){
  case 'rfid':return signals('SDA SCK MOSI MISO')&&net.voltage(p.id+':RST')!==0
  case 'encoder':return signals('A B')
  case 'dht':return signals('DATA')
- case 'sonar':return signals('TRIG ECHO')
+ case 'sonar':{const trig=signalPin(p,'TRIG',net),echo=echoPin(p,net);return trig!=null&&echo!=null&&trig!==echo}
  default:return true
  }
 }
 function echoPulse(net,vm,pin,high,timeout=1000000){
  if(!high)return 0
  for(const p of parts.filter(p=>p.type==='sonar')){
- if(!moduleReady(p,net)||signalPin(p,'ECHO',net)!==pin)continue
+ if(!moduleReady(p,net)||echoPin(p,net)!==pin)continue
  const n=signalPin(p,'TRIG',net)
  if(!vm.pulses?.has(n))continue
  vm.pulses.delete(n)
