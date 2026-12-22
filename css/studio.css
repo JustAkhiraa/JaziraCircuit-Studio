@@ -72,17 +72,17 @@ details+details{margin-top:11px;border-top:1px solid var(--line);padding-top:5px
 #stage .switch{cursor:pointer}
 .float,#props{position:absolute;background:white;box-shadow:var(--shadow);border-radius:10px;padding:5px;display:flex;gap:3px;align-items:center;font-size:13px}
 .float button{height:34px;min-width:34px}
-#modes{left:50%;transform:translateX(-50%);top:20px}
-#modes button{padding:0 14px;gap:7px}
-#modes .i{width:17px}
 .float .active,.float button.active:hover{background:#ece6ff;color:#633ae2}
 #tools{left:19px;top:20px;flex-direction:column}
 #tools i{height:0;width:25px;border:0;border-bottom:1px solid var(--line);margin:2px}
 #tools #select.active{color:#fff;background:#7952ef}
 #zoom{bottom:19px;left:19px}
+/* Bouton de vue : visible, mais discret. Il reste près du zoom. */
+#zoom #schema{padding:0 10px;gap:6px;font-weight:550}
+#zoom #schema .i{width:17px}
 #percent{font-weight:550;width:55px;font-variant-numeric:tabular-nums}
 #snaps{bottom:19px;right:19px}
-#props{z-index:3;top:78px;left:50%;transform:translateX(-50%);max-width:95%;flex-wrap:wrap;padding-left:13px}
+#props{z-index:3;top:20px;left:50%;transform:translateX(-50%);max-width:calc(100% - 150px);flex-wrap:wrap;padding-left:13px}
 #props input{width:65px;color:#262738;background:#f3f3fa;height:30px}
 #props b{margin-right:8px}
 #toast,#tip{position:absolute;background:#292835;color:#fff;box-shadow:var(--shadow);border-radius:6px;padding:9px 13px;font-size:13px;pointer-events:none;z-index:6}

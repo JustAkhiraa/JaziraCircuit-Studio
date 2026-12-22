@@ -52,7 +52,7 @@ function autoRoute(a,b,scene){
  const near=boxes.filter(([l,t,r,d])=>r>=lo&&l<=hi&&d>=top&&t<=bottom)
  const xs=new Set([Math.round((u+x)/2),x,u]),ys=new Set([Math.round((y+v)/2),y,v])
  for(const [l,t,r,d] of near.slice(0,32)){xs.add(l-12);xs.add(r+12);ys.add(t-12);ys.add(d+12)}
- let best,score=Infinity
+ let best,score=Infinity,shared=false
  // Un tracé reste entre ces bords : les tronçons d'ailleurs ne peuvent pas compter.
  const edge=(list,i,more)=>Math[i](...list,...more),x0=edge(xs,'min',[start[0],end[0]]),x1=edge(xs,'max',[start[0],end[0]]),y0=edge(ys,'min',[start[1],end[1]]),y1=edge(ys,'max',[start[1],end[1]])
  const around=segments.filter(([l,t,r,d])=>r>x0-7&&l<x1+7&&d>y0-7&&t<y1+7)
@@ -63,7 +63,7 @@ function autoRoute(a,b,scene){
  if(!exits(start,route[1],x,y))cost+=5000
  if(!exits(end,route.at(-2),u,v))cost+=5000
  // Trop long avant même de compter les croisements : inutile d'aller plus loin.
- let least=cost
+ let least=cost,over=false
  for(let i=1;i<route.length;i++)least+=Math.abs(route[i][0]-route[i-1][0])+Math.abs(route[i][1]-route[i-1][1])
  if(least>=score)return
  for(let i=1;i<route.length;i++){
@@ -77,11 +77,11 @@ function autoRoute(a,b,scene){
  }
  for(const [l,t,r,d] of around){
  if(h===(t===d)){
- if(h?Math.abs(py-t)<7&&right>l&&left<r:Math.abs(px-l)<7&&down>t&&up<d)cost+=750
+ if(h?Math.abs(py-t)<7&&right>l&&left<r:Math.abs(px-l)<7&&down>t&&up<d){cost+=750;over=true}
  }else if(right>l&&left<r&&down>t&&up<d)cost+=130
  }
  }
- if(cost<score){score=cost;best=route}
+ if(cost<score){score=cost;best=route;shared=over}
  }
  for(const k of xs)consider([k,y],[k,v])
  for(const k of ys)consider([x,k],[u,k])
@@ -89,6 +89,11 @@ function autoRoute(a,b,scene){
  for(const k of [...xs].slice(0,14))for(const j of [...ys].slice(0,14)){
  consider([k,y],[k,j],[u,j]);consider([x,j],[k,j],[k,v])
  }
+ }
+ // Le meilleur tracé en recouvre un autre : on essaie les couloirs voisins, pour que chaque fil reste visible.
+ if(shared&&segments.length<300)for(const d of [9,-9,18,-18,27,-27]){
+ for(const k of [x+d,u+d])for(const j of [y,v,y+d,v+d])consider([k,y],[k,j],[u,j])
+ for(const k of [y+d,v+d])for(const j of [x,u,x+d,u+d])consider([x,k],[j,k],[j,v])
  }
  return best
 }
@@ -140,6 +145,22 @@ function previewCable(){
  const pts=[endpoint(key),...via,end]
  const route=target&&target!==key?wirePoints([key,target,c,via],latestScene||wireScene()):prefs.orthogonal?manualPath(pts):pts
  $('draft').innerHTML=path(wireD(route),palette[c],3.7,'pointer-events="none"')
+}
+// Après une rotation, un coude posé à la main peut longer les broches ou traverser la pièce : les fils se cachent alors
+// l'un l'autre et paraissent coupés. Ceux-là se retracent. Un fil qui sort encore du bon côté garde ses coudes.
+function straightenTurned(ids){
+ let n=0
+ for(const w of wires){
+  if(!w[3]?.length||w[9]||!(w[6]??prefs.orthogonal))continue
+  const pts=manualPath([endpoint(w[0]),...w[3],endpoint(w[1])])
+  const wrong=[[w[0],pts[0],pts[1]],[w[1],pts.at(-1),pts.at(-2)]].some(([ref,[x,y],[u,v]])=>{
+   if(!ids.has(ref.split(':')[0]))return false
+   const [a,b]=outlet(ref)
+   return (a!==x||b!==y)&&(a-x)*(u-x)+(b-y)*(v-y)<=0
+  })
+  if(wrong){w[3]=[];n++}
+ }
+ return n
 }
 function tidyWires(list=wires){
  if(!list.length)return toast('Aucun fil à redresser.')

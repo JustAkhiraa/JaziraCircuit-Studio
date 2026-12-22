@@ -150,7 +150,12 @@ function mobileView(id){
  $('toast').hidden=true
  document.body.classList.toggle('showCode',id==='edit')
  document.body.classList.toggle('showLibrary',id==='components')
- for(let el of $('mobile').children)el.classList.toggle('active',el.id===id)
+ markTabs(id)
+}
+// Sur téléphone, Câblage et Schéma ont chacun leur onglet en bas (css/adaptive.css).
+function markTabs(id=document.body.classList.contains('showCode')?'edit':document.body.classList.contains('showLibrary')?'components':'work'){
+ const at=id==='work'&&schematic&&$('schemaTab').offsetWidth?'schemaTab':id
+ for(const el of $('mobile').children)el.classList.toggle('active',el.id===at)
 }
 function focusCode(){
  if(innerWidth<=1010){mobileView('edit');return}
@@ -159,7 +164,11 @@ function focusCode(){
 }
 // Sur tablette, le panneau s'ouvre à côté du montage ; toucher à nouveau son onglet le referme.
 for(let id of ['work','components','edit'])$(id).onclick=()=>mobileView(id!=='work'&&$(id).classList.contains('active')&&$('canvas').offsetWidth?'work':id)
-$('only').onclick=$('expand').onclick=focusCode
+for(const [id,plan] of [['work',false],['schemaTab',true]]){
+ const before=$(id).onclick
+ $(id).onclick=()=>{if($('schemaTab').offsetWidth&&schematic!==plan)switchView(plan);before?before():mobileView('work');markTabs()}
+}
+$('expand').onclick=focusCode
 $('program').onclick=()=>code.focus()
 $('select').onclick=()=>setMode('select')
 $('pan').onclick=()=>setMode('pan')
@@ -306,6 +315,7 @@ else{
  watchSaves()
  if(viewProblem)guide(viewProblem,'',null,true)
  else if(revisionNews.length)guide(revisionNews.length+' modèle'+(revisionNews.length>1?'s ont':' a')+' changé depuis ton dernier enregistrement.','Voir',()=>revisionPanel(revisionNews))
+ installHomeTip()
 }
 if(showRed)requestAnimationFrame(()=>{if(innerWidth>1010&&stage.clientHeight<700)zoomBy(1.25);pulse();clearTimeout(pulseTimer);pulseTimer=setTimeout(trialEnd,3000)})
 if(startHex7){firmwarePanel();$('demoHex').click()}
@@ -315,5 +325,4 @@ if(location.hash==='#nouveau'){
  try{history.replaceState(null,'',location.pathname)}catch{}
  newDesign()
 }
-$('schema').onclick=()=>switchView(true)
-$('circuit').onclick=()=>switchView(false)
+$('schema').onclick=()=>switchView(!schematic)

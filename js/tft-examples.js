@@ -76,6 +76,7 @@ void loop() {
 `
 const tftSketchGauge=`// Compteur à aiguille sur un écran couleur. Tourne le potentiomètre.
 // Le dessin se fait d'abord en mémoire (TFT_eSprite), puis arrive d'un coup : rien ne clignote.
+// Les broches de l'écran sont dans l'onglet User_Setup.h. Sur une vraie carte, garde les deux onglets.
 #include <SPI.h>
 #include <TFT_eSPI.h>
 
@@ -121,6 +122,24 @@ void loop() {
   }
   delay(40);
 }
+`
+// Sans cet onglet, la vraie bibliothèque prend d'autres broches et l'écran reste noir.
+const tftGaugeSetup=`// Réglages de TFT_eSPI pour cet écran. La bibliothèque lit cet onglet toute seule.
+#define ILI9341_DRIVER
+
+#define TFT_MISO 19
+#define TFT_MOSI 23
+#define TFT_SCLK 18
+#define TFT_CS   15
+#define TFT_DC    2
+#define TFT_RST   4
+
+// Polices employées par le croquis.
+#define LOAD_GLCD
+#define LOAD_FONT2
+#define LOAD_FONT4
+
+#define SPI_FREQUENCY 27000000
 `
 const tftSketchPaint=`// Dessin au doigt. Ouvre Atelier, « Écran en grand », puis dessine sur l'image.
 // Touche une couleur en haut pour la choisir, ou EFF pour tout effacer.
@@ -178,5 +197,5 @@ void loop() {
 const tftLinks=[['E:VCC','3V3',0],['E:GND','GND',1],['E:CS',15,2],['E:RST',4,6],['E:D/C',2,3],['E:MOSI',23,5],['E:SCK',18,4],['E:MISO',19,3],['E:LED','3V3',0]]
 const tftExamples=[
  {id:'tft-meteo',name:'ESP32 · Station météo sur écran couleur',level:2,lang:'C++',make:()=>boardMount('Station météo couleur',tftSketchWeather,'',[{id:'E',type:'tft',x:150,y:260},{id:'M',type:'dht',x:210,y:-150,temperature:22.5,humidity:48}],[...tftLinks,['M:VCC','3V3',0],['M:DATA',27,2],['M:GND','GND',1]])},
- {id:'tft-compteur',name:'ESP32 · Compteur à aiguille sur écran couleur',level:2,lang:'C++',make:()=>boardMount('Compteur à aiguille',tftSketchGauge,'',[{id:'E',type:'tft',x:150,y:260},{id:'P',type:'pot',x:-190,y:-150,value:35}],[...tftLinks,['P:VCC','3V3',0],['P:SIG',34,2],['P:GND','GND',1]])},
+ {id:'tft-compteur',name:'ESP32 · Compteur à aiguille sur écran couleur',level:2,lang:'C++',make:()=>{const d=boardMount('Compteur à aiguille',tftSketchGauge,'',[{id:'E',type:'tft',x:150,y:260},{id:'P',type:'pot',x:-190,y:-150,value:35}],[...tftLinks,['P:VCC','3V3',0],['P:SIG',34,2],['P:GND','GND',1]]);d.files['User_Setup.h']=tftGaugeSetup;return d}},
  {id:'tft-dessin',name:'ESP32 · Dessin sur écran tactile',level:2,lang:'C++',make:()=>boardMount('Dessin sur écran tactile',tftSketchPaint,'',[{id:'E',type:'touch',x:150,y:260}],[...tftLinks,['E:SDA',21,2],['E:SCL',22,4]])}]

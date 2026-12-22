@@ -47,7 +47,7 @@ function installWorkspace(restore){
  layoutReady=true
  const base=adjust
  adjust=function(){base();laterLayout()}
- for(const id of ['program','serial','scope','work','components','edit','only','expand','collapse','schema','circuit','grid','magnet'])$(id)?.addEventListener('click',laterLayout)
+ for(const id of ['program','serial','scope','work','components','edit','expand','collapse','schema','grid','magnet'])$(id)?.addEventListener('click',laterLayout)
  code.addEventListener('keyup',laterLayout);code.addEventListener('click',laterLayout);$('editor').addEventListener('scroll',laterLayout,{passive:true})
  addEventListener('pagehide',saveLayout)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveLayout()})

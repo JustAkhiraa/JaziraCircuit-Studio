@@ -62,7 +62,7 @@ function checkLater(){
  },500)
 }
 // Fonctions que les modules du studio prennent en charge : heure, JSON, réseau, PWM des ESP32.
-const cppKnows=name=>typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&(!!netGlobal(name)||netClasses.has(name)||Object.hasOwn(netAlias,name))||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
+const cppKnows=name=>typeof airGlobals!=='undefined'&&Object.hasOwn(airGlobals,name.split('.')[0])||typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&(!!netGlobal(name)||netClasses.has(name)||Object.hasOwn(netAlias,name))||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
 function lint(){
  checkLater()
  drawBreakpoints()

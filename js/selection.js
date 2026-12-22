@@ -172,6 +172,8 @@ function installSelection(){
  $('tools').insertAdjacentHTML('beforeend',b('selectBy','','enclose'))
  selectByButton()
  $('selectBy').onclick=()=>{
+  // Au doigt, le bouton arme le rectangle : sans lui, un doigt sur le vide fait défiler le montage.
+  if(matchMedia('(pointer:coarse)').matches){armBox(!touchBox);return}
   prefs.selectBy=inclusionMode()?'contact':'inclusion'
   persist('ocs-prefs',prefs);selectByButton()
   toast(inclusionMode()?'Inclusion : le rectangle doit entourer chaque élément.':'Recouvrement : le rectangle doit toucher chaque élément.')
@@ -317,7 +319,7 @@ function rotationBar(){
   action('turnApply','Appliquer','','primary')+action('turnCancel','Annuler')
  $('turnLeft').onclick=()=>{rotation.quarter--;showRotation()}
  $('turnRight').onclick=()=>{rotation.quarter++;showRotation()}
- $('turnApply').onclick=()=>{const before=rotation.before;rotation=null;remember(before);changed()}
+ $('turnApply').onclick=()=>{const before=rotation.before;rotation=null;remember(before);straightenTurned(multi);changed()}
  $('turnCancel').onclick=cancelRotation
 }
 function cancelRotation(){

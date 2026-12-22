@@ -1,6 +1,6 @@
 # JaziraCircuit Studio — améliorations et travail restant
 
-Cette feuille de route décrit les prochaines étapes. La version 0.11 est documentée dans le [banc d’essai](https://justakhiraa.github.io/JaziraCircuit-Studio/Comparaisons.html) et le [journal des mesures](../Natif/README.md).
+Cette feuille de route décrit les prochaines étapes. La version 0.12 est documentée dans le [banc d’essai](https://justakhiraa.github.io/JaziraCircuit-Studio/Comparaisons.html) et le [journal des mesures](../Natif/README.md).
 
 **Point de départ** — 104 mesures concordantes sur 106 références communes. Une différence vient de Wokwi (rappel interne derrière une résistance), l’autre d’un point d’accès sans mesure distante. Dix-huit autres profils ont été essayés comme puces personnalisées, avec des modèles de comportement limités. Aucun pourcentage global ne décrit la fidélité des processeurs, des radios ou des systèmes d’exploitation.
 
@@ -29,8 +29,8 @@ Pour chaque carte, identifier la révision, le processeur, le brochage document�
 | ☑ 10 | LattePanda 3 Delta | Vérifier le schéma de cette révision et tester l’échange de commandes entre hôte et coprocesseur. Fait : dialogue série et redémarrages séparés. |
 | ◐ 11 | ESP32-S2-DevKitC-1 | Exécuter un firmware S2 compilé pour cette carte. Vérifier ADC, minuterie et console. Fait : même résultat que Wokwi avec le croquis interprété. Reste le binaire. |
 | ◐ 12 | ESP32-P4 Function EV Board | Amorcer un binaire P4, tester un affichage et distinguer le coprocesseur radio du processeur principal. Fait : écran OLED identique à Wokwi, rôle du coprocesseur documenté. Reste le binaire. |
-| ◐ 13 | ESP32-H21 | Confirmer les documents publics et la chaîne de compilation. Tester réveil et trames radio prises en charge. Fait : Bluetooth LE simulé, commun aux ESP32. Restent le réveil, Thread et Zigbee. |
-| ◐ 14 | ESP32-H4 | Identifier la révision disponible, démarrer son firmware et tester les événements BLE documentés. Fait : événements BLE simulés, communs aux ESP32. Reste le firmware. |
+| ◐ 13 | ESP32-H21 | Confirmer les documents publics et la chaîne de compilation. Tester réveil et trames radio prises en charge. Fait : Bluetooth LE, Zigbee et Thread simulés, communs aux ESP32. Reste le réveil. |
+| ◐ 14 | ESP32-H4 | Identifier la révision disponible, démarrer son firmware et tester les événements BLE documentés. Fait : événements BLE, Zigbee et Thread simulés, communs aux ESP32. Reste le firmware. |
 | ☑ 15 | Puce personnalisée | Exécuter du WASM isolé avec limites de temps et mémoire. Vérifier interruptions, temporisateurs et affichage. Fait : exécution isolée, limites, minuteries, I²C, SPI, écran et liaison série. |
 | — 16 | ESP32-E22 | Mis de côté le 22 décembre 2026 : aucune fiche technique publique. À reprendre si Espressif publie le protocole hôte. |
 | ☑ 17 | Moteur CC | Fait le 21 décembre : vitesse, mise en vitesse, courant de démarrage et blocage selon la charge et le PWM. Reste à comparer à un moteur réel. |

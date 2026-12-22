@@ -7,7 +7,7 @@ function netApply(){
  save();const lan=netLan();if(!lan||!vm)return
  const old=lan.cfg;lan.cfg=netConfig();lan.cfg.seed=old.seed;recompute(lan,vm.now)
 }
-const netName=owner=>owner==='visiteur'?'Studio':owner==='telephone'?'Téléphone':owner?.startsWith?.('objet-')?bleObjects[owner.slice(6)]?.name||owner:owner?part(owner)?partLabel(part(owner)):owner:'Réseau'
+const netName=owner=>owner==='visiteur'?'Studio':owner==='telephone'?'Téléphone':owner==='centrale'?'Centrale':typeof owner==='string'&&airObjects()[owner.replace(/^(?:zigbee|thread)-/,'')]&&/^(?:zigbee|thread)-/.test(owner)?airObjects()[owner.replace(/^(?:zigbee|thread)-/,'')].name:owner?.startsWith?.('objet-')?bleObjects[owner.slice(6)]?.name||owner:owner?part(owner)?partLabel(part(owner)):owner:'Réseau'
 const wifiOf=p=>isBoard(p)&&wifiBoards.has(p.type)
 const netTime=t=>traceTime(Math.max(0,t))
 const netStates={off:'Wi-Fi éteint',idle:'Non reliée',search:'Cherche le réseau',auth:'Vérifie la clé',dhcp:'Attend une adresse',failed:'Échec, nouvel essai',linked:'Reliée'}

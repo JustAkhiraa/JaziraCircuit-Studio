@@ -146,3 +146,12 @@ Le [journal de vérification](../Natif/README.md) distingue les deux diagnostics
 - Python du Raspberry Pi : interfaces publiques de [gpiozero](https://gpiozero.readthedocs.io/) et de [RPi.GPIO](https://pypi.org/project/RPi.GPIO/). Le code du studio est écrit à part. La moyenne de plusieurs mesures (`queue_len`) n'est pas imitée.
 - Bluetooth LE : interface publique de la [bibliothèque BLE du cœur ESP32](https://github.com/espressif/arduino-esp32/tree/master/libraries/BLE) et du module [bluetooth de MicroPython](https://docs.micropython.org/en/latest/library/bluetooth.html). Les quatre croquis C++ des exemples se compilent avec le cœur ESP32 3.3.12. Pour la ceinture cardio, l'écran OLED était remplacé par une bibliothèque vide. Les durées sont calculées, pas mesurées.
 - Écrans couleur : commandes du contrôleur ILI9341, interfaces publiques d'[Adafruit_ILI9341](https://github.com/adafruit/Adafruit_ILI9341), de [TFT_eSPI](https://github.com/Bodmer/TFT_eSPI) et d'[Adafruit_FT6206](https://github.com/adafruit/Adafruit_FT6206_Library). La police est celle du studio. Ces exemples n'ont pas été compilés : les bibliothèques ne sont pas installées.
+
+## Version 0.12 · 22 décembre 2026
+
+- Zigbee : interface publique de la [bibliothèque Zigbee du cœur ESP32](https://github.com/espressif/arduino-esp32/tree/master/libraries/Zigbee), numéros d'appareils et de groupes de la norme.
+- Thread : interface publique de la [bibliothèque OpenThread du cœur ESP32](https://github.com/espressif/arduino-esp32/tree/master/libraries/OpenThread) et règles d'[OpenThread](https://openthread.io/guides/thread-primer) : rôles, adresses, partitions, accueil par code.
+- Le code du studio est écrit à part. Les sept croquis des exemples se compilent avec le cœur ESP32 3.3.12 pour ESP32-C6. L'écran OLED et le DHT22 étaient remplacés par des bibliothèques vides.
+- Durées calculées : 250 kbit/s, écoute de chaque canal, attente avant d'émettre, quatre essais. Aucune vraie carte n'a servi à comparer.
+- La portée entre pièces est une règle du studio, pas une mesure.
+- Écrans couleur : les trois exemples se compilent pour ESP32 avec Adafruit_ILI9341 1.7.1, Adafruit_FT6206 1.1.1 et TFT_eSPI 2.5.43. Le DHT22 était remplacé par une bibliothèque vide. Aucun vrai écran n'a servi à comparer.

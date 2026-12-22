@@ -24,7 +24,6 @@ function diagnosticTools(){
  <div class="row"><label>CH1 <select id="ch1"></select></label><label>CH2 <select id="ch2"></select></label></div>
  <p class="empty" id="sampleInfo"></p></section>`)
  for(const id of ['program','serial','scope'])$(id).onclick=()=>openTool(id)
- $('only').onclick=()=>{focusCode();openTool('program')}
  $('pinSnapshot').onclick=pinStatePanel
  $('stamp').onclick=()=>{$('stamp').classList.toggle('chosen');serialDisplay(true)}
  $('baud').onchange=()=>serialDisplay(true)

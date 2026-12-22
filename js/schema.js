@@ -80,8 +80,11 @@ function circuitSchematic(){
 function switchView(value){
  schematicStart='';schematic=value;selected='';drawing=null;placement=null
  hideGuide()
- $('schema').classList.toggle('active',value)
- $('circuit').classList.toggle('active',!value)
+ // Un seul bouton pour les deux vues : il annonce celle où il mène.
+ $('schema').innerHTML=icon(value?'wire':'schema')+'<span>'+(value?'Câblage':'Schéma')+'</span>'
+ $('schema').title=value?'Revenir au câblage':'Voir le schéma'
+ $('schema').setAttribute('aria-label',$('schema').title)
+ markTabs()
  $('magnet').hidden=value
  if(!$('schemaEdit')){$('tools').insertAdjacentHTML('beforeend',b('schemaEdit','Modifier les connexions','wire'));$('schemaEdit').onclick=()=>wirePanel()}
  $('schemaEdit').hidden=!value

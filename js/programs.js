@@ -168,7 +168,7 @@ function cppSource(files,type){
  return expand(path)
  })
  }
- const plain=text=>typeof cppPreprocess==='function'?cppPreprocess(text,cppDefines(type)):text.replace(/^\s*#include\s+<[^>]+>/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^/\n]+?)[ \t]*(?=\/\/|$)/gm,'const int $1=$2;')
+ const plain=text=>typeof cppPreprocess==='function'?cppPreprocess(text,{...cppDefines(type),...typeof airDefines==='function'?airDefines(text):{}}):text.replace(/^\s*#include\s+<[^>]+>/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^/\n]+?)[ \t]*(?=\/\/|$)/gm,'const int $1=$2;')
  const screen=typeof tftSetup==='function'?tftSetup(files):''
  const source=(typeof adaptRfid==='function'?adaptRfid:t=>t)(plain(expand('sketch.ino')+'\n'+Object.keys(files).filter(name=>name.endsWith('.ino')&&name!=='sketch.ino').map(expand).join('\n')))+screen
  const motors=new Set()

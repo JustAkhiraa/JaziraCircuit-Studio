@@ -19,6 +19,14 @@ function tftSetup(files){
  const pin=k=>text.match(new RegExp('^[ \\t]*#[ \\t]*define[ \\t]+TFT_'+k+'[ \\t]+\\(?(-?\\d+)','m'))?.[1]??'-2'
  return '\nint tftSetup_=tftPins('+['CS','DC','RST','MOSI','SCLK'].map(pin).join(',')+');'
 }
+// Ce que la vraie bibliothèque refuserait ou ignorerait : elle ne lit ni les #define du croquis, ni un autre nom de fichier.
+function tftSetupIssue(files){
+ const code=t=>String(t).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,''),all=Object.entries(files)
+ if(!all.some(([n,t])=>/\.(?:ino|h|hpp|cpp)$/.test(n)&&/\bTFT_eSPI\b/.test(code(t))))return ''
+ const own=all.find(([n])=>n==='tft_setup.h')||all.find(([n])=>n==='User_Setup.h')
+ if(!own||!/^[ \t]*#[ \t]*define[ \t]+TFT_(?:CS|DC)\b/m.test(code(own[1])))return 'Sur une vraie carte, TFT_eSPI lit ses broches dans l’onglet User_Setup.h. Sans lui, l’écran reste noir.'
+ return /^[ \t]*#[ \t]*define[ \t]+\w+_DRIVER\b/m.test(code(own[1]))?'':own[0]+' ne choisit pas l’écran : ajoute #define ILI9341_DRIVER, sinon le vrai compilateur refuse le programme.'
+}
 function tftType(cls,op){
  if(cls==='Adafruit_FT6206')return op==='getPoint'?{k:'obj',name:'TS_Point'}:op==='begin'?cppTypes.bool:cppTypes.int
  if(op==='getBuffer'||op==='getPointer')return {k:'ptr',of:{k:'int',bits:16,un:1}}

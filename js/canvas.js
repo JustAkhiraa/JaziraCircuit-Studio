@@ -39,14 +39,24 @@ function adjust(){
  const guided=document.body.classList.contains("guided"),bar=$('exampleBar'),box=bar?.offsetHeight?bar.getBoundingClientRect():null
  // Barre d'exercice : une place fixe, quelle que soit la longueur de la consigne. Le montage ne saute pas d'une étape à l'autre.
  const exo=typeof exoReserve==='function'?exoReserve():0
- // En lecture seule, une seule rangée d'outils reste en haut.
- const top=document.body.classList.contains('viewOnly')?(phone?68:84):guided?(phone?160:117.5):(phone?145:102.5),base=phone?85:102.5
+ // En bas, la place du message affiché pendant la pose d'un fil.
+ const base=phone&&innerWidth<=1010?85:102.5
  const bottom=box?Math.max(base,stage.getBoundingClientRect().bottom-box.top+8):exo?Math.max(base,exo+8):guided?(phone?170:187.5):base
- let left=13,right=13,high=top,low=bottom
+ // En haut, la place d'une barre de pièce sur une ligne.
+ let left=13,right=13,high=phone?68:76,low=bottom
+ // Téléphone : la place se mesure sous la rangée d'outils, quelle que soit la taille du texte.
+ if(phone&&!strips()){
+  const s=stage.getBoundingClientRect(),tools=$('tools')
+  if(tools.offsetWidth)high=tools.getBoundingClientRect().bottom-s.top+8
+  if(!box&&!exo&&!guided&&innerWidth<=1010)low=68
+ }else if(!strips()&&$('tools').offsetWidth){
+  // Ordinateur et tablette : le montage commence après la colonne d'outils.
+  left=$('tools').getBoundingClientRect().right-stage.getBoundingClientRect().left+8
+ }
  // Canevas bas et large : les outils longent les bords, le montage tient entre eux sur toute la hauteur.
  if(strips()){
   const s=stage.getBoundingClientRect(),edge=(ids,f)=>Math.max(13,...ids.map($).filter(e=>e&&e.offsetWidth).map(e=>f(e.getBoundingClientRect())+8))
-  left=edge(['tools','modes'],r=>r.right-s.left);right=edge(['snaps','zoom'],r=>s.right-r.left)
+  left=edge(['tools'],r=>r.right-s.left);right=edge(['snaps','zoom'],r=>s.right-r.left)
   high=8;low=box?s.bottom-box.top+8:exo?exo+8:edge(['zoom'],r=>s.bottom-r.bottom)-8
  }
  const room=h-high-low,across=w-left-right
@@ -138,12 +148,13 @@ function properties(){
  if(p)fields=moduleFields(p)
  if(isBoard(p))fields=b('activate','Carte qui exécute le code','chip',controller()===p?'Active':'Activer',controller()===p?'chosen':'')
  if(p?.type==='led')fields=`<input id="color" aria-label="Couleur" type="color" value="${p.color}">`+b('flipLed','Inverser les pattes de la LED','wire','±')
- if(p?.type==='res')fields=`<input id="value" aria-label="Résistance en ohms" type="number" min="1" max="99000000" value="${p.value}"> Ω`
+ if(p?.type==='res')fields=`<label class="ohms"><input id="value" aria-label="Résistance en ohms" type="number" min="1" max="99000000" value="${p.value}"> Ω</label>`
  $('props').innerHTML='<b>'+(p?catalog[p.type].name:'Fil · 1 à 9')+'</b>'+fields+(p?b('moveTo','Déplacer par clic','hand','Déplacer')+b('rotate','Tourner de 90°','rotate'):'')+b('remove','Supprimer','trash')+b('deselect','Fermer','close')
  extraProperties(p,w)
  readProperties(p,w)
  if(typeof contactProperties==='function')contactProperties(w)
  if(typeof exoProperties==='function')exoProperties(p,w)
+ touchProperties(p)
  moduleControls(p)
  if(isBoard(p))$('activate').onclick=()=>{
  remember()
@@ -160,7 +171,7 @@ function properties(){
  p.rot=((p.rot||0)+90)%360
  const after=position(p,cx,cy)
  p.x+=before[0]-after[0];p.y+=before[1]-after[1]
- alignLegs(p);changed()
+ alignLegs(p);straightenTurned(new Set([p.id]));changed()
  }
  if($('flipLed'))$('flipLed').onclick=()=>{remember();flipLed(p);changed()}
  if($('color'))$('color').onchange=e=>{remember();p.color=e.target.value;changed()}
@@ -249,7 +260,9 @@ stage.onpointerout=clearTip
 stage.onpointerdown=e=>{
  if(e.button===2)return
  clearTip()
- const item=e.target.closest('[data-id]'),wire=e.target.closest('[data-wire]'),pin=e.target.closest('[data-key]')
+ // Au doigt, touch.js a déjà trouvé la pièce : une broche sous le doigt n'empêche pas de la déplacer.
+ const hold=touchTap?.id===e.pointerId&&touchTap.part?touchTap:null
+ const item=hold?stage.querySelector('#world > [data-id="'+CSS.escape(hold.part)+'"]'):e.target.closest('[data-id]'),wire=hold?null:e.target.closest('[data-wire]'),pin=hold?null:e.target.closest('[data-key]')
  if(placement){placeHere(e);return}
  const p=part(item?.dataset.id)
  if(!schematic&&p&&mode==='select'&&!pin&&!drawing&&modulePress(e,p))return
@@ -288,7 +301,7 @@ stage.onpointerdown=e=>{
  else{
  clearGroup()
  if(p.locked){selected=p.id;render();toast('Pièce verrouillée');return}
- drag={p,at:point(e),x:p.x,y:p.y,before:snapshot(),item}
+ drag={p,at:point(e),x:p.x,y:p.y,before:snapshot(),item,from:[e.clientX,e.clientY],slop:e.pointerType==='touch'?8:0}
  }
  }else if(wire){
  if(e.shiftKey){toggleMember(wires[+wire.dataset.wire]);return}
@@ -296,6 +309,9 @@ stage.onpointerdown=e=>{
  selected='w'+wire.dataset.wire
  render()
  return
+ }else if(e.pointerType==='touch'&&!touchBox){
+ // Un doigt sur le vide fait défiler le montage. Le rectangle de sélection a son bouton.
+ drag={pan:true,blank:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],slop:8}
  }else{
  startMarquee(e)
  }
@@ -319,6 +335,8 @@ stage.onpointermove=e=>{
  if(input){input.value=p.value;input.nextElementSibling.textContent=p.value+' %'}
  return
  }
+ // Le doigt tremble : rien ne bouge avant 8 pixels.
+ if(drag.slop){if(Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<drag.slop)return;drag.slop=0}
  if(drag.pan){
  dx=e.clientX-drag.x;dy=e.clientY-drag.y;adjust()
  }else if(drag.p){
@@ -335,9 +353,10 @@ stage.onpointermove=e=>{
  }
 }
 stage.onpointercancel=stage.onpointerup=e=>{
- if(drag?.box)endMarquee(e)
+ if(drag?.box){endMarquee(e);if(touchBox)armBox(false)}
  if(drag?.group)endGroupDrag()
  if(drag?.knob)save()
+ if(drag?.blank&&drag.slop&&(selected||groupSize())){clearGroup();selected='';render()}
  // Lecture seule : un toucher sans glisser montre les réglages de la pièce.
  if(drag?.tap!==undefined&&Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<6&&selected!==drag.tap){selected=drag.tap;render()}
  if(drag?.press){

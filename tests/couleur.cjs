@@ -73,7 +73,7 @@ void loop(){delay(10);}`);advance(200)
  await group('TFT_eSPI : broches du câblage ou de User_Setup.h, textes alignés, nombres',()=>{
   start(espi('tft.fillScreen(TFT_BLACK);tft.setTextColor(TFT_WHITE,TFT_BLUE);tft.setTextDatum(MC_DATUM);Serial.println(tft.drawString("II",120,100));Serial.println(tft.textWidth("abc",2));Serial.println(tft.fontHeight(4));Serial.println(tft.drawFloat(3.14159,2,120,200,4));tft.drawNumber(42,120,250,7);tft.setTextDatum(TL_DATUM);tft.setTextPadding(60);tft.drawString("1",0,0,1);'));advance(600)
   assert.deepEqual(lines(),['12','24','26','56']);assert([...vm.tfts][0].guess);assert.equal(px(114,96),BLUE);assert.equal(px(113,96),0);assert.equal(px(125,103),BLUE);assert.equal(px(59,7),BLUE);assert.equal(px(60,7),0)
-  start(espi('tft.fillScreen(TFT_RED);'),{extra:{'User_Setup.h':'// #define TFT_CS 99\n#define TFT_CS   5\n#define TFT_DC   2\n'}});advance(600);assert.equal(raster(),undefined);assert.match(tftWhy(vm,[...vm.tfts][0],part('E')),/CS est relié à la broche 15, mais le programme utilise la broche 5/)
+  start(espi('tft.fillScreen(TFT_RED);'),{extra:{'User_Setup.h':'#define ILI9341_DRIVER\n// #define TFT_CS 99\n#define TFT_CS   5\n#define TFT_DC   2\n'}});advance(600);assert.equal(raster(),undefined);assert.match(tftWhy(vm,[...vm.tfts][0],part('E')),/CS est relié à la broche 15, mais le programme utilise la broche 5/)
   start(espi('tft.fillScreen(TFT_RED);','#define TFT_CS 15\n#define TFT_DC 2\n#define TFT_RST 4\n#define TFT_MOSI 23\n#define TFT_SCLK 18'));advance(600);assert.equal(px(0,0),RED);assert(![...vm.tfts][0].guess)
  })
  await group('Images en mémoire : TFT_eSprite et GFXcanvas16',()=>{
@@ -105,8 +105,16 @@ void loop(){delay(10);}`);advance(200)
   const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(tftExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
   const colors=()=>new Set(raster().pixels).size
   open('tft-meteo');advance(5000);assert.match(said(),/22\.5 C, 48\.0 %/);assert(colors()>=6);assert.match(raster().said,/22\.5/)
-  open('tft-compteur');advance(1000);assert.equal(said().includes('mémoire'),false);assert(Math.abs(+lines()[0]-70)<2,said());assert(colors()>=5);const old=raster().version;part('P').value=90;advance(200);assert(raster().version>old);assert(+lines().at(-1)>175)
+  open('tft-compteur');advance(1000);assert.deepEqual([...vm.tftPins],[15,2,4,23,18],'User_Setup.h accompagne le croquis');assert(![...vm.tfts].some(s=>s.guess));assert.equal(said().includes('mémoire'),false);assert(Math.abs(+lines()[0]-70)<2,said());assert(colors()>=5);const old=raster().version;part('P').value=90;advance(200);assert(raster().version>old);assert(+lines().at(-1)>175)
   open('tft-dessin');advance(1000);assert.equal(said(),'');Object.assign(part('E'),{xAxis:20,yAxis:20});advance(60);Object.assign(part('E'),{xAxis:120,yAxis:200});advance(60);assert.equal(px(120,200),RED);Object.assign(part('E'),{xAxis:220,yAxis:20});advance(60);assert.equal(px(120,200),0)
+ })
+ await group('TFT_eSPI : le studio prévient quand la vraie bibliothèque n’aurait pas ses réglages',()=>{
+  const ino='#include <TFT_eSPI.h>\n#define TFT_CS 15\n#define TFT_DC 2',good='#define ILI9341_DRIVER\n#define TFT_CS 15\n#define TFT_DC 2'
+  assert.match(tftSetupIssue({'sketch.ino':ino}),/User_Setup\.h/);assert.match(tftSetupIssue({'sketch.ino':ino,'Setup_perso.h':good}),/User_Setup\.h/)
+  assert.match(tftSetupIssue({'sketch.ino':ino,'User_Setup.h':good.replace('#define I','// #define I')}),/ILI9341_DRIVER/)
+  for(const n of ['User_Setup.h','tft_setup.h'])assert.equal(tftSetupIssue({'sketch.ino':ino,[n]:good}),'')
+  assert.equal(tftSetupIssue({'sketch.ino':'#include <Adafruit_ILI9341.h>'}),'')
+  assert.equal(tftSetupIssue(tftExamples.find(e=>e.id==='tft-compteur').make().files),'')
  })
  await group('Le texte affiché est lu à voix haute avec la pièce',()=>{
   const tft=[...espProjects,...tftExamples].find(e=>e.id==='tft-meteo').make();({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(tft))));lab={};activeFile='sketch.ino';code.value=files[activeFile];vm=null;prepareRun();advance(1500)

@@ -10,6 +10,8 @@ function diagnoseNodes(net,source=code.value){
  const ends=parts.filter(o=>o.type==='res').map(r=>[net.root(r.id+':1'),net.root(r.id+':2')]),near=new Map()
  for(const e of ends)for(const k of new Set(e))near.set(k,[...near.get(k)||[],e])
  const gpios=active?pins[active.type].filter(pin=>pin.num!=null).map(pin=>[pin,net.root(active.id+':'+pin.id)]):[]
+ // Broches des autres cartes en marche : une LED reliée là est bien commandée.
+ const others=new Set(parts.filter(p=>isBoard(p)&&p!==active&&p.enabled).flatMap(p=>(pins[p.type]||[]).filter(q=>q.num!=null).map(q=>net.root(p.id+':'+q.id))))
  for(const p of parts){
  const node=k=>p.id+':'+k
  if(p.type==='led'){
@@ -19,7 +21,7 @@ function diagnoseNodes(net,source=code.value){
  for(const key of path)for(const [left,right] of near.get(key)||[]){series=true;path.add(key===left?right:left)}
  const driver=gpios.find(([,r])=>path.has(r))?.[0]
  if(g===undefined)report(p,'Cathode sans retour. Vérifie sa liaison à GND.')
- if(v===undefined&&!driver)report(p,'Anode non alimentée. Vérifie la sortie et le fil de la résistance.')
+ if(v===undefined&&!driver&&![...path].some(r=>others.has(r)))report(p,'Anode non alimentée. Vérifie la sortie et le fil de la résistance.')
  if(v<g||v===0&&active&&gpios.some(([,r])=>r===down&&pins[active.type].some(q=>q.label==='GND'&&net.root(active.id+':'+q.id)===net.root(a))))report(p,'Polarité inversée. Vérifie les pattes A (+) et C (−).')
  if(!series&&!near.has(down))report(p,'Aucune résistance série détectée.')
  if(driver&&vm&&!net.currents[p.id]&&v<=forwardDrop(p))report(p,'GPIO '+driver.num+' à '+(v??0).toFixed(2)+' V. Active la sortie pour allumer la LED.')

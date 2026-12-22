@@ -1,12 +1,11 @@
 body.hideLib #library,body.focusCode #library,body.focusCode #canvas{display:none}
 body.focusCode #right{width:100%}
-body.hideLib #tools{top:80px}
 @media(min-width:1500px){#lines,#highlight,#code{font-size:14px}}
 @media(max-width:1200px){
  .clock small{display:none}
  #library{width:223px}
  #list{padding-inline:10px}
- #tools{top:80px;left:12px}
+ #tools{left:12px}
  #right{width:328px}
  #tabs button{padding:0 6px}
  #lines,#highlight,#code{font-size:12px}
@@ -35,8 +34,7 @@ body.hideLib #tools{top:80px}
  .clock{margin:0}
  .brand strong{display:none}
  #tools{top:15px}
- #tools,#snaps,#zoom,#modes{padding:3px;gap:0}
- #modes{top:15px}
+ #tools,#snaps,#zoom{padding:3px;gap:0}
  #title{max-width:26vw}
  #lines,#highlight,#code{font-size:14px}
 }
@@ -49,15 +47,13 @@ body.hideLib #tools{top:80px}
  .project{flex:1}
  header .grow{display:none}
  #run,#stop,#step,#export,#theme{padding:0;min-width:44px;border:0}
- #tools{left:10px;top:70px;flex-direction:row}
+ #tools{left:10px;top:10px;flex-direction:row}
  #tools i{height:18px;width:1px;border-left:1px solid var(--line)}
- #modes{top:10px}
- #modes button{padding:0 10px}
  #zoom{bottom:10px;left:10px}
  #snaps{bottom:10px;right:10px}
  #mobile button{gap:4px;flex-direction:column;font-size:11px}
  #status{padding:0 10px;gap:5px;font-size:11px}
- #props{top:126px;width:max-content}
+ #props{top:70px;width:max-content}
  #lines,#highlight,#code{font-size:13px}
  #menu{top:52px}
 }

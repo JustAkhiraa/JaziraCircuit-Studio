@@ -159,7 +159,7 @@ function diagnose(error){
 }
 function wiringHelp(pin){
  const label=pin.dataset.name
- guide('Départ '+label+' · Clique sur la broche d’arrivée.','Annuler',()=>{drawing=null;render()})
+ guide('Départ '+label+(matchMedia('(pointer:coarse)').matches?' · Touche la pièce d’arrivée.':' · Clique sur la broche d’arrivée.'),'Annuler',()=>{drawing=null;render()})
  const colors=document.createElement('div')
  colors.id='palette'
  palette.forEach((c,i)=>{

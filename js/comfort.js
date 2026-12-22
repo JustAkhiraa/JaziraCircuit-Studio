@@ -63,7 +63,8 @@ function installInteractions(){
  if(drag?.p){drag.p.x=drag.x;drag.p.y=drag.y}
  // Le second doigt annule aussi un rectangle de sélection commencé.
  $('marquee')?.remove()
- drag=null;pressed.clear();drawing=null;hideGuide();render()
+ // Le fil commencé reste : on peut agrandir le montage pour viser sa deuxième borne.
+ drag=null;pressed.clear();render()
  const [a,b]=[...fingers.values()]
  distance=Math.hypot(a[0]-b[0],a[1]-b[1])
  e.stopImmediatePropagation()

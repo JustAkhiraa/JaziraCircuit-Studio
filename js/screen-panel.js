@@ -17,7 +17,7 @@ function screenState(p){
   if(!screenFrame(p))return 'Aucun dessin reçu.'
   if(screenLight(p)<.02)return 'LED est à 0 : le rétroéclairage est éteint.'
   const back=io.voltage(p.id+':LED');if(back==null||back<2&&signalPin(p,'LED')==null)return 'Image reçue. LED n’est pas alimentée : un vrai module resterait noir.'
-  return list.some(s=>s.guess)?'Image reçue. TFT_eSPI n’a pas ses broches : le studio a pris celles de ton câblage.':'Image reçue.'
+  const issue=list.some(s=>s.setup)?tftSetupIssue(files):'';return 'Image reçue.'+(list.some(s=>s.guess)?' Le studio a pris les broches de ton câblage.':'')+(issue?' '+issue:'')
  }
  return screenFrame(p)?'Image reçue.':'Aucun dessin reçu.'
 }

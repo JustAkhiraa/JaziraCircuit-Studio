@@ -96,14 +96,24 @@
 
 /* ── Loupe de choix des bornes, au doigt ── */
 #pinChooser{position:fixed;z-index:96;background:white;color:#232638;border:2px solid #6845c2;border-radius:14px;box-shadow:0 12px 34px #1c283840;padding:6px;display:flex;flex-direction:column;gap:4px}
-#pinChooser header{display:flex;align-items:center;justify-content:space-between;height:auto;padding:0 0 0 6px;background:none;border:0;font-size:13px}
+#pinChooser{box-sizing:content-box}#pinChooser.sheet{box-sizing:border-box}
+#pinChooser header{flex:none;display:flex;align-items:center;justify-content:space-between;height:auto;padding:0 0 0 6px;background:none;border:0;font-size:13px}
 #pinChooser header button{min-width:44px;min-height:44px;color:#232638}
 #pinChooser .lens{position:relative;overflow:hidden;border-radius:10px;background:#f8fafc}
-#pinChooser svg{width:100%;height:100%;display:block}
+#pinChooser .lens svg{width:100%;height:100%;display:block}
 #pinChooser .lens button{position:absolute;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;background:#6845c21f;border:2px solid #6845c2;color:#2b1d6e}
-#pinChooser .lens button span{position:absolute;top:44px;font-size:10px;font-weight:700;color:#2b1d6e;background:#ffffffe6;border-radius:4px;padding:0 3px;pointer-events:none}
-#pinChooser .lens button:focus-visible,#pinChooser .lens button:hover{background:#6845c2;color:white}
-#pinChooser p{margin:0;padding:0 6px 4px;font-size:13px;font-weight:550;max-width:300px}
+/* Le nom est au milieu du cercle : dessous, il tombait sur la borne voisine. */
+#pinChooser .lens button span{font-size:11px;font-weight:700;color:#2b1d6e;background:#fffffff0;border-radius:4px;padding:1px 3px;pointer-events:none}
+#pinChooser .pinList{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+#pinChooser .pinList button{height:44px;min-width:0;padding:0 2px;border-radius:9px;background:#f1edfc;color:#2b1d6e;font-size:13px;font-weight:650}
+#pinChooser .pinList button.used{box-shadow:inset 0 0 0 2px #6845c266}
+#pinChooser .pinList button:focus-visible{background:#6845c2;color:white}
+#pinChooser.sheet{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:460px;max-height:min(70vh,430px);margin-inline:auto}
+#pinChooser .lens button:focus-visible{background:#6845c2;color:white}
+/* Au doigt, le survol reste collé : une borne aurait l'air déjà choisie. */
+@media(hover:hover){#pinChooser :is(.lens,.pinList) button:hover{background:#6845c2;color:white}}
+#pinChooser p{margin:0;padding:0 6px 4px;font-size:13px;font-weight:550;overflow-wrap:anywhere}
+@media(max-height:500px){#pinChooser .lens~p{display:none}#pinChooser.sheet{max-height:calc(100vh - 16px)}}
 
 /* ── Animations réduites : aucun mouvement décoratif ; l'état reste visible ── */
 .calm *,.calm *::before,.calm *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}

@@ -17,6 +17,7 @@ function exampleList(){
   ...(typeof piProjects==='undefined'?[]:piProjects),
   ...(typeof netExamples==='undefined'?[]:netExamples),
   ...(typeof bleExamples==='undefined'?[]:bleExamples),
+  ...(typeof airExamples==='undefined'?[]:airExamples),
   ...(typeof tftExamples==='undefined'?[]:tftExamples),
   ...uno
  ]

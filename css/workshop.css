@@ -36,7 +36,7 @@ dialog.wide{width:min(650px,95vw)}
 #stage .dimmed{opacity:.28}
 #glassPane{position:fixed;pointer-events:none;z-index:9;width:134px;height:134px;border:3px solid #8665ee;box-shadow:0 6px 21px #1e163b40;background:#f8fafc;border-radius:50%;overflow:hidden}
 #glassPane svg{width:100%;height:100%}
-#props{max-width:min(95%,550px)}
+#props{max-width:min(calc(100% - 130px),550px)}
 #props .extra{color:#5d36cb}
 @media(min-width:1011px){#library{position:relative;width:var(--librarySize,clamp(238px,18.75vw,304px))}#right{position:relative;width:var(--codeSize,clamp(350px,27.5vw,515px))}.handle{position:absolute;top:0;width:8px;height:100%;cursor:col-resize;z-index:3;touch-action:none}.handle:hover{background:#8665ee66}#library .handle{right:0}#right .handle{left:-4px}body.focusCode #right{width:100%}}
 @media(max-width:1250px){#workshop span{display:none}#workshop{margin-right:1px}.brand strong{font-size:14px}}
@@ -71,10 +71,9 @@ body .part span,body summary,body .panel label{font-size:var(--textLabel,12px);w
 .lessonChoice{display:grid;gap:8px}
 .guided #stage [data-id=B] .cap{fill:#35a769}
 .guided #stage [data-id=sensor] rect[fill=white]{stroke:#bec5cf}
-.guided #tools{top:80px}
 @media(min-width:1011px) and (max-width:1340px){#examplesButton span{display:none}header .clock small{display:none}}
 @media(max-width:1010px){#examplesButton{min-height:44px}#exampleBar button,#exampleBar #temps button{height:44px;min-width:32px;padding:4px}#exampleBar label{min-height:40px}}
-@media(max-width:660px){#examplesButton{min-width:38px}#examplesButton span,#exampleBar button .i{display:none}#exampleBar{bottom:66px;padding:3px 7px;font-size:11px}#exampleBar label{flex-wrap:wrap}#exampleBar output{min-width:30px}#exampleBar #temps button{font-size:11px}#exampleBar #barMessage{font-size:11px}#exampleBar strong{font-size:12px}#exampleBar>div{gap:4px}.guided #tools{top:64px}#exampleBar input{padding:0}#top #theme{min-width:34px}}
+@media(max-width:660px){#examplesButton{min-width:38px}#examplesButton span,#exampleBar button .i{display:none}#exampleBar{bottom:66px;padding:3px 7px;font-size:11px}#exampleBar label{flex-wrap:wrap}#exampleBar output{min-width:30px}#exampleBar #temps button{font-size:11px}#exampleBar #barMessage{font-size:11px}#exampleBar strong{font-size:12px}#exampleBar>div{gap:4px}#exampleBar input{padding:0}#top #theme{min-width:34px}}
 @media(max-width:430px){#top #title{font-size:11px}#top #workshop{min-width:34px}#top .brand{margin:0}#top #step,#top #stop,#top #run,#top #export{min-width:38px}.project{min-width:24px}}
 @media(max-width:370px){#top .project{display:none}}
 

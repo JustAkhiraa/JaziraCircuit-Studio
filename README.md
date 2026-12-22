@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.11.0, licence MIT.
+Atelier de circuits pour navigateur. Version 0.12.0, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -72,7 +72,7 @@ Le studio montre les erreurs à leur ligne, la place prise dans la carte et les 
 
 ### Cartes et comparaison
 
-Ouvre [le studio](index.html), puis Composants → Cartes → ESP32. Cherche S31, P4, C5, C6, C61, S3, H21 ou H4. Les profils de cartes simulent les GPIO. Le S31 utilise le connecteur J2. Les H21 et H4 sont des adaptateurs virtuels. Le Wi-Fi et le Bluetooth LE sont simulés. Le système d’exploitation et les firmwares de ces puces ne sont pas exécutés. L’ESP32-E22 est mis de côté : Espressif n’a pas publié sa documentation. Un ancien projet qui l’emploie s’ouvre toujours.
+Ouvre [le studio](index.html), puis Composants → Cartes → ESP32. Cherche S31, P4, C5, C6, C61, S3, H21 ou H4. Les profils de cartes simulent les GPIO. Le S31 utilise le connecteur J2. Les H21 et H4 sont des adaptateurs virtuels. Le Wi-Fi, le Bluetooth LE, Zigbee et Thread sont simulés sur les puces qui ont la radio voulue. Le système d’exploitation et les firmwares de ces puces ne sont pas exécutés. L’ESP32-E22 est mis de côté : Espressif n’a pas publié sa documentation. Un ancien projet qui l’emploie s’ouvre toujours.
 
 Consulte aussi les [50 outils et leurs limites](docs/Guide-0.6.md).
 
@@ -143,6 +143,14 @@ Trois exemples emploient le Bluetooth :
 
 Trois exemples emploient l'écran couleur : une station météo, un compteur à aiguille et un dessin au doigt. C++.
 
+Trois exemples emploient Zigbee, et deux emploient Thread. Tous sont en C++, sur ESP32-C6 :
+
+- **Interrupteur et lampe Zigbee** : une carte crée le réseau, l'autre le rejoint et obéit.
+- **Lampe d'une maison Zigbee** : la centrale virtuelle l'allume, en passant par une prise.
+- **Thermomètre Zigbee** : la centrale reçoit la température et l'humidité.
+- **Bouton et lampe Thread** : le bouton trouve la lampe, puis la commande en CoAP.
+- **Sonde Thread et écran** : la température d'une sonde voisine s'affiche sur un écran OLED.
+
 Deux exemples emploient le Raspberry Pi 5 : une lampe inclinée et une aide au stationnement écrite avec `gpiozero`.
 
 - [Bouton et LED](index.html#exemple-bouton)
@@ -184,7 +192,7 @@ Atelier, « Exercices et pannes ». Six exercices, du premier montage au diagnos
 ## Accessibilité et confort
 
 - **Lecteur d'écran.** Chaque pièce et chaque borne a un nom, une fonction et un état, par exemple « D1, LED, allumée, 6,4 mA ». Touche L : liste des pièces, flèches pour passer de l'une à l'autre, Entrée pour la fiche (bornes, liaisons, tensions). Atelier, « Décrire le montage » : tout le montage en phrases.
-- **Au doigt.** Toucher une broche vise un cercle de 44 pixels. Deux broches voisines dans ce cercle : une loupe les agrandit, chacune devient une cible de 44 pixels. Pendant la pose d'un fil, tout le cercle compte.
+- **Au doigt.** Glisser déplace une pièce, même en partant d'une broche. Toucher la sélectionne. Toucher encore une broche commence un fil. Si deux broches sont trop proches, une loupe les agrandit et chacune devient une cible de 44 pixels. « Relier » donne la liste des bornes, sans zoom. Un doigt sur le vide fait défiler le montage, deux doigts l'agrandissent.
 - **Animations réduites.** Dans « Confort et accessibilité », ou selon le réglage de l'appareil. Aucun mouvement décoratif. Une LED qui clignote plus de trois fois par seconde garde un éclairage fixe. Le moteur affiche sa vitesse sans tourner.
 - **Disposition retrouvée.** Zoom, position du montage, panneaux, onglet, fichier et ligne du code reviennent en rouvrant un projet. Sur un autre format d'écran, le montage est recentré.
 - **Fluidité.** Atelier, « Fluidité du montage » : temps de dessin, de déplacement, de contrôle, vitesse réelle de la simulation et mémoire, comparés à un montage de référence de 50 LED. La vitesse s'affiche près de l'horloge ; sous 70 % pendant trois secondes, un message en donne la raison. Au-delà de 60 pièces, l'affichage passe sans ombres.
@@ -247,11 +255,13 @@ Correction : deux LED en série conduisent maintenant quand la tension suffit. A
 
 L'écran s'adapte à la place réelle, pas au nom de l'appareil.
 
-- Téléphone en portrait : un outil à la fois, onglets en bas. Sur un exemple, « Réglages » ouvre les curseurs de température.
+- Téléphone en portrait : quatre onglets en bas (Composants, Câblage, Schéma, Code). La barre d'une pièce tient sur une ligne ; ses réglages passent au-dessus. Sur un exemple, « Réglages » ouvre les curseurs de température.
+- iPhone réglé sur un affichage agrandi : tout tient à partir de 320 pixels de large.
 - Paysage ou fenêtre basse : les onglets passent en rail à gauche. Les outils du canevas longent les bords et le montage garde toute la hauteur.
 - Tablette en portrait et écran pliable ouvert : le catalogue ou le code s'ouvre à côté du montage. Toucher à nouveau l'onglet le referme.
 - Écran pliable qui annonce son pli : le montage d'un côté de la charnière, le code de l'autre. Posé sur la table, le montage passe en haut.
-- Sur l'écran d'accueil (Safari, Partager, Sur l'écran d'accueil) : l'appli s'ouvre en plein écran, avec son icône.
+- Sur l'écran d'accueil : l'appli s'ouvre en plein écran, sans barre d'adresse. Un message l'explique au premier démarrage, sur téléphone et tablette. Une fois fermé, il ne revient pas. Pour le revoir : Atelier, « Mettre le studio sur l'écran d'accueil ». Sur iPhone et iPad, les projets du navigateur n'y sont pas : exporte-les avant.
+- Ordinateur : le bouton « Schéma », à côté du zoom, montre le schéma. Il devient « Câblage » pour revenir. Le code reste à droite ; « Agrandir le code » lui donne tout l'écran.
 - Atelier, « Écran et zones sûres » : taille de la fenêtre, zones sûres et pli, tels que le navigateur les annonce.
 
 Limite : Safari n'annonce pas encore le pli de l'iPhone Duo. Ouvert, il reçoit l'affichage tablette.
@@ -500,17 +510,39 @@ Deux cartes, ou une carte et un téléphone virtuel, se trouvent, se relient et 
 
 Limites :
 
-- Le Bluetooth classique (`BluetoothSerial`) n'est pas simulé.
+- Du Bluetooth classique, seule la liaison texte `BluetoothSerial` est simulée, en C++.
 - Les ESP32-S2, ESP32-P4 et Pico sans W n'ont pas cette radio. Le studio le dit.
 - Les durées sont calculées. Elles n'ont pas été comparées à une vraie carte.
-- Thread et Zigbee ne sont pas simulés.
+
+## Zigbee et Thread
+
+Deux réseaux maillés pour la maison : un message passe d'appareil en appareil. Ils emploient la même radio, que possèdent les ESP32-C6, H2 et C5. Rien ne sort du navigateur.
+
+- **Écran** : Atelier, « Zigbee et Thread ». Il montre les appareils, les réseaux et chaque échange.
+- **Pièces** : salon, couloir et jardin. La radio va d'une pièce à la voisine. Pour aller plus loin, il faut un relais.
+- **Centrale virtuelle** : elle accueille ta carte Zigbee, montre ses valeurs et lui envoie des ordres.
+- **Objets voisins** : ampoule, prise, thermomètre, bouton, lampe, relais et sonde. Ils sont fictifs.
+- **Zigbee en C++** : la bibliothèque `Zigbee.h` du cœur ESP32. Lampes, prise, interrupteurs, thermostat, capteurs courants, répéteur et passerelle.
+- **Thread en C++** : `OThread.h`, `OThreadUDP.h`, `OThreadCoAP.h`, `OThreadScan.h` et les commandes courantes de `OThreadCLI.h`.
+
+Sur une vraie carte, Zigbee demande deux réglages dans le menu Outils de l'IDE Arduino. L'écran du studio et les exemples donnent lesquels.
+
+Limites :
+
+- Zigbee : pas de groupes, d'effets de lumière, de mise à jour à distance, de volets, de ventilateurs ni de compteurs électriques.
+- Thread : pas de routeur de bordure vers Internet, de Matter, de DTLS ni de DNS-SD. Les fonctions brutes `ot…()` ne sont pas imitées.
+- Zigbee et Thread ne peuvent pas marcher ensemble sur la même carte.
+- Le mode veille n'est pas simulé.
+- Aucun module MicroPython n'est imité pour ces deux réseaux.
+- Les ESP32-H21, H4 et S31 les simulent aussi. Le cœur Arduino ne propose pas encore ces puces, et le studio le dit.
+- Les durées viennent des normes. Elles n'ont pas été comparées à une vraie carte.
 
 ## Écrans couleur
 
 L'écran ILI9341 se programme avec `Adafruit_ILI9341` ou `TFT_eSPI`. La dalle tactile se lit avec `Adafruit_FT6206`.
 
 - **Écran en grand** : Atelier, « Écran en grand ». L'image s'affiche droite, on peut la toucher et l'enregistrer en PNG.
-- **Broches de `TFT_eSPI`** : elles viennent d'un onglet `User_Setup.h` du projet. « Écran en grand » peut l'écrire d'après tes fils.
+- **Broches de `TFT_eSPI`** : elles viennent d'un onglet `User_Setup.h` du projet. « Écran en grand » peut l'écrire d'après tes fils. Garde cet onglet avec ton croquis sur une vraie carte : sans lui, la bibliothèque prend d'autres broches et l'écran reste noir.
 - **Rien ne s'affiche ?** Le studio compare les broches du programme aux fils et dit lequel ne va pas.
 
 Limites :
@@ -719,6 +751,8 @@ exécuter la commande suivante si Node est déjà installé.
     node tests/services.cjs
     node tests/liaisons.cjs
     node tests/bluetooth.cjs
+    node tests/zigbee.cjs
+    node tests/thread.cjs
     node tests/couleur.cjs
     node tests/rp1.cjs
     node tests/raspberry.cjs

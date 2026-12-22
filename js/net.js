@@ -29,6 +29,7 @@ function cleanNet(source){
  if(Array.isArray(source.saved))out.saved=source.saved.slice(0,12).filter(s=>s&&typeof s==='object').map(s=>({name:text(s.name,60)||'Scénario',...base(s)}))
  if(cleanDate(source.date))out.date=source.date
  const near=typeof cleanObjects==='function'?cleanObjects(source.ble):[];if(near.length)out.ble=near
+ const air=typeof cleanAir==='function'?cleanAir(source.air):null;if(air)out.air=air
  if(Array.isArray(source.allow))out.allow=source.allow.map(gateOrigin).filter(Boolean).slice(0,12)
  return out
 }
@@ -49,12 +50,13 @@ function newLan(cfg=netConfig(),pieces=typeof parts==='undefined'?[]:parts){
   }
   lan.now=Math.max(lan.now,t)
  }
- lan.solo=()=>lan.stations.size<2&&!(lan.ble?.nodes.size>1)&&!(lan.bt?.size>1)&&!(lan.serial?.ends.size>1)&&!lan.gate?.busy&&!lan.gate?.links&&!lan.visits
+ lan.solo=()=>lan.stations.size<2&&!(lan.ble?.nodes.size>1)&&!(lan.bt?.size>1)&&!(lan.air?.nodes.size>1)&&!(lan.serial?.ends.size>1)&&!lan.gate?.busy&&!lan.gate?.links&&!lan.visits
  lan.clock=cfg.date?Date.parse(cfg.date+':00Z'):Date.now() // Heure servie à l'instant 0.
  recompute(lan,0)
  syncAps(lan,pieces,0)
  for(const e of cfg.events||[])plan(lan,e)
  for(const key of cfg.ble||[])bleObject(lan,key)
+ if(cfg.air&&typeof airSetup==='function')airSetup(lan)
  for(const m of cfg.mqtt.messages||[])lan.at(m.at,function again(t){if(!lan.cond.mqttOff)brokerPublish(lan,m.topic,m.payload,m.retain,t,'service');if(m.every>0)lan.at(t+Math.max(50,m.every),again)})
  return lan
 }
@@ -236,6 +238,7 @@ function closeAll(lan,s,t){for(const c of [...lan.conns])for(const side of [0,1]
 function powerOff(lan,owner,t){
  if(typeof serialOff==='function')serialOff(lan,owner)
  if(typeof bleOff==='function'){bleOff(lan,owner,t);btOff(lan,owner,t)}
+ if(typeof airOff==='function')airOff(lan,owner,t)
  const s=lan.stations.get(owner);if(!s)return
  s.gen++;closeAll(lan,s,t)
  if(linked(s))s.history.push({t,up:false,why:0})
@@ -540,7 +543,7 @@ function log(lan,e){lan.journal.push(e);if(lan.journal.length>800)lan.journal.sp
 function netServices(lan){
  const map=new Map()
  for(const e of lan?.journal||[]){
-  if(e.proto.startsWith('Bluetooth'))continue // Il a son propre écran.
+  if(/^(?:Bluetooth|Zigbee|Thread)/.test(e.proto))continue // Ils ont leur propre écran.
   const k=e.owner+'|'+e.proto+'|'+e.dest,r=map.get(k)||{owner:e.owner,proto:e.proto,dest:e.dest,count:0,errors:0,sum:0,timed:0,max:0,last:'',real:false}
   r.count++;if(e.error){r.errors++;r.why=e.error}
   if(Number.isFinite(e.ms)&&!e.error){r.sum+=e.ms;r.timed++;r.max=Math.max(r.max,e.ms)}

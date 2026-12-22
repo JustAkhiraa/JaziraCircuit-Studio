@@ -146,6 +146,7 @@ function machine(source,io){
  vars.LED_BUILTIN=(typeof builtinLed==='undefined'?null:builtinLed[model])??13
  const rgbPin=typeof rgbPins==='undefined'?null:rgbPins[model]
  if(rgbPin!=null)Object.assign(vars,{RGB_BUILTIN:vars.LED_BUILTIN,RGB_BRIGHTNESS:64})
+ if(typeof bootPins!=='undefined'&&bootPins[model]!=null)vars.BOOT_PIN=bootPins[model]
  const names=typeof analogNames==='undefined'?null:analogNames[model]
  if(names)names.forEach((n,i)=>vars['A'+i]=n)
  else for(let i=0;i<(model==='mega'?16:8);i++)vars['A'+i]=(model==='mega'?54:model==='stm64'?16:14)+i

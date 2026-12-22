@@ -21,7 +21,7 @@ const blockPalette=[
 ]
 // Lecture du programme : fonctions, variables du haut et constantes #define.
 function blockTree(text){
- let tree;try{tree=cppParse(cppPreprocess(text,typeof cppDefines==='function'?cppDefines():{},true),true)}catch(e){return {error:(e.line?'Ligne '+e.line+' · ':'')+e.message,line:e.line,functions:[],globals:[],texts:[]}}
+ let tree;try{tree=cppParse(cppPreprocess(text,{...typeof cppDefines==='function'?cppDefines():{},...typeof airDefines==='function'?airDefines(text):{}},true),true)}catch(e){return {error:(e.line?'Ligne '+e.line+' · ':'')+e.message,line:e.line,functions:[],globals:[],texts:[]}}
  const lineOf=at=>text.slice(0,at).split('\n').length,texts=[]
  const field=(label,n,options)=>({label,from:n.from,to:n.to,value:text.slice(n.from,n.to),options:options||null})
  const nameOf=f=>f.k==='name'?f.v:f.k==='member'&&f.a.k==='name'?f.a.v+'.'+f.v:null

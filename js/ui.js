@@ -10,16 +10,15 @@ $('find').insertAdjacentElement('beforebegin',$('startDesign'))
 $('startDesign').insertAdjacentHTML('beforeend','<span>Nouveau projet</span>')
 $('startDesign').onclick=()=>newDesign()
 $('find').insertAdjacentHTML('afterbegin',icon('search'))
-$('modes').innerHTML=b('circuit','Vue câblage','wire','Câblage','active')+b('schema','Vue schématique','schema','Schéma')+b('only','Code seul','code','Code')
 $('tools').innerHTML=b('select','Sélectionner (V)','cursor','','active')+b('pan','Déplacer le canevas (Espace)','hand')+'<i></i>'+b('undo','Annuler','undo')+b('redo','Rétablir','redo')
-$('zoom').innerHTML=b('out','Réduire','minus')+b('percent','Taille initiale','','100 %')+b('in','Agrandir','plus')+'<i></i>'+b('fit','Centrer le montage','fit')
+$('zoom').innerHTML=b('out','Réduire','minus')+b('percent','Taille initiale','','100 %')+b('in','Agrandir','plus')+'<i></i>'+b('fit','Centrer le montage','fit')+'<i></i>'+b('schema','Voir le schéma','schema','Schéma')
 $('snaps').innerHTML=b('tidy','Ranger les fils à angles droits','wire')+b('grid','Afficher la grille','grid','','active')+b('magnet','Grille magnétique','magnet','','active')
 $('tabs').innerHTML=b('program','Code','code','Code','active')+b('serial','Moniteur série','serial','Série')+b('scope','Instruments','wave','Instruments')+b('expand','Agrandir le code','expand')
 $('files').innerHTML='<button id="file"><b>C++</b> sketch.ino</button>'+b('addFile','Ajouter un fichier','plus')+'<div class="grow"></div>'+b('libs','Bibliothèques','book')
 $('editorFoot').innerHTML='<span id="language">C++ (Arduino)</span><div class="grow"></div><span id="line"></span><span>UTF-8</span>'
 $('status').innerHTML=`<div id="state"><span class="dot"></span>Prêt</div><i></i><div id="board">${icon('chip')} ESP32 DevKit V1</div><div class="grow"></div><div id="counts"></div><i></i><div id="saved">${icon('save')} Enregistré en local</div>`
 $('tidy').onclick=()=>tidyWires()
-$('mobile').innerHTML=b('components','Composants','box','Composants')+b('work','Montage','wire','Montage','active')+b('edit','Programme','code','Code')
+$('mobile').innerHTML=b('components','Composants','box','Composants')+b('work','Câblage','wire','Câblage','active')+b('schemaTab','Schéma','schema','Schéma')+b('edit','Programme','code','Code')
 let timeout
 function toast(message){
  $('toast').hidden=false

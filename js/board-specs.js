@@ -48,6 +48,8 @@ for(const t of ['picow','pico2','pico2w'])analogNames[t]=analogNames.pico
 // LED RVB intégrée, broche par carte (définitions du cœur Arduino pour ESP32, 21 décembre 2026).
 const rgbPins={s2:18,s2m:18,s3:48,s3cam:48,c3:8,c6:8,h2:8,c5:27,c61:8,s31:60}
 // LED_BUILTIN d'une LED RVB : nombre de broches de la puce + broche de la LED, comme dans le cœur Arduino.
+// Broche du bouton BOOT, selon le cœur Arduino pour ESP32.
+const bootPins={esp:0,esp38:0,s2:0,s2m:0,s3:0,s3cam:0,x3:0,c3:9,xC3:9,c6:9,xC6:9,c61:9,h2:9,c5:28,p4:35}
 const gpioCount={s2:47,s2m:47,s3:49,s3cam:49,c3:22,c6:31,h2:28,c5:29,c61:30,s31:62}
 const builtinLed={esp:2,pico:25,pico2:25,picow:64,pico2w:64,x3:21,xC6:15,...Object.fromEntries(Object.entries(rgbPins).map(([t,n])=>[t,gpioCount[t]+n]))}
 // LED simple soudée sur la carte, allumée quand sa broche est à l'état haut.

@@ -88,6 +88,30 @@ function verify(){
  wires.push(['cpu:t3','BB0:j40',2,[]]);const added=JSON.stringify(routes());assert.equal(added,fresh(),'après un fil ajouté')
  wires.splice(3,1);const removed=JSON.stringify(routes());assert.equal(removed,fresh(),'après un fil retiré')
 
+ // Pièce tournée : aucun fil ne longe ses broches ni ne se superpose à un autre. Sans rotation, les coudes restent.
+ {
+  const keep=JSON.stringify([parts,wires])
+  const montage=rot=>{
+   parts.length=wires.length=0
+   parts.push({id:'cpu',type:'esp38',x:220,y:490,rot:270},{id:'S',type:'dht',x:42,y:95,rot})
+   wires.push(['S:VCC','cpu:t18',0,[[78,265],[182,265],[182,150]]],['S:DATA','cpu:t8',2,[[94,320]]],['S:GND','cpu:t5',1,[[126,371]]])
+  }
+  montage(0);const bends=wires.map(w=>[w[3][0][0],endpoint(w[0])[0]])
+  for(const [i,[,x]] of bends.entries())wires[i][3][0][0]=x
+  assert.equal(straightenTurned(new Set(['S'])),0,'coudes gardés sans rotation')
+  for(const rot of [90,180,270]){
+   montage(rot);wires.forEach((w,i)=>w[3][0][0]=endpoint(w[0])[0])
+   assert.ok(straightenTurned(new Set(['S']))>0,'fils retracés à '+rot+'°')
+   const segs=routes().map(r=>r.slice(1).map((q,i)=>[r[i],q]))
+   for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)for(const [a,b] of segs[i])for(const [c,d] of segs[j])for(const k of [0,1]){
+    if(a[k]!==b[k]||c[k]!==d[k]||Math.abs(a[k]-c[k])>1)continue
+    const o=1-k,common=Math.min(Math.max(a[o],b[o]),Math.max(c[o],d[o]))-Math.max(Math.min(a[o],b[o]),Math.min(c[o],d[o]))
+    assert.ok(common<=1,'fils '+i+' et '+j+' superposés à '+rot+'°')
+   }
+  }
+  const [p,w]=JSON.parse(keep);parts.length=wires.length=0;parts.push(...p);wires.push(...w)
+ }
+
  // Trous des plaques : les blocs du motif couvrent chaque trou une fois, et rien d'autre.
  for(const t of ['full','half','miniBB']){
   const cells=new Set()
@@ -97,4 +121,19 @@ function verify(){
   }
   assert.deepEqual([...cells].sort(),pins[t].map(p=>p.x+','+p.y).sort(),t)
  }
+}
+
+// Message « écran d'accueil » : chaque appareil reçoit ses étapes, et un ordinateur n'en reçoit pas.
+{
+ const w={navigator:{userAgent:'',platform:'',maxTouchPoints:0},addEventListener(){},register(){},matchMedia:()=>({matches:false})}
+ const {homeDevice,homeSteps}=runInNewContext(readFileSync(join(root,'js','home-screen.js'),'utf8')+';({homeDevice,homeSteps})',w)
+ const iphone='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+ assert.equal(homeDevice(iphone+' Version/26.0 Mobile/15E148 Safari/604.1','iPhone',5),'apple')
+ assert.equal(homeDevice(iphone+' Mobile/15E148','iPhone',5),'apple-integre','navigateur intégré')
+ assert.equal(homeDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.0 Safari/605.1.15','MacIntel',5),'apple','iPad')
+ assert.equal(homeDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/26.0 Safari/605.1.15','MacIntel',0),'','Mac')
+ assert.equal(homeDevice('Mozilla/5.0 (Linux; Android 16) Chrome/140 Mobile Safari/537.36','Linux armv8l',5),'android')
+ assert.equal(homeDevice('Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537.36','Win32',10),'')
+ for(const d of ['apple','apple-integre','android'])assert.equal(homeSteps(d).length,3,d)
+ assert.match(homeSteps('apple-integre')[0][1],/Safari/)
 }

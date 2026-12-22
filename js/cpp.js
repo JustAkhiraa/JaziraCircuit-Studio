@@ -118,12 +118,14 @@ function cppParse(source,lenient=false){
  const isName=t=>/^[A-Za-z_]\w*$/.test(t||'')
  const isTypeWord=t=>cppWords.has(t)||structs.has(t)||enums.has(t)||types.has(t)
  // Un type commence-t-il ici ? « Truc machin » annonce aussi un type, inconnu du studio.
- const typeHere=()=>isTypeWord(peek())&&!(peek(1)==='('&&!['void','auto'].includes(peek()))&&peek(1)!=='::'&&peek(1)!=='.'||['struct','class','enum'].includes(peek())&&isName(peek(1))
+ const stdList=(k=0)=>peek(k)==='std'&&peek(k+1)==='::'&&['vector','list','deque'].includes(peek(k+2))
+ const typeHere=()=>stdList()||stdList(1)&&peek()==='const'||isTypeWord(peek())&&!(peek(1)==='('&&!['void','auto'].includes(peek()))&&peek(1)!=='::'&&peek(1)!=='.'||['struct','class','enum'].includes(peek())&&isName(peek(1))
  function baseType(){
   const q={},words=[]
   while(true){
    const t=peek()
-   if(['const','constexpr'].includes(t)){q.fixed=true;i++}
+   if(!words.length&&stdList()){i+=3;take('<');const b=baseType();q.list=pointer(b.type).type;take('>');words.push('std')}
+   else if(['const','constexpr'].includes(t)){q.fixed=true;i++}
    else if(t==='static'){q.static=true;i++}
    else if(['volatile','extern','inline','register','mutable','virtual','explicit','struct','class','enum'].includes(t)){if(t==='extern')q.extern=true;i++}
    else if(t==='unsigned'||t==='signed'){q[t]=true;words.length||words.push('');i++}
@@ -133,7 +135,8 @@ function cppParse(source,lenient=false){
   const w=words.filter(Boolean)
   if(!w.length&&!words.length)fail('Un type est attendu avant « '+(peek()||'fin')+' ».')
   let type
-  if(w.includes('double')||w[0]==='float')type={k:'float',f32:w[0]==='float'}
+  if(q.list){type={k:'arr',of:q.list,list:true};delete q.list}
+  else if(w.includes('double')||w[0]==='float')type={k:'float',f32:w[0]==='float'}
   else if(w[0]==='void')type={k:'void'}
   else if(w[0]==='auto')type={k:'auto'}
   else if(w[0]==='String'||w[0]==='__FlashStringHelper')type={k:'string'}
@@ -217,6 +220,7 @@ function cppParse(source,lenient=false){
   if(isName(t)){
    if(peek()==='::'){
     take();const v=take()
+    if(typeof airGlobals!=='undefined'&&/^(?:OpenThread|OThreadCoAP|ZigbeeCore)$/.test(t))return {k:'member',a:{k:'name',v:t==='OpenThread'?'OThread':t==='ZigbeeCore'?'Zigbee':t,l},v,l}
     if(t==='DeserializationError'&&jsonErrors.includes(v))return {k:'num',v:jsonErrors.indexOf(v),type:{k:'int',bits:0,un:0},l}
     if(typeof bleStatic==='function'&&t.startsWith('BLE')){
      const w=v==='Status'&&eat('::')?take():v,s=bleStatic(t,w)
@@ -300,7 +304,7 @@ function cppParse(source,lenient=false){
    const v={name,type:sizes(p.type),ref:p.ref,static:b.static,fixed:b.fixed,extern:b.extern,l:nl}
    if(eat('='))v.init=peek()==='{'?braces():expr()
    else if(peek()==='{')v.init=braces()
-   else if(eat('(')){v.args=list(')');if(peek()==='{')fail('Il manque une accolade } avant la fonction '+name+'().',nl);if(!['obj','net','json'].includes(v.type.k)&&!v.type.ip){v.init=v.args[0];delete v.args}}
+   else if(eat('(')){v.args=list(')');if(peek()==='{')fail('Il manque une accolade } avant la fonction '+name+'().',nl);if(!['obj','net','json'].includes(v.type.k)&&!v.type.ip&&!v.type.list){v.init=v.args[0];delete v.args}}
    vars.push(v)
    if(!eat(','))break
   }
@@ -635,6 +639,9 @@ function cppRun(tree,vm,funcs){
  }
  // Serial1 à Serial5, et Serial quand il est passé à une fonction (Stream&).
  const isSerial=name=>typeof serialName!=='undefined'&&serialName.test(name)
+ // Objets que les bibliothèques Zigbee et Thread déclarent elles-mêmes : Zigbee, OThread, OThreadCLI…
+ const isAir=name=>typeof airGlobals!=='undefined'&&Object.hasOwn(airGlobals,name)
+ const airValue=name=>({t:{k:'net',cls:airGlobals[name]},f:()=>airObject(vm,name)})
  const serialValue=name=>({t:{k:'net',cls:'HardwareSerial'},f:()=>serialGlobal(vm,name)})
  // Emplacement modifiable : { get, set } calculé une seule fois, même avec un indice qui change.
  function place(n,sc){
@@ -643,6 +650,7 @@ function cppRun(tree,vm,funcs){
    if(sym){const get=read(sym);return {t:sym.t,sym,f:fr=>({get:()=>get(fr),set:v=>store(sym,fr,v)})}}
    if(sc.cls&&fieldOf(sc.cls,n.v))return place({k:'member',a:{k:'this'},v:n.v,l:n.l},sc)
    if(n.v==='Serial'||isSerial(n.v)){const e=serialValue(n.v);return {t:e.t,f:()=>({get:e.f,set:()=>bad(n.v+' ne se remplace pas.',n.l)})}}
+   if(isAir(n.v)){const e=airValue(n.v);return {t:e.t,f:()=>({get:e.f,set:()=>bad(n.v+' ne se remplace pas.',n.l)})}}
    if(n.v in vars)return {t:T.dyn,f:()=>({get:()=>vars[n.v],set:v=>{vars[n.v]=v}})}
    bad('Déclare la variable '+n.v+' avant son utilisation.',n.l)
   }
@@ -652,7 +660,7 @@ function cppRun(tree,vm,funcs){
    const k=E(n.i,sc),el=base.t.k==='arr'||base.t.k==='ptr'?base.t.of:base.t.k==='string'?T.char:T.dyn
    if(base.t.k==='string'){
     const host=place(n.a,sc)
-    if(base.t.ip)return make({k:'int',bits:8,un:1},[host,k],(ref,i)=>({get:()=>+(ref.get().split('.')[i]||0),set:v=>{const b=ref.get().split('.');b[i]=v&255;ref.set(b.join('.'))}}))
+    if(base.t.ip)return make({k:'int',bits:8,un:1},[host,k],(ref,i)=>ref.get().includes(':')?{get:()=>ip6Bytes(ip6Parse(ref.get()))[i]??0,set:v=>{const b=ip6Bytes(ip6Parse(ref.get()));b[i]=v&255;ref.set(ip6Text(ip6From(b)))}}:({get:()=>+(ref.get().split('.')[i]||0),set:v=>{const b=ref.get().split('.');b[i]=v&255;ref.set(b.join('.'))}}))
     return make(T.char,[host,k],(ref,i)=>({get:()=>ref.get().charCodeAt(i)||0,set:v=>ref.set(cppStringWrite.setCharAt(ref.get(),i,v))}))
    }
    return make(el,[base,k],(arr,i)=>{
@@ -724,12 +732,15 @@ function cppRun(tree,vm,funcs){
   if(t.k==='json')return make(t,[e],v=>{v=unbox(v);if(t.cls!=='JsonDocument')return v instanceof JsonRef?v.to(t):v;const d=jsonNew(t.cls);d.set(jsonWrap(v,e.t));return d})
   if(e.t.k==='json'&&t.k!=='auto')return make(t,[e],v=>convert(unbox(v),t))
   if(t.k==='string'&&!t.lit&&e.t.k!=='string')return make(t,[e],v=>cppFormat(v,e.t))
+  if(t.list)return make(t,[e],v=>Array.isArray(v)?[...v]:v)
   return t.k==='auto'?e:make(t,[e],v=>convert(v,t))
  }
  function construct(t,args,sc,l){
   if(t.ip)return make(t,args.map(a=>E(a,sc)),(...v)=>ipText(v))
   if(t.k==='net')return make(t,args.map(a=>E(a,sc)),(...v)=>netNew(t.cls,v))
   if(t.k==='json')return {t,f:()=>blank(t)}
+  if(t.list&&args.length)return make(t,args.map((a,k)=>initial(a,k?t.of:T.int,sc)),(n,v)=>Array.from({length:Math.min(65535,Math.max(0,n))},()=>v===undefined?blank(t.of):v))
+  if(t.list)return {t,f:()=>[]}
   if(t.k!=='obj')return constant(blank(t),t)
   const s=tree.structs.get(t.name),ctor=s.ctors.find(c=>c.body&&c.args.length>=args.length&&c.args.slice(args.length).every(a=>a.init))
   if(!ctor){if(args.length)bad('Aucun constructeur de '+t.name+' ne prend '+args.length+' valeur'+(args.length>1?'s':'')+'.',l);return {t,f:()=>blank(t)}}
@@ -770,6 +781,7 @@ function cppRun(tree,vm,funcs){
    for(let k=0;k<fn.sig.length;k++){
     const a=fn.sig[k];let v=values[k]
     if(v===undefined)v=a.value?a.value.g?yield* a.value.g(fr):a.value.f(fr):blank(a.t)
+    if(a.ref&&typeof v?.get!=='function'){let x=v;v={get:()=>x,set:y=>x=y}} // Valeur donnée par une bibliothèque.
     if(a.sym){fr[a.sym.slot]=v;if(a.sym.show&&!a.ref)vars[a.sym.name]=v}
    }
    for(const [f,e] of fn.inits)self[f]=e.g?yield* e.g(fr):e.f(fr)
@@ -815,6 +827,7 @@ function cppRun(tree,vm,funcs){
    if(!known){
     if(fn.a.v==='Serial')return serial(fn.v,n,sc)
     if(isSerial(fn.a.v))return netCalled(serialValue(fn.a.v),'HardwareSerial',fn.v,n,sc)
+    if(isAir(fn.a.v))return netCalled(airValue(fn.a.v),airGlobals[fn.a.v],fn.v,n,sc)
     return native(fn.a.v+'.'+fn.v,n,sc)
    }
    const base=E(fn.a,sc),bt=base.t.k==='ptr'?base.t.of:base.t
@@ -830,6 +843,7 @@ function cppRun(tree,vm,funcs){
     return make(jsonReturn(bt.cls,fn.v,fn.tpl),[base,...args],(r,...v)=>{try{return jsonMethod(unbox(r),fn.v,v.map(unbox),ts,fn.tpl,bt.cls)}catch(e){e.line??=l;throw e}})
    }
    if(bt.ip)return address(fn,base,n,sc)
+   if(bt.k==='arr'&&bt.list)return listCall(fn,base,bt,n,sc)
    if(bt.k==='string'||bt.k==='arr'&&bt.of.ch||bt.k==='dyn'&&(cppStringRead[fn.v]||cppStringWrite[fn.v]))return stringCall(fn,base,n,sc)
    if(fn.a.k!=='name')bad('Fonction '+fn.v+'() inconnue pour cette valeur.',l)
    // Objet d'une bibliothèque, rangé dans une variable (fichier de carte SD, par exemple).
@@ -865,15 +879,24 @@ function cppRun(tree,vm,funcs){
   const t=({charAt:T.char,substring:T.string,c_str:T.string,toFloat:T.float,toDouble:T.float,toInt:T.long,startsWith:T.bool,endsWith:T.bool,equals:T.bool,equalsIgnoreCase:T.bool,isEmpty:T.bool})[name]||T.int
   return make(t,[base,...args],(s,...v)=>f(cppText(s),...v))
  }
+ // std::vector et std::list : les fonctions courantes. Pas d'itérateurs : « for (auto &x : liste) » parcourt la liste.
+ function listCall(fn,base,bt,n,sc){
+  const op=fn.v,args=n.args.map(a=>initial(a,op==='at'||op==='resize'||op==='reserve'?T.int:bt.of,sc)),some=(a,k)=>{if(!a.length)bad(op+'() sur une liste vide.',n.l);return a.at(k)}
+  const run={size:a=>a.length,empty:a=>+!a.length,front:a=>some(a,0),back:a=>some(a,-1),at:(a,i)=>i<a.length?a[i]:bad('Élément '+i+' introuvable : la liste en a '+a.length+'.',n.l),clear:a=>{a.length=0},push_back:(a,v)=>{if(a.length>65535)bad('Liste trop longue.',n.l);a.push(v)},push_front:(a,v)=>{a.unshift(v)},pop_back:a=>{some(a,-1);a.pop()},pop_front:a=>{some(a,0);a.shift()},reserve:()=>0}
+  run.emplace_back=run.push_back
+  if(!Object.hasOwn(run,op))bad('La liste n’a pas de fonction '+op+'() dans le studio. Fonctions connues : '+Object.keys(run).join(', ')+'.',n.l)
+  return make(op==='empty'?T.bool:op==='size'?T.ulong:['front','back','at'].includes(op)?bt.of:T.void,[base,...args],(a,...v)=>run[op](a?.get?a.get():a,...v))
+ }
  // Adresse IP : un texte « a.b.c.d » qui se lit aussi case par case.
  function address(fn,base,n,sc){
   if(fn.v==='toString')return make(T.string,[base],v=>v)
-  if(fn.v==='fromString')return make(T.bool,[place(fn.a,sc),E(n.args[0],sc)],(ref,s)=>{const v=cppText(s).trim(),ok=isIp(v);if(ok)ref.set(v);return +ok})
+  if(fn.v==='fromString')return make(T.bool,[place(fn.a,sc),E(n.args[0],sc)],(ref,s)=>{const six=typeof ip6Clean==='function'&&ip6Clean(cppText(s)),v=six||cppText(s).trim(),ok=!!six||isIp(v);if(ok)ref.set(v);return +ok})
+  if(fn.v==='type')return make(T.int,[base],v=>String(v).includes(':')?6:0)
   bad('IPAddress n’a pas de fonction '+fn.v+'().',n.l)
  }
  // Appel réseau : il peut durer. Le programme reprend quand la réponse est là, et le reste du montage vit pendant ce temps.
  function netCalled(base,cls,op,n,sc){
-  const radio=/^BLE|^BluetoothSerial/.test(cls),args=n.args.map(a=>radio&&a.k==='cast'&&a.type.k==='ptr'&&narrow(a.type.of)?memory(E(a.a,sc)):radio?memory(plain(a,sc),true):plain(a,sc)),ts=args.map(a=>a.t),word=(v,k)=>Array.isArray(v)&&!/^read(?:Bytes)?$/.test(op)&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
+  const radio=/^BLE|^BluetoothSerial|^Zigbee|^OThread/.test(cls),args=n.args.map(a=>radio&&a.k==='cast'&&a.type.k==='ptr'&&narrow(a.type.of)?memory(E(a.a,sc)):radio?memory(plain(a,sc),true):plain(a,sc)),ts=args.map(a=>a.t),word=(v,k)=>Array.isArray(v)&&!/^read(?:Bytes|BytesUntil|Payload)?$/.test(op)&&cls!=='otGetRespCmd'&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
   const name=base?cls+'.'+op:cls
   return {t:base?netType(cls,op,n.args):netType(cls.split(/[._]/)[0],cls.split('.')[1]||cls),g:function*(fr){
    const o=base?base.g?yield* base.g(fr):base.f(fr):null;let v=[],call=op
@@ -1120,6 +1143,7 @@ function cppRun(tree,vm,funcs){
     if(/^B[01]{1,8}$/.test(n.v))return constant(parseInt(n.v.slice(1),2),T.int)
     if(n.v in vars&&!shown.has(n.v)){const v=vars[n.v];return {t:typeof v==='number'?Object.hasOwn(cppConstants,n.v)&&!Number.isInteger(v)?T.float:v>2147483647?T.ulong:T.int:T.dyn,f:()=>vars[n.v]}}
     if(n.v==='Serial'||isSerial(n.v))return serialValue(n.v)
+    if(isAir(n.v))return airValue(n.v)
     bad('Déclare la variable '+n.v+' avant son utilisation.',n.l)
    }
    case 'index':case 'member':{const p=place(n,sc);return make(p.t,[p],r=>r.get())}
@@ -1214,10 +1238,10 @@ function cppRun(tree,vm,funcs){
    case 'decl':{
     const list=n.vars.map(v=>{
      let t=typed(v.type,sc)
-     if(t.k==='arr'&&t.size==null&&!v.init)bad('Donne une taille au tableau '+v.name+'.',v.l)
+     if(t.k==='arr'&&!t.list&&t.size==null&&!v.init)bad('Donne une taille au tableau '+v.name+'.',v.l)
      const e=v.args?construct(t,v.args,sc,v.l):v.init?v.ref?place(v.init,sc):initial(v.init,t,sc):t.k==='obj'?construct(t,[],sc,v.l):null
      if(t.k==='auto')t=e?e.t.lit&&e.t.k==='int'?T.int:e.t:bad('auto demande une valeur de départ.',v.l)
-     if(t.k==='arr'&&t.size==null&&v.init)t={...t,size:v.init.k==='list'?v.init.items.length:v.init.k==='str'?v.init.v.length+1:0}
+     if(t.k==='arr'&&!t.list&&t.size==null&&v.init)t={...t,size:v.init.k==='list'?v.init.items.length:v.init.k==='str'?v.init.v.length+1:0}
      const sym=declare(sc,v,t);if(sym.show)shown.add(sym.name)
      // Constante connue d'avance : elle peut donner la taille d'un tableau.
      if(v.fixed&&t.k==='int'&&v.init&&fixedValue(v.init,sc))sym.v=e.f([])

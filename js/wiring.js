@@ -146,6 +146,8 @@ function extraProperties(p,w){
  $('morePart').onclick=()=>{
  panel(partLabel(p),action('showPinout','Voir le brochage','chip','primary')+pair(action('pinLock',p.locked?'Déverrouiller':'Verrouiller'),action('labelPiece','Annoter','pen'))+
  pair(action('duplicate','Dupliquer','layers'),action('inspect','Diagnostic','check'))+
+ (p.type==='led'?action('partFlip','Inverser les pattes','rotate'):'')+
+ pair(action('partMove','Déplacer par clic','hand'),action('partAlone','Isoler ses fils','layers'))+
  (typeof modelRevision==='function'?action('modelInfo','Modèle · révision '+modelRevision(p.type),'book'):'')+
  (isBoard(p)?action('swap','Remplacer la carte','chip','primary')+action('secondary','Programmes des cartes','code'):'')+moduleSettings(p))
  $('showPinout').onclick=()=>pinGuide(p)
@@ -153,6 +155,9 @@ function extraProperties(p,w){
  $('labelPiece').onclick=()=>annotationPanel(p)
  $('duplicate').onclick=groupPanel
  $('inspect').onclick=checkPanel
+ if($('partFlip'))$('partFlip').onclick=()=>{closePanel();remember();flipLed(p);changed()}
+ $('partMove').onclick=()=>{closePanel();moveByClick(p)}
+ $('partAlone').onclick=()=>{closePanel();isolatePart(p.id)}
  if($('modelInfo'))$('modelInfo').onclick=()=>modelPanel(p.type)
  if(isBoard(p)){
  $('swap').onclick=()=>boardBrowser(p.type,p.id)
