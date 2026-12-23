@@ -5926,7 +5926,42 @@
       try { return (yield* v.it) || Nul; } finally { v.fini = true; }
     }
     function* calculer(e, env) {
-      return contientAttente(e) ? yield* evaluerPas(e, env) : yield* rejouer(() => evaluer(e, env));
+      return yield* evaluerPas(e, env);
+    }
+    /* JaziraCircuit : un appel rangé dans une expression, comme
+       « print(port.readline()) » ou « return lire() ». Il est exécuté pas
+       à pas AVANT le reste de l'expression, qui reçoit sa valeur. Sans
+       cela, une attente dans la fonction figerait les autres cartes.
+       Les compréhensions et les lambdas restent d'un trait. */
+    const avecAppel = new WeakMap();
+    function contientAppel(n) {
+      if (!n || typeof n !== "object" || n.k === "lambda" || n.k === "comprehension" || n.k === "deja") return false;
+      if (n.k === "appel") return true;
+      if (avecAppel.has(n)) return avecAppel.get(n);
+      let r = false;
+      if (Array.isArray(n)) r = n.some(contientAppel);
+      else for (const c in n) if (n[c] && typeof n[c] === "object" && contientAppel(n[c])) { r = true; break; }
+      avecAppel.set(n, r);
+      return r;
+    }
+    /* Chaque morceau est calculé dans l'ordre d'écriture, même sans appel :
+       dans « print(x, change_x()) », x est lu avant l'appel. */
+    const PORTEURS = new Set(["etoile", "etoile2"]);
+    function* poserValeur(x, env) {
+      if (!x || typeof x !== "object" || x.k === "deja") return x;
+      if (Array.isArray(x)) { const out = []; for (const y of x) out.push(yield* poserValeur(y, env)); return out; }
+      if (x.k && !PORTEURS.has(x.k)) return { k: "deja", v: yield* evaluerPas(x, env), l: x.l };
+      return yield* poserChamps(x, env);
+    }
+    function* poserChamps(x, env) {
+      const out = Object.assign({}, x);
+      for (const c in x) {
+        if (c === "morceaux") {
+          out[c] = [];
+          for (const m of x[c]) out[c].push(m.k === "chaine" ? m : Object.assign({}, m, { e: yield* poserValeur(m.e, env) }));
+        } else out[c] = yield* poserValeur(x[c], env);
+      }
+      return out;
     }
     /* Un appel seul sur sa ligne entre dans la fonction pas à pas. */
     function* evaluerPas(e, env) {
@@ -5934,7 +5969,31 @@
         if (e.k === "attendre") return yield* attendre(yield* evaluerPas(e.e, env), e.l);
         e = yield* sansAttente(e, env);
       }
-      if (!o.pas || vidange || e.k !== "appel") return yield* rejouer(() => evaluer(e, env));
+      if (!o.pas || vidange || !contientAppel(e)) return yield* rejouer(() => evaluer(e, env));
+      switch (e.k) {
+        case "non": return Bool(!vrai(yield* evaluerPas(e.e, env)));
+        case "et": { const g = yield* evaluerPas(e.g, env); return vrai(g) ? yield* evaluerPas(e.d, env) : g; }
+        case "ou": { const g = yield* evaluerPas(e.g, env); return vrai(g) ? g : yield* evaluerPas(e.d, env); }
+        case "ternaire": return yield* evaluerPas(vrai(yield* evaluerPas(e.cond, env)) ? e.oui : e.non, env);
+        case "comparaisons": {
+          let gauche = yield* evaluerPas(e.premier, env), res = Bool(true);
+          for (const m of e.maillons) {
+            const droite = yield* evaluerPas(m.d, env);
+            res = evaluer(m.fab({ k: "deja", v: gauche, l: e.l }, { k: "deja", v: droite, l: e.l }), env);
+            if (!vrai(res)) return res;
+            gauche = droite;
+          }
+          return res;
+        }
+        case "appel": {
+          const dedans = contientAppel(e.args) || contientAppel(e.nommes);
+          if (contientAppel(e.f)) e = Object.assign({}, e, { f: e.f.k === "attribut" ? yield* poserChamps(e.f, env) : yield* poserValeur(e.f, env) });
+          if (dedans) e = Object.assign({}, e, { args: yield* poserValeur(e.args, env), nommes: yield* poserValeur(e.nommes, env) });
+          break;
+        }
+        default: e = yield* poserChamps(e, env);
+      }
+      if (e.k !== "appel") return yield* rejouer(() => evaluer(e, env));
       const a = yield* rejouer(() => preparerAppel(e, env));
       if ("valeur" in a) return a.valeur;
       let f = a.f, args = a.args, soi = null;

@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','oled-lib','display-bus','lcd-view','home','autosave','selection','circuit-read','electric-lab','motor-model'];files.push('exercises')
+const files=['draw','model','boards','solver','board-specs','rp1','pinmux','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','oled-lib','display-bus','lcd-view','home','autosave','selection','circuit-read','electric-lab','motor-model'];files.push('exercises')
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
 function memoryStorage(){
  const data=new Map()
@@ -67,6 +67,29 @@ function verify(){
  assert.match(rcStep(benchNet(),'C').error||'',/^$/)
  build([{id:'C',type:'capacitor',capacitance:100}],[[V5,'C:1'],['C:2',G]])
  assert.match(rcStep(benchNet(),'C').error,/résistance/)
+
+ // Décharge RC, dans la simulation : valeurs exactes à 2 mV près, même quand la constante de temps vaut une milliseconde.
+ const discharge=(uF,wait,body='digitalWrite(25,LOW);',more=[],links=[])=>{
+  parts=[{id:'E',type:'esp',x:0,y:0,rot:0,active:true},{id:'R',type:'res',value:1000,x:0,y:0,rot:0},{id:'C',type:'capacitor',capacitance:uF,x:0,y:0,rot:0},...more]
+  const gpio=n=>'E:'+pins.esp.find(p=>p.num===n).id,ground='E:'+pinOf('esp','GND')
+  wires=[[gpio(25),'R:1',0,[]],['R:2','C:1',0,[]],['C:2',ground,0,[]],['C:1',gpio(34),0,[]],...links.map(([a,b])=>[a,b==='GND'?ground:b,0,[]])];lab={}
+  const run=machine('void setup(){Serial.begin(115200);pinMode(25,OUTPUT);digitalWrite(25,HIGH);delay('+uF*20+');'+body+'for(int k=0;k<=6;k++){Serial.println(analogReadMilliVolts(34));'+wait+'}} void loop(){delay(10);}',network(new Set()))
+  run.advance(uF*60);return run.log.map(l=>l.text).join('').trim().split('\n').map(Number)
+ }
+ const curve=(seen,from,ratio,name)=>{assert.equal(seen.length,7);seen.forEach((v,k)=>near(v,from*Math.exp(-k*ratio),2,name+', mesure '+k))}
+ curve(discharge(100,'delay(50);'),3300,.5,'τ = 100 ms');curve(discharge(100,'delay(100);'),3300,1,'τ = 100 ms, une mesure par τ')
+ curve(discharge(1,'delayMicroseconds(500);'),3300,.5,'τ = 1 ms')
+ // Broche relâchée : la charge part seulement par la résistance de 10 kΩ. Sans elle, la tension reste.
+ curve(discharge(100,'delay(500);','pinMode(25,INPUT);',[{id:'D',type:'res',value:10000,x:0,y:0,rot:0}],[['D:1','C:1'],['D:2','GND']]),3000,.5,'broche relâchée')
+ curve(discharge(100,'delay(500);','pinMode(25,INPUT);'),3300,0,'rien ne décharge')
+ // Registre de sortie : le niveau revient avec OUTPUT. Sur un Uno, il allume le rappel interne de l'entrée.
+ {
+  const levels=(type,code)=>{parts=[{id:'E',type,x:0,y:0,rot:0,active:true}];wires=[];const net=network(new Set());machine('void setup(){'+code+'} void loop(){delay(10);}',net).advance(5);return [net.modes[4],net.level[4]]}
+  const out='pinMode(4,OUTPUT);digitalWrite(4,HIGH);'
+  assert.deepEqual(levels('esp',out+'pinMode(4,INPUT);'),[0,undefined]);assert.deepEqual(levels('esp',out+'pinMode(4,INPUT);pinMode(4,OUTPUT);'),[1,3.3])
+  assert.deepEqual(levels('uno',out+'pinMode(4,INPUT);'),[2,undefined]);assert.deepEqual(levels('uno','pinMode(4,INPUT);digitalWrite(4,HIGH);'),[2,undefined])
+  assert.deepEqual(levels('uno','pinMode(4,INPUT_PULLUP);digitalWrite(4,LOW);'),[0,undefined]);assert.deepEqual(levels('esp','pinMode(4,INPUT);digitalWrite(4,HIGH);pinMode(4,OUTPUT);'),[1,3.3])
+ }
 
  // 32. Pont de deux 10 kΩ : 2,5 V à vide, sortie de 5 kΩ, 1,25 V avec une charge de 5 kΩ.
  const divider=r=>build([{id:'R1',type:'res',value:r},{id:'R2',type:'res',value:r}],[[V5,'R1:1'],['R1:2','R2:1'],['R2:2',G]])
@@ -196,10 +219,24 @@ function verify(){
   const gpio=n=>'E:'+pins.esp.find(p=>p.num===n).id
   wires=[['S:VCC','E:'+pinOf('esp','3V3'),0,[]],['S:GND','E:'+pinOf('esp','GND'),0,[]],['S:STEP',gpio(4),0,[]],['S:DIR',gpio(5),0,[]]]
   const motor=part('S')
-  machine('void setup(){pinMode(4,OUTPUT);pinMode(5,OUTPUT);digitalWrite(5,HIGH);} void loop(){digitalWrite(4,HIGH);digitalWrite(4,LOW);delay('+wait+');}',network(new Set())).advance(200)
+  machine('void setup(){pinMode(4,OUTPUT);pinMode(5,OUTPUT);digitalWrite(5,HIGH);} void loop(){digitalWrite(4,HIGH);delayMicroseconds(2);digitalWrite(4,LOW);delay('+wait+');}',network(new Set())).advance(200)
   assert.ok(motor.commanded>=19,'pas demandés : '+motor.commanded)
   assert.equal(motor.lost>0,lostSome,wait+' ms : '+motor.lost+' perdus')
   near(motor.angle,1.8*(motor.commanded-motor.lost),1e-9,'angle')
+ }
+
+ // Impulsions STEP trop courtes : le pilote A4988 demande 1 µs à 1 et 1 µs à 0. Sur un Uno, digitalWrite() dure déjà plus.
+ for(const [type,high,low,done,lost] of [['esp',0,5000,0,20],['esp',1,5000,20,0],['esp',5,0,1,19],['esp',2,2,20,0],['uno',0,5000,20,0]]){
+  build([],[]);parts=[{id:'S',type:'stepper',x:0,y:0,rot:0},{id:'E',type,x:0,y:0,rot:0,active:true}]
+  const net=k=>'E:'+pins[type].find(p=>p.label===k)?.id,gpio=n=>'E:'+pins[type].find(p=>p.num===n).id
+  wires=[['S:VCC',net('3V3'),0,[]],['S:GND',net('GND'),0,[]],['S:STEP',gpio(4),0,[]],['S:DIR',gpio(5),0,[]]]
+  lab={stepMax:1e6}
+  const motor=part('S'),us=n=>n?'delayMicroseconds('+n+');':''
+  const run=machine('void setup(){pinMode(4,OUTPUT);pinMode(5,OUTPUT);digitalWrite(5,HIGH);for(int i=0;i<20;i++){digitalWrite(4,HIGH);'+us(high)+'digitalWrite(4,LOW);'+us(low)+'}} void loop(){delay(10);}',network(new Set()))
+  run.advance(150);const seen=run.tips?.get('S')||''
+  assert.equal(motor.lost||0,lost,type+' '+high+'/'+low+' µs : pas perdus');near(motor.angle||0,1.8*done,1e-9,type+' '+high+'/'+low+' µs')
+  assert.equal(/trop courte/.test(seen),lost>0,type+' '+high+'/'+low+' : conseil')
+  lab={}
  }
 
  // LED en PWM : lumière moyenne à l'écran, sans toucher au calcul du moment.

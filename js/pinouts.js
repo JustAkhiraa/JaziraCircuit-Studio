@@ -273,8 +273,11 @@ function echoPulse(net,vm,pin,high,timeout=1000000){
  }
  return 0
 }
-function stepSignal(p,net,t=net.now){
+// width : le programme choisit lui-même la durée des niveaux (C++ sur une carte rapide). Le pilote A4988 demande
+// 1 µs au moins à 1 et 1 µs au moins à 0 (fiche technique, durées tA et tB). Un pas plus court est perdu.
+function stepSignal(p,net,t=net.now,width=false,run){
  const high=net.voltage(p.id+':STEP')>1.5
+ if(width&&typeof stepWidth==='function'&&!stepWidth(p,high,t||0,run)){p.prevStep=high;return}
  // Point 50 : un pas trop rapide pour la charge est perdu (motor-model.js).
  const accepted=p=>typeof stepAccepted!=='function'||stepAccepted(p,t||0,net.config||{})
  if(high&&!p.prevStep&&moduleReady(p,net)&&accepted(p))p.angle=(p.angle||0)+(net.voltage(p.id+':DIR')>1.5?1:-1)*1.8/(p.turns||1)

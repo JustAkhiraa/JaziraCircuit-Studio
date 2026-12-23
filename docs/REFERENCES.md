@@ -165,3 +165,15 @@ Le [journal de vérification](../Natif/README.md) distingue les deux diagnostics
 - Objets Thread qui dorment : rythme par défaut repris de [data_poll_sender.cpp](https://github.com/openthread/openthread/blob/main/src/core/mac/data_poll_sender.cpp).
 - Pointeurs de texte, `strtok` et fonctions anonymes : sorties comparées à clang.
 - Les trois exemples ajoutés se compilent pour ESP32. Aucune vraie carte, aucun vrai badge et aucune vraie carte microSD n'ont servi à comparer.
+
+## Version 0.13.0 · 23 décembre 2026
+
+- Raspberry Pi 4 : tableau des fonctions du document [BCM2711 ARM Peripherals](https://datasheets.raspberrypi.com/bcm2711/bcm2711-peripherals.pdf), noms des réglages dans la [liste des overlays](https://github.com/raspberrypi/linux/blob/rpi-6.12.y/arch/arm/boot/dts/overlays/README).
+- Orange Pi 5 : [rk3588s-pinctrl.dtsi](https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/rockchip/) du noyau Linux.
+- BeagleBone : [chapitre 7 du manuel](https://docs.beagleboard.org/boards/beaglebone/black/ch07.html), et pilote Linux `pwm-tiehrpwm.c` pour la période partagée.
+- Banana Pi M2 Berry et M2 Zero : tableaux du connecteur sur [docs.banana-pi.org](https://docs.banana-pi.org/en/BPI-M2_Berry/BananaPi_BPI-M2_Berry).
+- Modules Python : comportements relus dans le code public de [py-spidev](https://github.com/doceme/py-spidev), [smbus2](https://github.com/kplindegaard/smbus2) et [pyserial](https://github.com/pyserial/pyserial). Le code du studio est écrit à part.
+- Erreurs d'une adresse I²C muette : pilotes Linux `i2c-bcm2835`, `i2c-omap`, `i2c-rk3x` et `i2c-mv64xxx`.
+- MPU6050 : il démarre en veille, registre 0x6B à 0x40. Il rend 0 tant que le programme ne l'a pas réveillé.
+- Pilote pas à pas : durées minimales de la [fiche de l'A4988](https://www.allegromicro.com/en/products/motor-drivers/brush-dc-motor-drivers/a4988). Sur une Uno, l'impulsion de deux `digitalWrite()` dure 3,2 µs, mesurée sur un croquis compilé avec le cœur AVR 1.8.8.
+- Aucune vraie carte Linux, aucun vrai moteur et aucun vrai condensateur n'ont servi à comparer.

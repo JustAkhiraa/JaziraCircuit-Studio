@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.12.1, licence MIT.
+Atelier de circuits pour navigateur. Version 0.13.0, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -159,6 +159,8 @@ Trois exemples emploient Zigbee, et deux emploient Thread. Tous sont en C++, sur
 
 Deux exemples emploient le Raspberry Pi 5 : une lampe inclinée et une aide au stationnement écrite avec `gpiozero`.
 
+Un exemple emploie le Raspberry Pi 4 : l'essai des liaisons SPI et série, avec `spidev` et `serial`.
+
 - [Bouton et LED](index.html#exemple-bouton)
 - [Front et rebonds](index.html#exemple-rebonds)
 - [DHT22 et LED](index.html#exemple-temperature)
@@ -244,6 +246,7 @@ Atelier, groupe « Électricité ». Hors simulation, le calcul se fait au repos
 
 - **Point de repos** : tension de chaque point avant le programme, courant et puissance de chaque pièce. Touche un point pour le voir sur le montage.
 - **Charge RC** : résistance vue par le condensateur, constante de temps, tension attendue et simulée à τ, courbe de charge.
+- **Décharge et broche relâchée** : pendant la simulation, la tension du condensateur suit la vraie courbe, même quand elle change en moins d'une milliseconde. Une broche passée en entrée ne tire plus sur le montage. Avec une bobine dans le montage, le calcul garde un pas d'une milliseconde.
 - **Pont diviseur avec une charge** : sortie à vide et avec la charge, résistance de sortie, courbe selon la charge. « Toucher une borne » choisit le point sur le montage.
 - **Mauvais contacts** : sélectionne un fil, puis règle « Contact » en ohms. Le fil devient pointillé avec une pastille Ω. Les tensions et les courants en tiennent compte. Un bus (I²C, SPI, série) le voit comme coupé.
 - **Diode et bobine** : pièces du catalogue. Diode au silicium, Schottky ou Zener (3,3 V et 5,1 V). La bobine garde son courant : sans diode de roue libre, sa coupure provoque une surtension et le studio prévient. L'étincelle est limitée à 40 V dans le calcul. Wokwi n'a pas ces deux pièces : l'export le dit.
@@ -253,6 +256,7 @@ Atelier, groupe « Électricité ». Hors simulation, le calcul se fait au repos
 - **Balayer la valeur d'un composant** : résistance, potentiomètre ou photorésistance. Courbe de la tension d'un point ou du courant d'une pièce.
 - **Seuils logiques** : lecture d'une même tension par l'ESP32, l'ATmega328P, le RP2040, le 74HC et le 74HCT. Une case fait lire les entrées de la simulation avec ces seuils ; la zone indéterminée garde alors la lecture précédente.
 - **Moteurs sous charge** : le moteur CC prend sa vitesse peu à peu et se bloque si la charge dépasse la commande. Le courant baisse quand il tourne. Le pas à pas perd les pas trop rapprochés ; une rampe d'accélération les évite. Le banc trace la vitesse, le courant et les pas effectués. Charge, mise en vitesse et vitesse maximale se règlent dans Atelier, Paramètres physiques.
+- **Impulsions STEP** : le pilote A4988 demande au moins une microseconde à 1, puis une à 0. En C++, sur une carte rapide, un pas plus court est perdu et la pièce le dit. Ajoute `delayMicroseconds(2)`. Sur une Uno, `digitalWrite()` dure déjà assez.
 - **Calcul instable** : si le calcul ne se stabilise pas, la simulation garde la dernière mesure valable, signale son heure et entoure les pièces en cause.
 
 Correction : deux LED en série conduisent maintenant quand la tension suffit. Avant, elles restaient éteintes.
@@ -335,9 +339,9 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
   time_pulse_us), time et utime, dht, neopixel, onewire, ds18x20,
   random, math, sys.exit, gc et micropython.const. Un autre fichier
   .py du projet s'importe avec import ou from … import.
-- Le pas à pas avance d'une instruction Python. Une fonction appelée
-  seule sur sa ligne avance aussi pas à pas. Appelée au milieu d'un
-  calcul, elle s'exécute d'un trait. Un tour de boucle while sans
+- Le pas à pas avance d'une instruction Python et entre dans les fonctions,
+  même appelées au milieu d'un calcul. Dans une compréhension ou une
+  `lambda`, l'appel se fait d'un seul coup. Un tour de boucle while sans
   pause compte 1 ms, comme loop() en C++.
 - Aussi : machine.Timer, WDT, UART, SPI et I2C octet par octet, asyncio
   (uasyncio), struct, binascii, framebuf et ssd1306.
@@ -615,6 +619,24 @@ En Python, sur les Raspberry Pi 4 et 5 :
 - **`signal.pause()`** garde le programme en vie. Sans lui, les broches se relâchent à la fin, comme sur la vraie carte.
 
 Linux, les fichiers du système et les périphériques USB ne sont pas simulés. Un programme sans fin reste possible, comme `while True`.
+
+## Cartes Linux : une broche, plusieurs fonctions
+
+Sur un Raspberry Pi 4, un Orange Pi, un Banana Pi ou une BeagleBone, chaque broche a plusieurs fonctions, mais une seule à la fois. Atelier, « Fonctions des broches » montre celle du moment, les liaisons ouvertes et les autres brochages possibles.
+
+- **Liaison refusée** : le studio dit quelles broches conviennent.
+- **Broche reprise** : si le programme change la fonction d'une broche, la liaison qui l'employait s'arrête.
+- **PWM partagée** : deux broches de la même voie donnent le même signal. Sur la BeagleBone, les deux voies d'un même bloc ont la même période.
+
+Trois modules Python passent par les fils du montage :
+
+- **`spidev`** : échanges SPI, avec les noms `/dev/spidevX.Y` de chaque carte. Comme le vrai module, `xfer2()` remplace la liste envoyée par la réponse.
+- **`smbus` et `smbus2`** : lecture et écriture I²C. Une adresse muette donne la même erreur que Linux.
+- **`serial`** (pyserial) : ports série, délais, lignes, parité.
+
+L'exemple « Raspberry Pi 4 · Essai des liaisons » relie chaque sortie à sa propre entrée. Retire un fil pour voir l'erreur.
+
+Le studio ne demande pas d'activer une liaison dans Linux. L'écran rappelle comment le faire sur la vraie carte. La table de l'Orange Pi Zero 3 est incomplète : une broche inconnue n'y est pas refusée.
 
 ## Pannes pendant la simulation
 

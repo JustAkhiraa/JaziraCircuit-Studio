@@ -25,7 +25,8 @@ function piModule(name,vm,fn,n,getRun){
   _entree:fn('_entree',([p,pull],_,l)=>{vm.call('pinMode',[n(p,l),[0,2,3][n(pull,l)]])}),
   _ecrire:fn('_ecrire',([p,v],_,l)=>{vm.call('digitalWrite',[n(p,l),V.vrai(v)?1:0])}),
   _lire:fn('_lire',([p],_,l)=>V.Ent(vm.call('digitalRead',[n(p,l)]))),
-  _pwm:fn('_pwm',([p,f,d],_,l)=>{vm.call('pulseDuty',[n(p,l),n(f,l),Math.round(Math.max(0,Math.min(1,n(d,l)))*10000),10000])}),
+  // PWM par logiciel, comme RPi.GPIO : chaque broche garde son propre signal (pinmux.js).
+  _pwm:fn('_pwm',([p,f,d],_,l)=>{(vm.softPwm??=new Set()).add(n(p,l));vm.call('pulseDuty',[n(p,l),n(f,l),Math.round(Math.max(0,Math.min(1,n(d,l)))*10000),10000])}),
   _largeur:fn('_largeur',([p,s],_,l)=>{const t=n(s,l);if(t>0)vm.call('pulseNs',[n(p,l),50,Math.round(t*1e9)]);else vm.call('digitalWrite',[n(p,l),0])}),
   _echo:fn('_echo',([t,e],_,l)=>{const a=n(t,l);vm.call('digitalWrite',[a,1]);vm.wake=Math.max(vm.now,vm.wake)+.01;vm.call('digitalWrite',[a,0]);return V.Flo(vm.call('pulseIn',[n(e,l),1,40000])/1e6)}),
   _surveiller:fn('_surveiller',([p,f],_,l)=>{const id=n(p,l);if(f.t==='none')vm.detach(id);else vm.attach(id,1,()=>getRun().appeler(f,[]),'gpio')}),

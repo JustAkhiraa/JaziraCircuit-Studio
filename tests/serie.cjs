@@ -97,5 +97,17 @@ async function checks(){
   advance(1500)
   const out=said();assert.match(out,/^8\r?\n/);assert.match(out,/un/);assert.match(out,/de/);assert.match(out,/ux/);assert.match(out,/None/)
  })
+ await group('Une résistance de protection laisse passer les octets',()=>{
+  const code='void setup(){Serial.begin(115200);Serial2.begin(9600,SERIAL_8N1,16,17);Serial2.print("abc");delay(50);Serial.println(Serial2.readString());}\nvoid loop(){delay(10);}'
+  for(const [value,seen] of [[1000,'abc'],[1e6,'']]){
+   start(code);parts.push({id:'R',type:'res',value,x:0,y:0,rot:0});wires=[[at('A',17),'R:1','#2563eb',[]],['R:2',at('A',16),'#2563eb',[]]];vm=null;prepareRun()
+   advance(1500);assert.equal(lines()[0]?.trim()||'',seen,value+' Ω')
+  }
+ })
+ await group('Python : une attente au milieu d’un calcul laisse vivre l’autre carte',()=>{
+  const other='void setup(){Serial2.begin(9600,SERIAL_8N1,16,17);Serial2.setTimeout(50);}\nvoid loop(){if(Serial2.available()){int n=Serial2.parseInt();while(Serial2.available())Serial2.read();Serial2.println(n*2);}}'
+  start('from machine import UART\nimport time\nu = UART(2, baudrate=9600, tx=17, rx=16, timeout=300)\ntime.sleep_ms(10)\ndef double(n):\n    u.write("%d\\n" % n)\n    return int(u.readline())\nx = 1\nprint(x, double(4) + 1, [double(5)][0], "ok" if double(6) == 12 else "non")\n',{python:true,other,links:[['A',17,'B',16],['A',16,'B',17]]})
+  advance(1500);assert.equal(said().trim(),'1 9 10 ok')
+ })
  console.log('Liaisons série : '+count+' groupes.')
 }

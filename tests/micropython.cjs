@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','oled-lib','display-bus','lcd-view','analysis-tools']
+const files=['draw','model','boards','solver','board-specs','rp1','pinmux','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','oled-lib','display-bus','lcd-view','analysis-tools']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 // Le banc vient de PyMini : ses attentes ont été produites par python3.
 const cas=JSON.parse(readFileSync(join(__dirname,'pymini-cas.json'),'utf8'))
@@ -156,9 +156,10 @@ print(time.ticks_diff(time.ticks_ms(), t0))`)
  // Erreur de syntaxe dès le démarrage, avec sa ligne.
  assert.throws(()=>load(board,'a = 1\nif a\n    print(a)'),e=>e.line===2)
 
- // Une boucle sans pause compte 1 ms par tour ; enfermée dans un calcul, elle est arrêtée.
+ // Une boucle sans pause compte 1 ms par tour, même dans une fonction appelée au milieu d'un calcul. Dans une compréhension, elle est arrêtée.
  load(board,'while True:\n    pass');time(100);assert.equal(Math.round(vm.now),100)
- load(board,'def f():\n    while True:\n        pass\nx = f() + 1')
+ load(board,'def f():\n    while True:\n        pass\nx = f() + 1');time(100);assert.equal(Math.round(vm.now),100)
+ load(board,'def f():\n    while True:\n        pass\nx = [f() for k in range(2)]')
  assert.throws(()=>time(10),/Boucle trop longue sans pause/)
 
  // input() lit le moniteur série et attend la ligne suivante.

@@ -1,6 +1,6 @@
 // MicroPython sur PyMini (pymini.js). Les modules de la carte appellent les fonctions du moteur (engine.js).
 // Ce qui n'est pas couvert ici reste traduit vers le C++ par python-translate.js, en secours.
-const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules),...(typeof fileModules==='undefined'?[]:fileModules),...(typeof sleepModules==='undefined'?[]:sleepModules)]
+const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),...(typeof linuxModules==='undefined'?[]:linuxModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules),...(typeof fileModules==='undefined'?[]:fileModules),...(typeof sleepModules==='undefined'?[]:sleepModules)]
 
 // Le programme peut-il tourner sur PyMini ? Sinon, l'ancienne traduction prend le relais.
 function pyminiReady(sources=files){
@@ -163,7 +163,8 @@ function pyModule(name,vm,sources,getRun){
    ticks_cpu:fn('ticks_cpu',()=>V.Ent(Math.floor(ms()*240000))),
    ticks_diff:fn('ticks_diff',([a,b],_,l)=>V.Ent(n(a,l)-n(b,l))),
    ticks_add:fn('ticks_add',([a,b],_,l)=>V.Ent(n(a,l)+n(b,l))),
-   ...pyTime(V,vm,fn,n)
+   ...pyTime(V,vm,fn,n),
+   ...(typeof linuxTime==='function'?linuxTime(V,vm,fn):{})
   }}),
   dht:()=>({vars:{
    _dht_mesurer:fn('_dht_mesurer',([p],_,l)=>{hw('dhtRequire',[n(p,l)]);return V.Oct(vm.measurement.bytes)}),
@@ -224,6 +225,8 @@ function pyModule(name,vm,sources,getRun){
  if(radio)return radio
  const pi=typeof piModule==='function'&&sources[name+'.py']==null?piModule(name,vm,fn,n,getRun):null
  if(pi)return pi
+ const linux=typeof linuxModule==='function'&&sources[name+'.py']==null?linuxModule(name,vm,fn,n,getRun):null
+ if(linux)return linux
  if(modules[name])return modules[name]()
  const nap=typeof sleepModule==='function'&&sources[name+'.py']==null?sleepModule(name,vm,fn,n,V):null
  if(nap)return nap

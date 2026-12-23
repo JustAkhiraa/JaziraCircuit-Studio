@@ -85,7 +85,7 @@ function verify(){
  assert.equal(modelSteps.at(-1)[1],appVersion,'la dernière étape porte la version du studio')
  same(usedRevisions([{type:'led'},{type:'led'},{type:'inconnu'}]),{led:modelRevision('led')})
  same(revisionChanges({led:modelRevision('led')}),[])
- const news=revisionChanges({bone:3,led:99,laser:2});same(news.map(n=>[n.type,n.from,n.to]),[['bone',3,4],['led',99,modelRevision('led')]]);assert.match(news[0].text,/46 broches ajoutées/);assert.match(news[1].text,/plus récent/)
+ const news=revisionChanges({bone:3,led:99,laser:2});same(news.map(n=>[n.type,n.from,n.to]),[['bone',3,modelRevision('bone')],['led',99,modelRevision('led')]]);assert.match(news[0].text,/46 broches ajoutées/);assert.match(news[1].text,/plus récent/)
  same(validateProject({...exampleProject(0),modeles:{led:2,s3:3,'<b>':1,x:'1'}}).modeles,{led:2,s3:3})
  for(const t of Object.keys(modelVersions))for(const [name,url] of modelSources(t))assert.ok(name&&/^https:\/\//.test(url))
  console.log('5 anciens formats ouverts et essayés, champs inconnus gardés, '+Object.keys(modelVersions).length+' fiches de modèles.')

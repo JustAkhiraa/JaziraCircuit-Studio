@@ -131,13 +131,31 @@ function network(pressed,ignore=-1,previousState){
  }
  return {fixed,extra}
  }
+ // Condensateurs : le pas est coupé en deux jusqu'à ce que deux calculs s'accordent à 2 mV, puis les deux sont combinés.
+ // Sans cela, une charge plus rapide que le pas d'une milliseconde serait faussée. Avec une bobine, un seul pas.
+ const storing=parts.filter(p=>p.type==='capacitor'&&!lostPart(p)).map(p=>p.id),simple=!storing.length||parts.some(p=>p.type==='inductor')
+ function settled(fixed,opts){
+ const at=s=>storing.map(id=>s[id]?.v),from=Math.min(clock,...storing.map(id=>capState[id]?.t??clock))
+ if(simple||clock-from<1e-4)return calculateCircuit(fixed,root,clock,capState,opts)
+ const move=(state,a,b,depth)=>{
+ const one={...state},half={...state},mid=(a+b)/2
+ calculateCircuit(fixed,root,b,one,opts);calculateCircuit(fixed,root,mid,half,opts)
+ calculateCircuit(fixed,root,b,half,opts)
+ const x=at(one),y=at(half),gap=Math.max(0,...x.map((v,i)=>Math.abs(v-y[i])||0))
+ if(gap>.002&&depth<9)return move(move(state,a,mid,depth+1),mid,b,depth+1)
+ for(const [i,id] of storing.entries())if(Number.isFinite(x[i])&&Number.isFinite(y[i])&&half[id])half[id]={v:2*y[i]-x[i],t:b}
+ return half
+ }
+ Object.assign(capState,move({...capState},from,clock,0))
+ return calculateCircuit(fixed,root,clock,capState,opts)
+ }
  let lastGood=null
  function solve(){
  let {fixed,extra}=prepared(),opts={extra},key=JSON.stringify([...fixed])+'@'+clock
  if(stamp===key&&cache)return cache
  stamp=key
  const old=Object.assign({},capState)
- cache=calculateCircuit(fixed,root,clock,capState,opts)
+ cache=settled(fixed,opts)
  ratio=1
  if(config.internalR>0){
  const unloaded=fixed,nominal=Math.max(1,...unloaded.values())
@@ -149,7 +167,7 @@ function network(pressed,ignore=-1,previousState){
  if(drop>nominal*(1-k))hi=k;else lo=k
  }
  Object.assign(capState,old)
- cache=calculateCircuit(fixed,root,clock,capState,opts)
+ cache=settled(fixed,opts)
  api.physical.sag=nominal*(1-lo)
  }
  if(config.limit&&cache.total*1000>config.limit){
@@ -160,7 +178,7 @@ function network(pressed,ignore=-1,previousState){
  if(calculateCircuit(reduced(ratio),root,clock,{...old},opts).total*1000>config.limit)hi=ratio;else lo=ratio
  }
  Object.assign(capState,old)
- cache=calculateCircuit(reduced(lo),root,clock,capState,opts)
+ cache=settled(reduced(lo),opts)
  }
  // Point 39 : un calcul instable garde la dernière mesure exploitable, avec son heure.
  const doubt=[...new Set([...(cache.unstable||[]),...(cache.bad||[])])]
@@ -203,6 +221,8 @@ function network(pressed,ignore=-1,previousState){
   return {out,currents:flow}
  },
  // Mesure sans effet sur la simulation : branches ajoutées (charge, sonde) ou pièces retirées.
+ // Amène les condensateurs à l'instant t, sans jamais reculer.
+ settle:storing.length?t=>{if(t>=Math.max(...storing.map(id=>capState[id]?.t??0))){clock=t;api.now=t;solve()}}:null,
  probe(extra=[],skip){const {fixed,extra:own}=prepared();return calculateCircuit(fixed,root,clock,{...capState},{extra:[...own,...extra],skip})},
  prepared,
  board(p){

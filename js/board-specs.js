@@ -13,7 +13,9 @@ const wirePins={
 const spiPins={
  esp:[23,18,19],esp38:[23,18,19],s2:[35,36,37],s2m:[35,36,37],s3:[11,12,13],s3cam:[11,12,13],c3:[6,4,5],c6:[19,21,20],h2:[25,10,11],c5:[8,10,9],c61:[26,28,27],
  p4:[32,36,33],s31:[38,40,39],x3:[9,7,8],xC3:[10,8,9],xC6:[18,19,20],pico:[19,18,16],picow:[19,18,16],pico2:[19,18,16],pico2w:[19,18,16],
- uno:[11,13,12],nano:[11,13,12],mega:[51,52,50],pi4:[10,11,9],pi5:[10,11,9]
+ uno:[11,13,12],nano:[11,13,12],mega:[51,52,50],pi4:[10,11,9],pi5:[10,11,9],
+ // Cartes Linux : broches 19, 23 et 21 du connecteur, ou SPI0 de P9 (tables de pinmux.js).
+ orange3:[231,230,232],orange5:[49,50,48],berry:[19,23,21],banana0:[19,23,21],bone:[918,922,921],green:[918,922,921]
 }
 // ADC de 13 bits sur l'ESP32-S2 (relevé Wokwi : 8191 au maximum), 12 bits sur les autres ESP32.
 const adcBits={s2:13,s2m:13}
@@ -29,7 +31,7 @@ for(const t of ['bone','green'])if(pins[t]&&!pins[t].some(p=>p.id==='p9_1'))pins
 }))
 const beagleNames=Object.fromEntries([...Array.from({length:44},(_,i)=>['P8_'+(i+3),i+3]),...beagleP9.map((fn,i)=>['P9_'+(i+1),901+i]),...beagleP9.map((fn,i)=>/^AIN\d$/.test(fn)?[fn,901+i]:null).filter(Boolean)])
 // Broches PWM du AM335x sur P8 et P9, entrées analogiques et tension maximale par carte.
-const beaglePwm=new Set([13,19,34,36,45,46,914,916,921,922,929,931,942])
+const beaglePwm=new Set([13,19,34,36,45,46,914,916,921,922,928,929,931,942])
 const pwmPins={bone:beaglePwm,green:beaglePwm}
 const analogPins={bone:new Set(beagleP9.map((fn,i)=>/^AIN\d$/.test(fn)?901+i:0).filter(Boolean))}
 analogPins.green=analogPins.bone

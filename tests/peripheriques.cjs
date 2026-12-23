@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
+const files=['draw','model','boards','solver','board-specs','rp1','pinmux','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 const rows=runInNewContext(source+`
 let code={},vm,io,lastSample,lastLog,samples,lastPress
@@ -66,8 +66,10 @@ function verify(){
  assert.throws(()=>run(chained,src),/Boucle/)
  const imu=crossProject('imu')
  imu.parts.find(p=>p.id==='unit').value=-.5
- run(imu,'void setup(){Wire.begin();Wire.beginTransmission(104);Wire.write(0x3b);Wire.endTransmission(false);Wire.requestFrom(104,2);Serial.println(Wire.available());Serial.println(int16_t(Wire.read()<<8 | Wire.read()));Serial.println(Wire.read());}void loop(){delay(100);}')
- assert.equal(output(),'2\n-8192\n-1')
+ // Le MPU6050 démarre en veille (registre 0x6B à 0x40) : il rend 0 tant que le programme ne l'a pas réveillé.
+ const readImu=wake=>run(imu,'void setup(){Wire.begin();'+wake+'Wire.beginTransmission(104);Wire.write(0x3b);Wire.endTransmission(false);Wire.requestFrom(104,2);Serial.println(Wire.available());Serial.println(int16_t(Wire.read()<<8 | Wire.read()));Serial.println(Wire.read());}void loop(){delay(100);}')
+ readImu('');assert.equal(output(),'2\n0\n-1')
+ readImu('Wire.beginTransmission(104);Wire.write(0x6b);Wire.write(0);Wire.endTransmission();');assert.equal(output(),'2\n-8192\n-1')
  const rtc=crossProject('rtc')
  run(rtc,'void setup(){Wire.begin();Wire.beginTransmission(104);Wire.write(0);Wire.write(0x59);Wire.write(0x09);Wire.endTransmission();delay(1020);Wire.beginTransmission(104);Wire.write(0);Wire.endTransmission();Wire.requestFrom(104,2);Serial.println(Wire.read());Serial.println(Wire.read());}void loop(){delay(100);}',1120)
  assert.equal(output(),'0\n16')

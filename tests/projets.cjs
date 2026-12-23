@@ -82,5 +82,14 @@ function checks(){
    let beeps=0,last=false;for(let k=0;k<100;k++){advance(10);if(on(18)&&!last)beeps++;last=on(18)}assert(beeps>=2&&beeps<=5,'bips : '+beeps)
    pressed.add('B');advance(100);pressed.delete('B');advance(400);let heard=false;for(let k=0;k<60;k++){advance(10);heard||=on(18)}assert(!heard,'son coupé')
   }
- console.log('PWM matériel des ESP32, 7 projets joués en C++, 5 en Python, et lecteur de badges MFRC522 vérifiés.')
+ // Raspberry Pi 4 : les deux boucles passent ; un fil retiré se voit, et la bonne liaison est nommée.
+ for(const py of [true,false])for(const [cut,led,text] of [[null,'10',/bonjour|revient/],[':7',null,null]]){
+  if(cut){
+   for(const [pin,word] of [[9,/SPI.*(?:\[0, 0, 0, 0\]|regarde le fil 10)/],[15,/(?:Série b''|regarde le fil 14)/]]){
+    const d=[...piProjects].find(e=>e.id==='pi4-liaisons').make(),key='cpu:'+pins.pi4.find(p=>p.num===pin).id
+    d.wires=d.wires.filter(w=>w[1]!==key);load(d,py);advance(700);assert.equal(lit('V','J'),'01','fil de '+pin+' retiré');assert.match(said(),word)
+   }
+  }else{open('pi4-liaisons',py);advance(700);assert.equal(lit('V','J'),led);assert.match(said(),text)}
+ }
+ console.log('PWM matériel des ESP32, 8 projets joués en C++, 6 en Python, et lecteur de badges MFRC522 vérifiés.')
 }

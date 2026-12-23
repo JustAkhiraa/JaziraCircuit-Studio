@@ -236,8 +236,25 @@ function rasterShown(f){
  for(let i=0;i<out.length;i++){const v=f.pixels[(i+shift)%out.length];out[i]=f.flip?v^0xffffff:v}
  return out
 }
+// Ce que MISO lit sans module : l'octet envoyé si MOSI lui est relié (boucle), 255 si le fil est au plus, 0 sinon.
+// Une résistance en série laisse passer la boucle.
+function spiEcho(m,b){
+ const io=m.port,miso=m.miso
+ if(!io.root||miso==null||miso<0)return 0
+ const key=String([m.spi,miso])
+ if(m.echo?.root!==io.root||m.echo.key!==key){
+  const type=m.model,p=typeof netOwner==='function'?parts.find(p=>p.id===netOwner(m)):null,ref=n=>{const q=(pins[type]||[]).find(q=>q.num===n);return p&&q?p.id+':'+q.id:null}
+  const out=ref(m.spi?.[0]),into=ref(miso);let kind=''
+  if(out&&into){
+   const a=io.root(out),z=io.root(into),series=parts.some(q=>q.type==='res'&&(+q.value||0)<=22000&&[[1,2],[2,1]].some(([x,y])=>io.root(q.id+':'+x)===a&&io.root(q.id+':'+y)===z))
+   kind=a===z||series?'loop':(pins[type]||[]).some(q=>['3V3','5V'].includes(q.label)&&io.root(p.id+':'+q.id)===z)?'high':''
+  }
+  m.echo={root:io.root,key,kind}
+ }
+ return m.echo.kind==='loop'?b:m.echo.kind==='high'?255:0
+}
 function spiByte8(m,b){
- let response=0
+ let response=spiEcho(m,b)
  const level=m.port.level
  for(const port of spiPorts8(m)){
  const {id,t,cs,dc,rst}=port

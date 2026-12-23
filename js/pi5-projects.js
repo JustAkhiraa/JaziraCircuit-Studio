@@ -171,7 +171,96 @@ void loop() {
   delay(100 + cm * 5);
 }
 `
+// Raspberry Pi 4 : un fil relie la sortie d'une liaison à sa propre entrée. Les octets doivent revenir pareils.
+const projectLoopPy=`# Essai des liaisons SPI et série. Chaque sortie est reliée à sa propre entrée.
+# SPI : MOSI (10) vers MISO (9). Série : TX (14) vers RX (15).
+# LED verte : tout revient. LED rouge : un fil manque. Retire un fil pour voir.
+import spidev
+import serial
+import time
+from gpiozero import LED
+
+verte = LED(17)
+rouge = LED(27)
+spi = spidev.SpiDev()
+spi.open(0, 0)                      # /dev/spidev0.0
+spi.max_speed_hz = 500000
+port = serial.Serial("/dev/serial0", 9600, timeout=0.2)
+
+def essai_spi():
+    envoi = [0x00, 0xFF, 0xA5, 0x3C]
+    recu = spi.xfer2(list(envoi))   # list() : xfer2 remplace la liste par la réponse
+    print("SPI  ", envoi, "->", recu)
+    return recu == envoi
+
+def essai_serie():
+    port.reset_input_buffer()
+    port.write(b"bonjour\\n")
+    recu = port.readline()
+    print("Série", recu)
+    return recu == b"bonjour\\n"
+
+while True:
+    bon_spi = essai_spi()
+    bon_serie = essai_serie()
+    if bon_spi and bon_serie:
+        verte.on()
+        rouge.off()
+    else:
+        verte.off()
+        rouge.on()
+    time.sleep(1)
+`
+const projectLoop=`// Essai des liaisons SPI et série. Chaque sortie est reliée à sa propre entrée.
+// SPI : MOSI (10) vers MISO (9). Série : TX (14) vers RX (15).
+// LED verte : tout revient. LED rouge : un fil manque. Retire un fil pour voir.
+#include <SPI.h>
+
+const int VERTE = 17, ROUGE = 27;
+
+void setup() {
+  Serial.begin(115200);
+  Serial1.begin(9600);
+  Serial1.setTimeout(200);
+  SPI.begin();
+  pinMode(VERTE, OUTPUT);
+  pinMode(ROUGE, OUTPUT);
+}
+
+bool essaiSpi() {
+  const byte envoi[4] = {0x00, 0xFF, 0xA5, 0x3C};
+  bool bon = true;
+  for (int i = 0; i < 4; i++) {
+    byte recu = SPI.transfer(envoi[i]);
+    if (recu != envoi[i]) bon = false;
+  }
+  Serial.println(bon ? "SPI : les octets reviennent" : "SPI : rien ne revient, regarde le fil 10 vers 9");
+  return bon;
+}
+
+bool essaiSerie() {
+  while (Serial1.available()) Serial1.read();
+  Serial1.println("bonjour");
+  String recu = Serial1.readStringUntil('\\n');
+  recu.trim();
+  bool bon = recu == "bonjour";
+  Serial.println(bon ? "Serie : le texte revient" : "Serie : rien ne revient, regarde le fil 14 vers 15");
+  return bon;
+}
+
+void loop() {
+  bool bonSpi = essaiSpi();
+  bool bonSerie = essaiSerie();
+  digitalWrite(VERTE, bonSpi && bonSerie);
+  digitalWrite(ROUGE, !(bonSpi && bonSerie));
+  delay(1000);
+}
+`
 const piProjects=[
+ {id:'pi4-liaisons',name:'Raspberry Pi 4 · Essai des liaisons',level:1,lang:'Python (spidev, serial) et C++',make:()=>{
+  const l=[mountLed('V',-30,17,'#4ade80'),mountLed('J',70,27,'#f3262c')]
+  const d=boardMount('Essai des liaisons',projectLoop,projectLoopPy,l.flatMap(x=>x.parts),[...l.flatMap(x=>x.links),['J:K','V:K',1],['V:K','GND',1],[10,9,3],[14,15,4]],'pi4')
+  return {...d,activeFile:'main.py'}}},
  {id:'pi5-distance',name:'Raspberry Pi 5 · Aide au stationnement',level:1,lang:'Python (gpiozero) et C++',make:()=>{
   const l=[mountLed('V',-30,17,'#4ade80'),mountLed('J',70,27,'#f3262c')]
   const d=boardMount('Aide au stationnement',projectParking,projectParkingPy,[...l.flatMap(x=>x.parts),{id:'U',type:'sonar',x:230,y:-330,distance:150},{id:'E1',type:'res',x:330,y:-130,value:330},{id:'E2',type:'res',x:470,y:-130,value:470},{id:'Z',type:'buzz',x:-190,y:-150},{id:'B',type:'button',rowContacts:true,x:150,y:380}],

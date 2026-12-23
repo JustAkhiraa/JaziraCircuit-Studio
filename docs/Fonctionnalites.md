@@ -52,7 +52,7 @@
 - [~] 44. Distinguer une entrée flottante d’un zéro
 - [x] 45. Simuler les rebonds du bouton
 - [~] 46. Produire une véritable onde PWM
-- [~] 47. Ajouter les condensateurs
+- [x] 47. Ajouter les condensateurs
 - [x] 48. Régler la précision analogique
 - [~] 49. Simuler une alimentation limitée
 - [x] 50. Faire varier les tolérances
@@ -64,7 +64,7 @@
 - [~] 56. Ajouter un encodeur rotatif
 - [~] 57. Ajouter un relais
 - [~] 58. Ajouter un moteur à courant continu
-- [~] 59. Ajouter un moteur pas à pas
+- [x] 59. Ajouter un moteur pas à pas
 - [x] 60. Créer plusieurs badges RFID
 - [~] 61. Repérer les instructions non prises en charge
 - [x] 62. Suggérer les bonnes broches

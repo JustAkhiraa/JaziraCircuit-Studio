@@ -135,6 +135,7 @@ function machine(source,io){
  // Un programme Python (micropython.js) arrive sous forme de fonction : elle reçoit la machine et rend son pas.
  // Croquis Arduino : l'interpréteur C++ (cpp.js) prend le relais, sauf pour la traduction Python de secours.
  const spi=typeof source==='string'&&/SPI\.transfer\s*\(/.test(source)
+ const sketch=typeof source==='string'
  if(typeof source==='string'&&typeof cppProgram==='function'&&!(typeof isPy==='function'&&isPy()&&!io.vcc))source=cppProgram(source)
  const python=typeof source==='function'
  const {out,loop,funcs}=python?{out:[],loop:0,funcs:source.funcs||new Map()}:compile(source)
@@ -162,6 +163,8 @@ function machine(source,io){
  if(vm.boot?.held?.size){vm.nap=sleepNew();vm.nap.holds=new Set(vm.boot.held);vm.nap.kept=new Set(vm.boot.held);vm.nap.holdAll=vm.boot.holdAll}
  // Raspberry Pi 5 : les broches passent par le contrôleur RP1 (rp1.js).
  if(typeof rp1Has==='function'&&rp1Has(model))vm.rp1=rp1New()
+ // Autres cartes Linux : chaque broche choisit une fonction (pinmux.js).
+ if(typeof muxHas==='function'&&muxHas(model))vm.mux=muxNew(model)
  const interrupts=new Map(),digitalState=new Map()
  // Minuteries matérielles ESP32 (API 3.x et 2.x). Chaque alarme lance sa fonction à l'heure prévue.
  const timers=[]
@@ -363,6 +366,7 @@ function machine(source,io){
  vm.slow=slow
  function sendI2C(frame){
  if(vm.rp1)rp1Frame(vm,frame)
+ else if(vm.mux)muxFrame(vm,frame)
  if(!vm.wire||typeof busTime==='undefined')return
  const hz=frame.hz||vm.wireHz||(typeof isPy==='function'&&isPy()?400000:100000)
  if(io.trace)traceI2C(io.trace,Math.max(vm.now,vm.wake),{sda:vm.wire[0],scl:vm.wire[1],...frame,hz})
@@ -416,7 +420,7 @@ function machine(source,io){
  }
  case 'scanBus':{
  // Recherche des adresses : la carte appelle 0x08 à 0x77, une par une.
- const found=extraCall(call,args,vm),old=vm.wire
+ const found=vm.mux&&!muxWireReady(vm,[a,b])?[]:extraCall(call,args,vm),old=vm.wire
  vm.wire=[a,b]
  if(io.trace||settings.busTime)for(let n=8;n<120;n++)sendI2C({address:n,read:false,bytes:[],found:found.includes(n)})
  if(old!==undefined)vm.wire=old
@@ -433,6 +437,7 @@ function machine(source,io){
  case 'SPI.transfer':{
  const [mosi,sck]=vm.spi||[]
  if(sck==null)throw Error('Initialise le bus avec SPI.begin().')
+ if(vm.mux&&!muxSpiByte(vm))return 0
  const response=typeof spiByte8==='function'?spiByte8(vm,a&255):0
  const custom=typeof chipSpi==='function'&&chipRuns.size?chipSpi(vm,a&255):null
  if(typeof busTime!=='undefined'){
@@ -540,7 +545,13 @@ function machine(source,io){
  }
  if(vm.log.length>500)vm.log.shift()
  return
- case 'pinMode':if(rgbPin!=null&&a===vars.RGB_BUILTIN)return;io.modes[a]=b;if(b===1){capture8(a,+(io.level[a]>0));if(io.trace&&!(a in io.level))traceRead(io.trace,a,vm.now,0)}return
+ case 'pinMode':if(rgbPin!=null&&a===vars.RGB_BUILTIN)return;
+ // Une broche passée en entrée lâche son niveau. Le registre de sortie le garde : il revient avec OUTPUT.
+ // Sur une carte AVR, un registre resté à 1 allume le rappel interne de l'entrée.
+ io.modes[a]=b;vm.latch??={}
+ if([0,2,3].includes(b)&&a in io.level){waves();vm.latch[a]=io.level[a]>0?vcc:0;delete io.level[a];delete io.pwm[a];if(b===0&&vm.latch[a]&&serialAvr(model))io.modes[a]=2;io.edges?.(vm.now)}
+ if(b===1&&a in vm.latch){if(!(a in io.level))io.level[a]=vm.latch[a];delete vm.latch[a]}
+ if(b===1){capture8(a,+(io.level[a]>0));if(io.trace&&!(a in io.level))traceRead(io.trace,a,vm.now,0)}return
  case 'shiftOut':case 'shiftIn':{
  const write=(n,v)=>{delete io.pwm[n];io.level[n]=v?vcc:0;io.edges?.(vm.now)}
  let result=0
@@ -555,12 +566,14 @@ function machine(source,io){
  }
  case 'digitalWrite':
  if(rgbPin!=null&&a===vars.RGB_BUILTIN)return boardLight(b?64:0,b?64:0,b?64:0)
+ // Écrire sur une entrée ne sort rien : l'AVR règle son rappel interne, les autres cartes gardent la valeur.
+ if([0,2,3].includes(io.modes[a])&&!(a in io.level)&&!(a in io.pwm)){(vm.latch??={})[a]=b?vcc:0;if(serialAvr(model)){io.modes[a]=b?2:0;io.edges?.(vm.now)}return}
  capture8(a,+!!b)
  if(a in io.pwm||vm.tones?.has(a))waves()
  if(b&&vm.links)for(const link of vm.links)if(link.cs===a)link.address=null
  if(!b&&io.level[a]>0){vm.pulses??=new Set();vm.pulses.add(a)}
  delete io.pwm[a];io.level[a]=b?vcc:0;io.edges?.(vm.now)
- if(typeof stepSignal==='function'&&io.voltage)for(const p of parts)if(p.type==='stepper'&&signalPin(p,'STEP',io)===a)stepSignal(p,io,vm.now)
+ if(typeof stepSignal==='function'&&io.voltage)for(const p of parts)if(p.type==='stepper'&&signalPin(p,'STEP',io)===a)stepSignal(p,io,vm.now,sketch&&!serialAvr(model),vm)
  return
  case 'analogWrite':if(typeof pwmPins!=='undefined'&&pwmPins[model]&&!pwmPins[model].has(a))throw Error('Cette broche n’a pas de sortie PWM. Sur un BeagleBone : P9_14, P9_16, P9_21, P9_22, P8_13 ou P8_19.')
  waves();io.pwm[a]=Math.max(0,Math.min(2**(vm.pwmBits||8)-1,b))/(2**(vm.pwmBits||8)-1);io.level[a]=io.pwm[a]*vcc;return
@@ -583,9 +596,11 @@ function machine(source,io){
  // Toute fonction de la carte qui fait attendre laisse sa trace : delay(), pulseIn(), échanges sur un bus…
  vm.call=(call,args)=>{
  if(vm.rp1)rp1Before(vm,call,args)
+ else if(vm.mux)muxBefore(vm,call,args)
  if(vm.nap?.holds.size&&['digitalWrite','analogWrite','pinMode','ledcWrite'].includes(call)&&sleepBlocked(vm,call,args))return
  const wake=vm.wake,from=Math.max(vm.now,wake),r=builtin(call,args)
  if(vm.rp1)rp1After(vm,call,args)
+ else if(vm.mux)muxAfter(vm,call,args)
  if(vm.wake>wake)vm.waited(call,from)
  return r
  }
@@ -594,6 +609,8 @@ function machine(source,io){
  const pythonStep=python?source(vm):null
  vm.step=()=>{
  vm.now=Math.max(vm.wake,vm.now)
+ // Un condensateur se charge jusqu'à cet instant avec les sorties d'avant, puis l'instruction s'exécute.
+ if(io.settle&&vm.now>=(vm.settled??-1)+.02){vm.settled=vm.now;io.settle(vm.now)}
  if(pythonStep){quota=0;return pythonStep()}
  let line=out[vm.pc++]
  quota=0;vm.line=line.line

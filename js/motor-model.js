@@ -44,6 +44,21 @@ function stepAccepted(p,t,cfg={}){
  p.lost=(p.lost||0)+(ok?0:1)
  return ok
 }
+// Durée des niveaux de STEP, comptée sur les pauses du programme. Rend false si ce front ne donne aucun pas.
+// Le front montant fait avancer le moteur ; si le niveau 1 se révèle trop court, le pas est repris.
+const stepMin=.001
+function stepWidth(p,high,t,run){
+ const s=p.stepTime??={up:null,down:null,was:null}
+ const short=what=>{p.lost=(p.lost||0)+1;p.short=(p.short||0)+1;if(run)partTip(run,p.id,'Impulsion STEP trop courte : '+what+' moins d’une microseconde, et le pilote A4988 en demande une au moins. Ajoute delayMicroseconds(2) après chaque digitalWrite(STEP, …).')}
+ if(high&&!p.prevStep){
+  s.up=t;s.was={angle:p.angle,lastStep:p.lastStep,moving:p.moving,lost:p.lost}
+  if(s.down!=null&&t-s.down<stepMin-1e-9){p.commanded=(p.commanded||0)+1;s.was=null;short('STEP reste à 0');return false}
+ }else if(!high&&p.prevStep){
+  s.down=t
+  if(s.was&&t-s.up<stepMin-1e-9){Object.assign(p,s.was);if(s.was.lastStep==null)delete p.lastStep;short('STEP reste à 1')}
+ }
+ return true
+}
 // Déplacement de steps pas à rate pas/s, avec une rampe linéaire de ramp ms depuis rate / 10.
 function stepperMove({steps=200,rate=400,ramp=0,load=0,stepMax=800}={}){
  const p={},cfg={load,stepMax},trace=[]

@@ -18,13 +18,13 @@ Pour chaque carte, identifier la révision, le processeur, le brochage document�
 | Suivi | Profil | Premier contrôle à obtenir |
 |---|---|---|
 | ☑ 01 | Raspberry Pi 5 | Valider le connecteur 40 broches et le contrôleur RP1, une interruption de bouton et la lecture I²C. Fait le 22 décembre 2026 : fonctions des 28 broches, registres, interruptions, I²C, SPI, UART et PWM d’après le document officiel, `gpiozero` et `RPi.GPIO`. Reste à comparer à une vraie carte. |
-| ◐ 02 | Raspberry Pi 4 B | Tester la numérotation BCM et physique, une boucle SPI et la sortie PWM. Fait le 22 décembre 2026 : les deux numérotations et la PWM, avec `RPi.GPIO`. Reste la boucle SPI. |
+| ☑ 02 | Raspberry Pi 4 B | Tester la numérotation BCM et physique, une boucle SPI et la sortie PWM. Fait le 22 décembre 2026 : les deux numérotations et la PWM, avec `RPi.GPIO`. Fait le 23 décembre : boucle SPI, en C++ et avec `spidev`, avec et sans fil (`tests/linux.cjs`). |
 | ☐ 03 | Orange Pi Zero 3 | Vérifier le dessin et l’orientation du connecteur 26 broches sur la révision réelle. Lire un capteur sur le bus de la carte. |
-| ☐ 04 | Orange Pi 5 | Vérifier le multiplexage des broches et un échange UART bidirectionnel avec erreurs de débit. |
-| ☐ 05 | Banana Pi M2 Berry | Tester l’adressage I²C et le retrait du capteur pendant l’exécution. |
+| ☑ 04 | Orange Pi 5 | Vérifier le multiplexage des broches et un échange UART bidirectionnel avec erreurs de débit. Fait le 23 décembre 2026 : fonctions des broches relues dans le pilote Linux, échange dans les deux sens à 9600 et 115200 bauds, vitesses et formats différents, fils inversés (`tests/linux.cjs`). Aucune vraie carte essayée. |
+| ☑ 05 | Banana Pi M2 Berry | Tester l’adressage I²C et le retrait du capteur pendant l’exécution. Fait le 23 décembre 2026 : adresses 0x68 et 0x69, capteur débranché puis rebranché, fil de données coupé (`tests/linux.cjs`). Aucune vraie carte essayée. |
 | ☑ 06 | Banana Pi M2 Zero | Valider le brochage propre à la carte, le rappel d’entrée et les interruptions sur fronts. Fait : interruptions sur les deux fronts. |
 | ☑ 07 | BeagleBone Green | Distinguer P8 et P9, tester l’acquisition analogique et une sortie PWM. Fait : P8, P9, entrées analogiques et PWM. |
-| ◐ 08 | BeagleBone Black | Contrôler les lignes réservées, le multiplexage et la chronologie des entrées rapides. Fait : P8, P9 et broches fixes. Reste le multiplexage. |
+| ☑ 08 | BeagleBone Black | Contrôler les lignes réservées, le multiplexage et la chronologie des entrées rapides. Fait : P8, P9 et broches fixes. Fait le 23 décembre : modes 0 à 7 des broches, bus qui perdent une broche, voies et périodes PWM partagées (`tests/linux.cjs`). |
 | ☑ 09 | LattePanda V1 | Séparer l’hôte et le microcontrôleur embarqué. Vérifier le dialogue série et le redémarrage indépendant. Fait : dialogue série et redémarrages séparés. |
 | ☑ 10 | LattePanda 3 Delta | Vérifier le schéma de cette révision et tester l’échange de commandes entre hôte et coprocesseur. Fait : dialogue série et redémarrages séparés. |
 | ◐ 11 | ESP32-S2-DevKitC-1 | Exécuter un firmware S2 compilé pour cette carte. Vérifier ADC, minuterie et console. Fait : même résultat que Wokwi avec le croquis interprété. Reste le binaire. |
@@ -34,8 +34,8 @@ Pour chaque carte, identifier la révision, le processeur, le brochage document�
 | ☑ 15 | Puce personnalisée | Exécuter du WASM isolé avec limites de temps et mémoire. Vérifier interruptions, temporisateurs et affichage. Fait : exécution isolée, limites, minuteries, I²C, SPI, écran et liaison série. |
 | — 16 | ESP32-E22 | Mis de côté le 22 décembre 2026 : aucune fiche technique publique. À reprendre si Espressif publie le protocole hôte. |
 | ☑ 17 | Moteur CC | Fait le 21 décembre : vitesse, mise en vitesse, courant de démarrage et blocage selon la charge et le PWM. Reste à comparer à un moteur réel. |
-| ◐ 18 | Pilote STEP/DIR | Fait le 21 décembre : pas perdus et déplacement sous charge, rampe d’accélération. Reste : impulsions trop courtes. |
-| ◐ 19 | Condensateur | Fait le 21 décembre : sur 1 kΩ et 100 µF, 63,2 % de la tension finale à 100 ms (écart sous 0,5 %). Reste : la décharge. |
+| ☑ 18 | Pilote STEP/DIR | Fait le 21 décembre : pas perdus et déplacement sous charge, rampe d’accélération. Fait le 23 décembre : impulsions STEP sous une microseconde, d’après la fiche de l’A4988. Le délai entre DIR et STEP n’est pas contrôlé. |
+| ☑ 19 | Condensateur | Fait le 21 décembre : sur 1 kΩ et 100 µF, 63,2 % de la tension finale à 100 ms (écart sous 0,5 %). Fait le 23 décembre : décharge à 2 mV près, de 1 ms à 100 ms de constante de temps, et broche relâchée (`tests/electrique.cjs`). |
 
 **Pour fermer chaque ligne**, conserver le code, le schéma, la version de référence, une mesure nominale, un défaut provoqué et un test de reprise. Rejouer après modification du programme. Noter les écarts et tolérances, puis relancer les tests de régression. Quand une cible n’est pas disponible dans Wokwi, utiliser une référence constructeur ou matérielle clairement identifiée.
 

@@ -5,9 +5,12 @@ const serialUnits={
  esp:[[1,3],[27,26],[25,4]],esp38:[[1,3],[27,26],[25,4]],s2:[[43,44],[5,4]],s2m:[[43,44],[5,4]],s3:[[43,44],[16,15],[20,19]],s3cam:[[43,44],[16,15],[20,19]],x3:[[43,44],[16,15],[20,19]],
  c3:[[21,20],[19,18]],xC3:[[21,20],[19,18]],c5:[[11,12],[5,4]],c6:[[16,17],[5,4]],xC6:[[16,17],[5,4]],c61:[[11,10],[29,8]],h2:[[24,23],[1,0]],p4:[[37,38],[10,11]],s31:[[58,59]],
  pi5:[[14,15],[0,1],[4,5],[8,9],[12,13]], // UART0 à UART4 du RP1
+ // Cartes Linux : Serial est le terminal, sans broche. Serial1 à Serial5 portent le numéro du contrôleur (tables de pinmux.js).
+ pi4:[null,[14,15],[0,1],[4,5],[8,9],[12,13]],orange5:[null,[46,47],null,[49,48],[58,59]],orange3:[null,null,null,null,null,[226,227]],
+ berry:[null,null,[8,10],null,[37,40],[38,36]],banana0:[null,null,[13,11],[8,10]],bone:[null,[924,926],[921,922],null,[913,911],[37,38]],green:[null,[924,926],[921,922],null,[913,911],[37,38]],
  uno:[[1,0]],nano:[[1,0]],mega:[[1,0],[18,19],[16,17],[14,15]],pico:[null,[0,1],[8,9]],picow:[null,[0,1],[8,9]],pico2:[null,[0,1],[8,9]],pico2w:[null,[0,1],[8,9]]
 }
-const serialCount={pi5:5,esp:3,esp38:3,s2:2,s2m:2,s3:3,s3cam:3,x3:3,c3:2,xC3:2,c5:2,c6:2,xC6:2,c61:3,h2:2,p4:5,uno:1,nano:1,mega:4,pico:3,picow:3,pico2:3,pico2w:3}
+const serialCount={pi4:6,orange5:5,orange3:6,berry:6,banana0:4,bone:6,green:6,pi5:5,esp:3,esp38:3,s2:2,s2m:2,s3:3,s3cam:3,x3:3,c3:2,xC3:2,c5:2,c6:2,xC6:2,c61:3,h2:2,p4:5,uno:1,nano:1,mega:4,pico:3,picow:3,pico2:3,pico2w:3}
 const serialAvr=type=>['uno','nano','mega','tiny','latte','delta'].includes(type)
 const serialName=/^Serial([0-5])$/
 const serialFrame=f=>1+f.bits+(f.parity==='N'?0:1)+f.stop
@@ -33,7 +36,7 @@ function serialReach(hub,net,key){
   for(const p of parts)if(isBoard(p))for(const pin of pins[p.type]||[])if(/^(?:GND|3V3|3\.3V|5V|VIN|VBUS|VCC|VSYS)/i.test(pin.label||''))rails.add(net.root(p.id+':'+pin.id))
  }
  // Un mauvais contact laisse passer le signal tant que sa résistance reste faible.
- const links=parts.filter(p=>p.type==='resistor'&&(+p.value||0)<=22000).map(p=>[net.root(p.id+':1'),net.root(p.id+':2')])
+ const links=parts.filter(p=>p.type==='res'&&(+p.value||0)<=22000).map(p=>[net.root(p.id+':1'),net.root(p.id+':2')])
  if(typeof contactOhm==='function')for(const w of wires){const r=contactOhm(w,lab);if(r>0&&r<=22000)links.push([net.root(w[0]),net.root(w[1])])}
  const seen=new Set([net.root(key)]),queue=[...seen]
  while(queue.length){
@@ -98,6 +101,7 @@ const serialTerminal=(vm,num)=>{const p=typeof parts==='undefined'?null:parts.fi
 function serialOpen(vm,id,{baud,format,tx,rx,...more}){
  const lan=lanOf(vm),t=netClock(vm),port=vm.port
  if(vm.rp1&&!more.soft)rp1Serial(vm,tx,rx)
+ if(vm.mux&&!more.soft)muxSerial(vm,tx,rx)
  // Au repos, la sortie est à 1. L'entrée est tirée vers le haut.
  if(tx!=null&&port.modes){port.modes[tx]=1;port.level[tx]=serialAvr(vm.model)?5:3.3}
  if(rx!=null&&rx!==tx&&port.modes&&port.modes[rx]!==1)port.modes[rx]=2

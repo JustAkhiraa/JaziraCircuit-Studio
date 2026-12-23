@@ -34,6 +34,8 @@ function microHardware(vm,fn,n,getRun){
  const timers=vm.pyTimers??=new Map()
  return {
   _bus_defaut:fn('_bus_defaut',([id],_,l)=>V.Tup(microWire(vm.model||'',n(id,l)).map(V.Ent))),
+  // Créer I2C() reprend les broches du bus, même après un Pin() sur l'une d'elles.
+  _bus_ouvrir:fn('_bus_ouvrir',([sda,scl],_,l)=>{if(vm.mux)muxOpen(vm,'I2C',{SDA:n(sda,l),SCL:n(scl,l)})}),
   // SoftI2C : bus fait par le programme, permis sur toutes les broches.
   _bus_doux:fn('_bus_doux',([sda,scl],_,l)=>{(vm.softWire??=new Set()).add(n(sda,l)+','+n(scl,l))}),
   _bus_ecrire:fn('_bus_ecrire',([sda,scl,hz,address,data,stop],_,l)=>{
@@ -73,12 +75,14 @@ class I2C:
         self._sda = broches[0] if sda is None else _id_de(sda)
         self._scl = broches[1] if scl is None else _id_de(scl)
         self._hz = freq
+        _bus_ouvrir(self._sda, self._scl)
     def init(self, scl=None, sda=None, freq=400000):
         if scl is not None:
             self._scl = _id_de(scl)
         if sda is not None:
             self._sda = _id_de(sda)
         self._hz = freq
+        _bus_ouvrir(self._sda, self._scl)
     def deinit(self):
         pass
     def scan(self):
@@ -100,8 +104,8 @@ class I2C:
 
 class SoftI2C(I2C):
     def __init__(self, scl, sda, freq=400000, timeout=50000):
+        _bus_doux(_id_de(sda), _id_de(scl))
         super().__init__(0, scl, sda, freq)
-        _bus_doux(self._sda, self._scl)
 
 class SPI:
     MSB = 0

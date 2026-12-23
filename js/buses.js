@@ -73,6 +73,16 @@ function serialBusCall(name,[a,b,c,d],vm){
 // Transactions Wire. Le pointeur de registre appartient au périphérique.
 // Réserve d'une transmission : 32 octets sur AVR, 128 sur ESP32, 256 sur Pico. MicroPython n'a pas de limite.
 const wireSize=vm=>vm.wireFree?65536:['uno','nano','mega','tiny','latte','delta'].includes(vm.model)?32:/^pico/.test(vm.model||'')?256:128
+// Une pièce I²C privée d'alimentation oublie ses réglages. Une horloge les garde : elle a sa pile.
+// Appelée à chaque changement du câblage pendant la simulation (panne, fil retiré).
+function forgetUnpowered(run,net=run.port){
+ if(!run||!run.registersI2C?.size&&!run.oledChips?.size&&!run.lcdChips?.size)return
+ const on=id=>{const p=parts.find(p=>p.id===id);return !!p&&net.voltage(id+':GND')===0&&(net.voltage(id+':VCC')??net.voltage(id+':5V')??net.voltage(id+':3.3V'))>2}
+ for(const id of [...run.registersI2C?.keys()||[]])if(parts.find(p=>p.id===id)?.type!=='rtc'&&!on(id))run.registersI2C.delete(id)
+ // Écrans sur le bus : l'image et la mise en route sont perdues, begin() est à refaire.
+ for(const id of [...run.oledChips?.keys()||[]])if(!on(id)){run.oledChips.delete(id);oledPicture(run,oledChip(run,id));run.oledChips.delete(id)}
+ for(const id of [...run.lcdChips?.keys()||[]])if(['lcd','lcd20'].includes(parts.find(p=>p.id===id)?.type)&&!on(id)){run.lcdChips.delete(id);run.screens?.delete(id)}
+}
 function wireAction(vm,op,a,b){
  if(op==='Wire.available')return vm.rxWire?.length||0
  if(op==='Wire.read')return vm.rxWire?.shift()??-1
@@ -84,6 +94,7 @@ function wireAction(vm,op,a,b){
  if(vm.wire===null)throw Error('Précise les broches I²C de cette carte : Wire.begin(SDA, SCL).')
  if(reading)vm.rxWire=[]
  const [sda,scl]=vm.wire||[],net=vm.port
+ if(vm.mux&&!muxWireReady(vm)){vm.tx=null;return reading?0:2}
  const custom=typeof chipWire==='function'&&chipRuns.size?chipWire(vm,reading,address,b,reading?true:a==null||!!a):undefined
  if(custom!==undefined)return custom
  if(!serialBusCall('scanBus',[sda,scl],vm).includes(address))return reading?0:2
@@ -110,7 +121,8 @@ function wireAction(vm,op,a,b){
  const now=new Date(state.epoch+timer-state.base)
  r.set([now.getUTCSeconds(),now.getUTCMinutes(),now.getUTCHours(),now.getUTCDay()+1,now.getUTCDate(),now.getUTCMonth()+1,now.getUTCFullYear()%100].map(bcd))
  }
- if(t==='imu'){
+ // Capteur en veille (bit 6 du registre 0x6B, état de départ) : les mesures ne changent plus. Elles valent 0 après la mise sous tension.
+ if(t==='imu'&&!(r[107]&64)){
  const scale=16384>>(r[28]>>3&3)
  const word=(i,v)=>{v=Math.round(Math.max(-32768,Math.min(32767,v)));r[i]=v>>8;r[i+1]=v}
  word(59,(p.value||0)*scale);word(61,0);word(63,scale);word(65,((p.temperature??25)-36.53)*340)

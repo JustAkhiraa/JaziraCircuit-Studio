@@ -86,7 +86,7 @@ function prepareRun(){
  if(typeof clearFaults==='function')clearFaults()
  if(typeof chipRuns!=='undefined')chipRuns.clear()
  for(const p of parts){
- if(p.type==='stepper'){p.prevStep=false;delete p.lastStep;p.lost=0;p.commanded=0;p.moving=false}
+ if(p.type==='stepper'){p.prevStep=false;delete p.lastStep;p.lost=0;p.commanded=0;p.moving=false;delete p.stepTime;delete p.short}
  if(p.type==='motor'){p.speed=0;p.stalled=false;delete p.lastTime}
  if(p.type==='bipolar')delete p.phase
  if(p.type==='twoAxis')p.axes=[{},{}]
@@ -139,9 +139,10 @@ function runTo(target,step){
  if(stateKey!==lastPress){
  Object.assign(io,network(actual,-1,io))
  for(const o of others)Object.assign(o.secondary,io.board(o.p))
+ if(typeof forgetUnpowered==='function')for(const run of [vm,...others.map(o=>o.run)])forgetUnpowered(run)
  lastPress=stateKey
  }
- io.setTime(t)
+ io.setTime(io.settle?vm.now:t)
  if(step){if(vm.sleep){sleepTick(vm);vm.now=Math.max(vm.now,vm.wake)}else vm.step();if(vm.restart)vm=vm.reboot(vm.wake,vm.restart)}
  else vm=vm.advance(t)??vm
  if(vm.dirty&&typeof save==='function'&&(!vm.savedAt||vm.now-vm.savedAt>=500)){save();vm.dirty=false;vm.savedAt=vm.now||1}
