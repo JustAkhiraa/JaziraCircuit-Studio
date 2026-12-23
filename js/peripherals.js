@@ -182,17 +182,9 @@ function drawPeripheral(p,el,get){
  if(t==='quad')a.setAttribute('stroke',active?'#ff3e47':'#45262f')
  })
  const lines=t==='caption'?[p.note||'Note']:t==='wifi'?[p.note||'MyNetwork',p.enabled?'Actif · local':'Hors ligne']:t==='logoMark'?[p.note||'OC']:ready?vm.screens?.get(p.id)||vm.screenLines||[]:[]
- if(t==='tm'||t==='tmDP'){
- const digits=String(lines[0]??'').padStart(4,' ').slice(-4)
- const masks=[63,6,91,79,102,109,125,7,127,111]
- el.querySelectorAll('.tmBar').forEach((a,i)=>{
- const ch=digits[Math.floor(i/7)],lit=(ch==='-'?64:masks[ch]||0)&(1<<(i%7))
- a.setAttribute('stroke',lit?'#ff3e36':'#392831')
- a.setAttribute('opacity',lit?(vm?.brightness?.get(p.id)??1):1)
- })
- }
- const wide=['lcd20','lcdWide'].includes(t)
- ;['.v4output','.v4line','.v4row3','.v4row4'].forEach((sel,i)=>set(sel,(lines[i]||'').slice(0,wide?20:16)))
+ if(t==='tm'||t==='tmDP')drawDigits(p,el,ready)
+ if(['lcd20','lcdWide','lcdParallel'].includes(t))drawLcd(p,el,ready)
+ ;['.v4output','.v4line'].forEach((sel,i)=>set(sel,(lines[i]||'').slice(0,16)))
  if(t==='twoAxis')el.querySelectorAll('.rotor').forEach((node,i)=>node.setAttribute('transform','rotate('+(p.axes?.[i]?.angle||0)+' 0 0)'))
  el.querySelector('.v4light')?.setAttribute('fill',ready||p.closed?'#50ecaa':'#a5bac7')
 }

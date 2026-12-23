@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.12.0, licence MIT.
+Atelier de circuits pour navigateur. Version 0.12.1, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -134,6 +134,12 @@ La galerie « Exemples » contient aussi cinq petits projets ESP32 complets :
 - **Alarme de porte** : armement, délai pour désarmer, puis sirène. C++ et MicroPython.
 - **Coffre à badge** : lecteur RC522, servomoteur et blocage après trois refus. C++.
 - **Compteur de passages** : deux détecteurs donnent le sens, un écran OLED affiche le total. C++.
+
+Trois exemples montrent ce qu'une carte garde en mémoire :
+
+- **Porte-monnaie sur badge** : le crédit est écrit dans le badge. C++.
+- **Site rangé dans la carte** : la page, le style et l'image sont des fichiers de la carte. C++.
+- **Capteur qui dort** : une mesure toutes les 5 secondes, puis la carte dort. C++ et MicroPython.
 
 Trois exemples emploient le Bluetooth :
 
@@ -312,7 +318,8 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
     `struct`, `class`, `enum`, `typedef`, `static`, fonctions
     anonymes, macros `#define` et `#ifdef`.
   - Textes : méthodes de `String`, `sprintf`, `Serial.printf`,
-    `strcpy`, `strcmp`, `atoi`…
+    `strcpy`, `strcmp`, `strtok`, `atoi`… Un pointeur `char*` avance,
+    recule et modifie le texte d'origine.
   - Temps : `delay()` dans une fonction laisse vivre le montage.
     Une boucle qui attend sans pause avance de 10 µs par tour. Elle
     ne bloque plus la page.
@@ -336,12 +343,16 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
   (uasyncio), struct, binascii, framebuf et ssd1306.
 - Un programme qui importe un autre module, ou qui contient encore les
   blancs `____` d'un exemple, passe par l'ancienne traduction vers le C++.
-- Absents en C++ : les modèles (`template`), la bibliothèque standard
-  (`std::vector`…), l'arithmétique de pointeurs et les bibliothèques
-  Arduino que le studio ne connaît pas. Un message le dit.
+- Fonctions anonymes avec leurs captures (`[x]`, `[&x]`, `[=]`, `[this]`),
+  `std::function`, `std::vector` sans itérateurs, `static_cast`.
+- Absents en C++ : les modèles (`template`), le reste de la bibliothèque
+  standard, l'arithmétique de pointeurs ailleurs que sur un texte, les
+  tâches de FreeRTOS et les bibliothèques Arduino que le studio ne
+  connaît pas. Un message le dit.
 - Bibliothèques imitées : Wire, SPI, SD, WiFi et services réseau (simulés), Servo, DHT
-  (DHT22), LiquidCrystal, TM1637, Adafruit_NeoPixel, Adafruit_SSD1306,
-  MFRC522, ArduinoJson, SoftwareSerial, EEPROM et Preferences. Preferences garde ses valeurs après un
+  (DHT11 et DHT22), LiquidCrystal, TM1637, Adafruit_NeoPixel, Adafruit_SSD1306,
+  MFRC522, ArduinoJson, SoftwareSerial, LittleFS, SPIFFS, EEPROM
+  (`read`, `write`, `put`, `get`) et Preferences. Preferences garde ses valeurs après un
   redémarrage : Atelier, « Mémoire du projet » les montre et les efface.
 - PWM des ESP32 : `ledcAttach`, `ledcWrite`, `ledcWriteTone`,
   `ledcChangeFrequency` et `analogWriteResolution`, comme dans le cœur
@@ -350,6 +361,7 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
   courbe garde la fréquence d'affichage des paramètres physiques.
 - Série. Choisis le débit du programme. Lire les commandes avec
   Serial.available(), Serial.read() ou Serial.readString().
+  Comme en vrai, readString() attend une seconde sans nouveau caractère.
   L'exemple imprime un message toutes les 50 ms pendant l'appui.
 - Instruments. Mesure d'une broche par rapport à la masse ou
   du courant d'une LED. Deux canaux analogiques ou logiques.
@@ -494,7 +506,7 @@ Limites :
 - HTTPS est simulé sans chiffrement. Le studio vérifie seulement que le
   programme règle un certificat, ou appelle `setInsecure()`.
 - MQTT : qualité de service 0.
-- `serveStatic()` n'est pas imité : le studio n'a pas de fichiers LittleFS.
+- Les fichiers servis viennent de la mémoire de la carte : voir « Fichiers de la carte ».
 - La passerelle garde huit liaisons ouvertes au plus.
 - Le refus d'une clé est annoncé après trois secondes : cette durée est
   une estimation, elle n'a pas été mesurée.
@@ -530,12 +542,54 @@ Sur une vraie carte, Zigbee demande deux réglages dans le menu Outils de l'IDE 
 Limites :
 
 - Zigbee : pas de groupes, d'effets de lumière, de mise à jour à distance, de volets, de ventilateurs ni de compteurs électriques.
-- Thread : pas de routeur de bordure vers Internet, de Matter, de DTLS ni de DNS-SD. Les fonctions brutes `ot…()` ne sont pas imitées.
+- Thread : pas de routeur de bordure vers Internet, de Matter, de DTLS ni de DNS-SD. Parmi les fonctions brutes `ot…()`, seules celles du mode de liaison et de la veille sont imitées.
 - Zigbee et Thread ne peuvent pas marcher ensemble sur la même carte.
-- Le mode veille n'est pas simulé.
+- Un objet en veille répond à sa prochaine question à son relais : `keep_alive` en Zigbee (3 s au départ), `otLinkSetPollPeriod()` en Thread. Voir « Veille des ESP32 ».
 - Aucun module MicroPython n'est imité pour ces deux réseaux.
 - Les ESP32-H21, H4 et S31 les simulent aussi. Le cœur Arduino ne propose pas encore ces puces, et le studio le dit.
 - Les durées viennent des normes. Elles n'ont pas été comparées à une vraie carte.
+
+## Fichiers de la carte
+
+Une ESP32 garde des fichiers dans sa mémoire, et une carte microSD aussi. Ils restent après un redémarrage et font partie du projet.
+
+- **En C++** : `LittleFS`, `SPIFFS` et `SD`, avec la classe `File` : ouvrir, lire, écrire, ajouter, renommer, effacer, parcourir un dossier.
+- **En MicroPython** : `open()`, `os.listdir()`, `os.remove()`, `os.stat()`…
+- **Sites Web** : `serveStatic()` et `streamFile()` envoient ces fichiers, avec le serveur simple ou asynchrone.
+- **Écran** : Atelier, « Fichiers de la carte ». Tu peux les lire, les modifier, en ajouter et les télécharger.
+
+Limites :
+
+- 400 Ko en tout par mémoire. Une vraie carte en garde souvent plus.
+- Sur une vraie ESP32, les fichiers s'envoient à part du programme, avec un outil de l'IDE Arduino.
+- Un lien de partage cherche aussi des clés dans ces fichiers. Relis-les quand même avant d'envoyer.
+
+## Mémoire des badges
+
+Un badge MIFARE Classic de 1 Ko contient 16 secteurs, protégés par deux clés. Le lecteur RC522 du studio les lit et les écrit avec la bibliothèque MFRC522 : clés, droits d'accès, blocs de valeur.
+
+Atelier, « Mémoire du badge » montre les blocs, permet de les modifier et remet un badge à neuf. Les autres types de badges ne sont pas simulés.
+
+## Veille des ESP32
+
+Une carte sur pile dort presque tout le temps. Le studio simule les deux veilles des ESP32.
+
+- **Veille profonde** : la carte s'éteint, puis relance `setup()`. Seules les variables `RTC_DATA_ATTR` et `RTC_NOINIT_ATTR` restent.
+- **Veille légère** : le programme reprend à la ligne suivante, avec toutes ses variables.
+- **Réveils** : la minuterie, une ou plusieurs broches (`ext0`, `ext1`, `gpio`) et la liaison série.
+- **Broches** : la veille profonde les relâche, sauf avec `gpio_hold_en()`. Le studio prévient quand un rappel ne tient pas pendant la veille.
+- **Radios** : le Wi-Fi et le Bluetooth se coupent. Un objet Zigbee retrouve vite son réseau au réveil.
+- **En MicroPython** : `machine.deepsleep()`, `machine.lightsleep()`, `machine.wake_reason()`, `esp32.wake_on_ext0()`, `RTC().memory()`…
+
+Atelier, « Veille de la carte » montre les réveils choisis, la mémoire gardée et les dernières veilles. « Passer au réveil » évite d'attendre.
+
+Limites :
+
+- Les réveils par une touche tactile, par le Wi-Fi, par le Bluetooth ou par le petit processeur ULP ne sont pas imités.
+- La consommation de la carte n'est pas calculée.
+- Après une veille profonde, le studio compte 250 ms avant `setup()`. C'est une valeur ronde, pas une mesure.
+- La veille des Arduino et des Pico n'est pas simulée. En MicroPython, le Pico attend seulement.
+- Aucune vraie carte n'a servi à comparer.
 
 ## Écrans couleur
 
@@ -644,10 +698,10 @@ de lecture des capteurs prennent le premier module de chaque type.
 | Module | Utilisation dans le simulateur |
 | --- | --- |
 | Potentiomètre | VCC et GND alimentés, lire SIG avec analogRead. Tourner à la souris en marche. |
-| DHT22 | Relier SDA (DATA) à un GPIO, alimenter VCC et GND. Régler les curseurs. Lire temperature() et humidity(). |
+| DHT11 ou DHT22 | Relier SDA (DATA) à un GPIO, alimenter VCC et GND. Choisir le modèle et régler les curseurs. Lire avec la bibliothèque DHT, ou temperature() et humidity(). Le DHT11 donne des nombres entiers. |
 | HC-SR04 | Alimenter le module, câbler TRIG et ECHO. Lire distance() en cm ou pulseIn(echo, HIGH) après l’impulsion TRIG. ECHO sort 5 V : sur une carte en 3,3 V, passe par deux résistances (330 et 470 Ω). Le studio lit ce pont. |
-| RC522 | Relier 3.3V, GND et les quatre signaux SPI à des GPIO distincts. Cliquer sur Passer un badge. Lire badge() pendant le passage, ou utiliser la bibliothèque MFRC522. Le numéro choisi donne ses octets : A001 devient 41 30 30 31. Un numéro de 4, 7 ou 10 octets s’écrit aussi en hexadécimal. La mémoire du badge n’est pas simulée. |
-| Servo | Alimenter V+ et GND. Relier PWM et utiliser servoWrite(4, 90) sur GPIO 4. |
+| RC522 | Relier 3.3V, GND et les quatre signaux SPI à des GPIO distincts. Cliquer sur Passer un badge. Lire badge() pendant le passage, ou utiliser la bibliothèque MFRC522. Le numéro choisi donne ses octets : A001 devient 41 30 30 31. Un numéro de 4, 7 ou 10 octets s’écrit aussi en hexadécimal. Sa mémoire se lit et s’écrit : voir « Mémoire des badges ». |
+| Servo | Alimenter V+ et GND. Relier PWM à un GPIO. Utiliser `Servo` ou `ESP32Servo` : `attach`, `write`, `writeMicroseconds`, `read`, `detach`. Le bras suit la durée de l’impulsion. Sur ESP32, `read()` rend parfois un degré de moins, comme la vraie bibliothèque. |
 | Buzzer actif | Relier 2 (+) à une sortie et 1 (−) à la masse. tone et noTone sont disponibles. |
 | LED RGB | COM au positif par défaut. Un niveau bas allume R, G ou B. Choisir Cathode pour un commun à la masse. |
 | Sept segments | COM.1 et COM.2 partagent le même potentiel. Commun positif par défaut, sélection possible de la cathode commune. A à G et DP commandent les segments et le point. |
@@ -756,6 +810,10 @@ exécuter la commande suivante si Node est déjà installé.
     node tests/couleur.cjs
     node tests/rp1.cjs
     node tests/raspberry.cjs
+    node tests/bibliotheques.cjs
+    node tests/badges.cjs
+    node tests/fichiers.cjs
+    node tests/veille.cjs
     node tests/brochages.cjs
     node tests/outils.cjs
     node tests/avr.cjs

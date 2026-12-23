@@ -142,7 +142,7 @@ function runTo(target,step){
  lastPress=stateKey
  }
  io.setTime(t)
- if(step)vm.step()
+ if(step){if(vm.sleep){sleepTick(vm);vm.now=Math.max(vm.now,vm.wake)}else vm.step();if(vm.restart)vm=vm.reboot(vm.wake,vm.restart)}
  else vm=vm.advance(t)??vm
  if(vm.dirty&&typeof save==='function'&&(!vm.savedAt||vm.now-vm.savedAt>=500)){save();vm.dirty=false;vm.savedAt=vm.now||1}
  for(const o of others){

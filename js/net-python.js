@@ -422,6 +422,9 @@ def dumps(objet, separators=None):
 
 def load(flux):
     return _json_lire(flux.read())
+
+def dump(objet, flux, separators=None):
+    flux.write(_json_ecrire(objet))
 `}
 netPython['umqtt.robust']=netPython['umqtt.simple']+`    def reconnect(self):
         while True:

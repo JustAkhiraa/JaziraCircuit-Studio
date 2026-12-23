@@ -1,6 +1,6 @@
 // MicroPython sur PyMini (pymini.js). Les modules de la carte appellent les fonctions du moteur (engine.js).
 // Ce qui n'est pas couvert ici reste traduit vers le C++ par python-translate.js, en secours.
-const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules)]
+const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules),...(typeof fileModules==='undefined'?[]:fileModules),...(typeof sleepModules==='undefined'?[]:sleepModules)]
 
 // Le programme peut-il tourner sur PyMini ? Sinon, l'ancienne traduction prend le relais.
 function pyminiReady(sources=files){
@@ -28,6 +28,7 @@ function micropython(sources=files,mainFile='main.py'){
   let run
   const options={
    pas:true,fichier:mainFile,
+   ...(typeof pyDisk==='function'?{disque:(vm.pyDisk=pyDisk(vm,sources)).table,octets:{lire:n=>vm.pyDisk.bytes(n),poser:(n,b)=>vm.pyDisk.put(n,b)}}:{}),
    avant:mainFile==='main.py'&&sources['boot.py']?[{source:sources['boot.py'],fichier:'boot.py'}]:[],
    sortie:text=>{
     vm.log.push({t:Math.max(vm.now,vm.wake),text:text+'\n'})
@@ -149,7 +150,7 @@ function pyModule(name,vm,sources,getRun){
    _serie_heure:fn('_serie_heure',()=>V.Flo(netClock(vm))),
    _pause:fn('_pause',([t],_,l)=>{sleep(n(t,l))}),
    idle:fn('idle',()=>{}),
-   lightsleep:fn('lightsleep',([t],_,l)=>{if(t)sleep(n(t,l))}),
+   ...(typeof pySleep==='function'?pySleep(V,vm,fn,n):{}),
    ...pyRtc(V,vm,fn,n),
    ...microHardware(vm,fn,n,getRun)
   },source:machineSource+microHardwareSource+pyRtcSource}),
@@ -157,16 +158,15 @@ function pyModule(name,vm,sources,getRun){
    sleep:fn('sleep',([t],_,l)=>{sleep(n(t,l)*1000)}),
    sleep_ms:fn('sleep_ms',([t],_,l)=>{sleep(n(t,l))}),
    sleep_us:fn('sleep_us',([t],_,l)=>{sleep(n(t,l)/1000)}),
-   ticks_ms:fn('ticks_ms',()=>V.Ent(Math.floor(ms()))),
-   ticks_us:fn('ticks_us',()=>V.Ent(Math.floor(ms()*1000))),
+   ticks_ms:fn('ticks_ms',()=>V.Ent(Math.floor(ms()-(vm.born||0)))),
+   ticks_us:fn('ticks_us',()=>V.Ent(Math.floor((ms()-(vm.born||0))*1000))),
    ticks_cpu:fn('ticks_cpu',()=>V.Ent(Math.floor(ms()*240000))),
    ticks_diff:fn('ticks_diff',([a,b],_,l)=>V.Ent(n(a,l)-n(b,l))),
    ticks_add:fn('ticks_add',([a,b],_,l)=>V.Ent(n(a,l)+n(b,l))),
    ...pyTime(V,vm,fn,n)
   }}),
   dht:()=>({vars:{
-   _dht_mesurer:fn('_dht_mesurer',([p],_,l)=>{hw('dhtRequire',[n(p,l)])}),
-   _dht_valeur:fn('_dht_valeur',([p,k],_,l)=>float(hw(n(k,l)?'dhthumidity':'dhttemperature',[n(p,l)])))
+   _dht_mesurer:fn('_dht_mesurer',([p],_,l)=>{hw('dhtRequire',[n(p,l)]);return V.Oct(vm.measurement.bytes)}),
   },source:dhtSource}),
   neopixel:()=>({vars:{
    _ruban:fn('_ruban',([p,count],_,l)=>V.Ent(hw('pixelBus',[n(p,l),n(count,l)]))),
@@ -225,6 +225,10 @@ function pyModule(name,vm,sources,getRun){
  const pi=typeof piModule==='function'&&sources[name+'.py']==null?piModule(name,vm,fn,n,getRun):null
  if(pi)return pi
  if(modules[name])return modules[name]()
+ const nap=typeof sleepModule==='function'&&sources[name+'.py']==null?sleepModule(name,vm,fn,n,V):null
+ if(nap)return nap
+ const disk=typeof filesModule==='function'&&sources[name+'.py']==null?filesModule(name,vm,fn,n,sources):null
+ if(disk)return disk
  const micro=sources[name+'.py']==null?microModule(name,vm,fn,n):null
  if(micro)return micro
  if(sources[name+'.py']!=null)return {source:sources[name+'.py'],fichier:name+'.py'}
@@ -257,14 +261,18 @@ const machineSource=`class Pin:
     PULL_DOWN = 1
     IRQ_RISING = 1
     IRQ_FALLING = 2
-    def __init__(self, id, mode=-1, pull=-1, value=None):
+    def __init__(self, id, mode=-1, pull=-1, value=None, hold=None):
         self._id = _broche(id)
-        self.init(mode, pull, value)
-    def init(self, mode=-1, pull=-1, value=None):
+        self.init(mode, pull, value, hold)
+    def init(self, mode=-1, pull=-1, value=None, hold=None):
+        if hold is False:
+            _tenir(self._id, False)
         if mode != -1:
             _mode(self._id, mode, pull)
         if value is not None:
             _ecrire(self._id, value)
+        if hold:
+            _tenir(self._id, True)
     def value(self, v=None):
         if v is None:
             return _lire(self._id)
@@ -411,17 +419,24 @@ class UART:
 def time_pulse_us(pin, pulse_level, timeout_us=1000000):
     return _impulsion(_id_de(pin), pulse_level, timeout_us)
 `
-const dhtSource=`class DHT22:
+// Les cinq octets du capteur, lus comme dans dht.py de MicroPython : un DHT11 ne donne que des nombres entiers.
+const dhtSource=`class DHTBase:
     def __init__(self, pin):
         self._id = pin._id
+        self.buf = [0, 0, 0, 0, 0]
     def measure(self):
-        _dht_mesurer(self._id)
-    def temperature(self):
-        return _dht_valeur(self._id, 0)
+        self.buf = _dht_mesurer(self._id)
+class DHT11(DHTBase):
     def humidity(self):
-        return _dht_valeur(self._id, 1)
-
-DHT11 = DHT22
+        return self.buf[0]
+    def temperature(self):
+        return self.buf[2]
+class DHT22(DHTBase):
+    def humidity(self):
+        return round((self.buf[0] << 8 | self.buf[1]) * 0.1, 1)
+    def temperature(self):
+        t = round(((self.buf[2] & 0x7F) << 8 | self.buf[3]) * 0.1, 1)
+        return -t if self.buf[2] & 0x80 else t
 `
 const neopixelSource=`class NeoPixel:
     def __init__(self, pin, n, bpp=3, timing=1):

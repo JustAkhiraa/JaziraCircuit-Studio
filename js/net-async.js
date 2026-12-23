@@ -4,13 +4,13 @@
 // Dans cette bibliothèque, les méthodes sont des bits : HTTP_GET | HTTP_POST désigne les deux.
 const asyncBits={HTTP_GET:1,HTTP_POST:2,HTTP_DELETE:4,HTTP_PUT:8,HTTP_PATCH:16,HTTP_HEAD:32,HTTP_OPTIONS:64,HTTP_ANY:127}
 const asyncConstants={WS_EVT_CONNECT:0,WS_EVT_DISCONNECT:1,WS_EVT_PONG:2,WS_EVT_ERROR:3,WS_EVT_DATA:4,WS_CONTINUATION:0,WS_TEXT:1,WS_BINARY:2,WS_DISCONNECT:8,WS_PING:9,WS_PONG:10,WS_DISCONNECTED:0,WS_CONNECTED:1,WS_DISCONNECTING:2,...Object.fromEntries(Object.entries(wsKinds).map(([k,v])=>['WStype_'+k,v]))}
-const asyncClasses=['AsyncWebServer','AsyncWebServerRequest','AsyncWebServerResponse','AsyncWebParameter','AsyncWebHeader','AsyncWebSocket','AsyncWebSocketClient','AsyncEventSource','AsyncEventSourceClient']
+const asyncClasses=['AsyncWebServer','AsyncWebServerRequest','AsyncWebServerResponse','AsyncWebParameter','AsyncWebHeader','AsyncWebSocket','AsyncWebSocketClient','AsyncEventSource','AsyncEventSourceClient','AsyncStaticWebHandler']
 // Type rendu par chaque fonction : t texte, b oui ou non, i adresse, sinon le nom de l'objet. Sans mention : nombre.
 const asyncTypes={
  AsyncWebServerRequest:{url:'t',host:'t',contentType:'t',arg:'t',argName:'t',header:'t',headerName:'t',pathArg:'t',methodToString:'t',hasParam:'b',hasArg:'b',hasHeader:'b',authenticate:'b',getParam:'AsyncWebParameter',getHeader:'AsyncWebHeader',client:'WiFiClient',beginResponse:'AsyncWebServerResponse',beginResponseStream:'AsyncWebServerResponse',beginResponse_P:'AsyncWebServerResponse'},
  AsyncWebParameter:{name:'t',value:'t',isPost:'b',isFile:'b'},AsyncWebHeader:{name:'t',value:'t'},
  AsyncWebSocket:{url:'t',hasClient:'b',client:'AsyncWebSocketClient',availableForWriteAll:'b',enabled:'b'},AsyncWebSocketClient:{remoteIP:'i',canSend:'b',queueIsFull:'b',server:'AsyncWebSocket'},
- AsyncWebServerResponse:{addHeader:'b'},AsyncWebServer:{},AsyncEventSource:{url:'t'},AsyncEventSourceClient:{connected:'b'}}
+ AsyncWebServerResponse:{addHeader:'b'},AsyncWebServer:{serveStatic:'AsyncStaticWebHandler'},AsyncStaticWebHandler:Object.fromEntries('setDefaultFile setCacheControl setTemplateProcessor setFilter setAuthentication setLastModified setIsDir setTryGzipFirst addMiddleware'.split(' ').map(k=>[k,'AsyncStaticWebHandler'])),AsyncEventSource:{url:'t'},AsyncEventSourceClient:{connected:'b'}}
 function asyncType(cls,op){
  const t=asyncTypes[cls]?.[op]
  return !t?cppTypes.long:t==='t'?cppTypes.string:t==='b'?cppTypes.bool:t==='i'?{k:'string',ip:true}:{k:'ptr',of:{k:'net',cls:t}}
@@ -23,6 +23,31 @@ const asyncNew=(cls,args)=>({
 }[cls]?.()||{})
 const asyncHost=v=>v?.get&&!v.net?v.get():v
 const asyncBody=(v,n)=>Array.isArray(v)?netStr(typeof n==='number'?v.slice(0,n):v).replace(typeof n==='number'?/$^/:/\0[\s\S]*$/,''):v==null||v===0?'':netStr(v)
+// Types annoncés par cette bibliothèque, quand le programme n'en donne pas.
+const asyncWebType=path=>({js:'text/javascript',mjs:'text/javascript',webp:'image/webp',ttf:'font/ttf',woff:'font/woff',woff2:'font/woff2',mp4:'video/mp4',zip:'application/octet-stream',gz:'application/octet-stream',otf:'application/octet-stream'})[(path.match(/\.([^./]+)$/)||[])[1]]||webType(path)
+// Réponse tirée d'un fichier : LittleFS et un chemin, ou un fichier déjà ouvert. null : introuvable.
+function asyncFile(vm,from,path,type,download,fn){
+ let data,out=[]
+ if(from.cls==='File'){const h=from.s;if(!h.open||h.dir)return null;data=h.data}
+ else{
+  data=fsServe(vm,from,path)
+  if(data==null&&(data=fsServe(vm,from,path+'.gz'))!=null){out.push(['Content-Encoding','gzip']);fn=null}
+  if(data==null){fsTip(vm,from.s.vol?'Le serveur cherchait « '+path+' », et ce fichier manque ou est vide.':'Le serveur envoie un fichier avant '+from.s.name+'.begin().');return null}
+ }
+ out.push(['Content-Disposition',download?'attachment; filename="'+baseOf(path).replace(/["\r\n]/g,'')+'"':'inline'])
+ return {code:200,type:type||asyncWebType(path),body:webBody(data),out,fn}
+}
+// serveStatic() : le chemin qui suit l'adresse, puis le fichier par défaut du dossier.
+function asyncStatic(vm,r,path){
+ if(!path.startsWith(r.uri))return null
+ const has=p=>{const s=r.fs?.s;return s?.vol&&[p,p+'.gz'].find(x=>s.vol.files.has(diskFind(s.vol,x)))?p:null}
+ const rest=path.slice(r.uri.length),skip=r.isDir&&!rest||rest.endsWith('/');let at=r.path+rest
+ if(!skip&&has(at))return at
+ if(!r.index)return null
+ at+=(at.endsWith('/')?'':'/')+r.index
+ return has(at)
+}
+const asyncNow=g=>{let r;do r=g.next();while(!r.done);return r.value}
 // Page à trous : %NOM% est remplacé par la réponse de la fonction du programme, %% donne %.
 function* asyncFill(vm,text,fn){
  if(!fn)return text
@@ -43,7 +68,11 @@ function* asyncMethod(vm,s,op,args,o){
    case 'begin':lan.listeners.set(me+':'+s.port,{owner:me,queue:[]});s.open=true;vm.asyncServers=[...(vm.asyncServers||[]).filter(x=>x!==o),o];return 0
    case 'end':lan.listeners.delete(me+':'+s.port);s.open=false;return 0
    case 'reset':s.routes=[];s.handlers=[];s.missing=s.body=null;return 0
-   case 'serveStatic':throw Error('serveStatic() lit des fichiers rangés dans la carte. Le studio ne les imite pas : mets la page dans un texte R"rawliteral( … )rawliteral" et envoie-la avec request->send().')
+   case 'serveStatic':{
+    const slash=x=>x[0]==='/'?x:'/'+x,uri=slash(netStr(a)),path=slash(netStr(c))
+    const h=new NetObject('AsyncStaticWebHandler',{static:true,uri:uri.replace(/\/$/,''),path:path.replace(/\/$/,''),isDir:path.endsWith('/'),fs:asyncHost(b),index:'index.htm',cache:d?netStr(d):'no-cache',fn:null,filter:null})
+    s.routes.push({static:h.s});return h
+   }
   }break
   case 'AsyncWebServerRequest':{
    const post=v=>v==null?null:!!v,find=(k,p)=>typeof k==='number'?s.params[k]:s.params.find(x=>x.name===netStr(k)&&(p==null||x.post===p)),answer=(code,type,body,out=[])=>{
@@ -56,11 +85,16 @@ function* asyncMethod(vm,s,op,args,o){
     case 'send':case 'send_P':{
      const r=asyncHost(a)
      if(r?.cls==='AsyncWebServerResponse'){answer(r.s.code,r.s.type,yield* asyncFill(vm,r.s.body,r.s.fn),r.s.out);return 0}
-     if(typeof a!=='number')throw Error('send() attend un code, un type et un texte. Le studio n’imite pas les fichiers rangés dans la carte (LittleFS, SPIFFS).')
+     if(r?.cls==='FileSystem'||r?.cls==='File'){
+      const f=asyncFile(vm,r,netStr(b),netStr(c||''),!!d,asyncFunction(vm,args[4]))
+      if(f)answer(200,f.type,yield* asyncFill(vm,f.body,f.fn),f.out);else answer(404,'text/plain','')
+      return 0
+     }
+     if(typeof a!=='number')throw Error('send() attend un code, un type et un texte, ou un fichier : send(LittleFS, "/page.html", "text/html"). beginResponse() rend un résultat vide quand le fichier manque.')
      const size=typeof d==='number'&&d>0?d:null,fn=asyncFunction(vm,size?args[4]:d)
      answer(+a,netStr(b||''),yield* asyncFill(vm,asyncBody(c,size),fn));return 0
     }
-    case 'beginResponse':case 'beginResponse_P':{const size=typeof d==='number'&&d>0?d:null,r=netNew('AsyncWebServerResponse');Object.assign(r.s,{code:+a,type:netStr(b||''),body:asyncBody(c,size),fn:asyncFunction(vm,size?args[4]:d)});return r}
+    case 'beginResponse':case 'beginResponse_P':{const from=asyncHost(a);if(from?.cls==='FileSystem'||from?.cls==='File'){const f=asyncFile(vm,from,netStr(b),netStr(c||''),!!d,asyncFunction(vm,args[4]));if(!f)return null;const r=netNew('AsyncWebServerResponse');Object.assign(r.s,f);return r}const size=typeof d==='number'&&d>0?d:null,r=netNew('AsyncWebServerResponse');Object.assign(r.s,{code:+a,type:netStr(b||''),body:asyncBody(c,size),fn:asyncFunction(vm,size?args[4]:d)});return r}
     case 'beginResponseStream':{const r=netNew('AsyncWebServerResponse');r.s.type=netStr(a);return r}
     case 'redirect':answer(+b||302,'text/plain','',[['Location',netStr(a).replace(/[\r\n]/g,'')]]);return 0
     case 'url':return s.path
@@ -95,6 +129,10 @@ function* asyncMethod(vm,s,op,args,o){
    case 'setContentLength':return 0
    case 'print':case 'write':{const x=typeof a==='number'?String.fromCharCode(a&255):asyncBody(a,b);s.body+=x;return x.length}
   }break
+  case 'AsyncStaticWebHandler':
+   if(op==='setDefaultFile')s.index=netStr(a);else if(op==='setCacheControl')s.cache=netStr(a);else if(op==='setTemplateProcessor')s.fn=asyncFunction(vm,a);else if(op==='setFilter')s.filter=asyncFunction(vm,a);else if(op==='setIsDir')s.isDir=!!a
+   else if(!asyncTypes.AsyncStaticWebHandler[op])unknownNet(o.cls,op)
+   return o
   case 'AsyncWebParameter':case 'AsyncWebHeader':switch(op){
    case 'name':return s.name
    case 'value':return s.value
@@ -144,6 +182,7 @@ function* asyncMethod(vm,s,op,args,o){
      for(const k of list)k.s.conn.send(1,text,netClock(vm));return list.length
     }
     case 'onConnect':s.fn=String(a);return 0
+    case 'onDisconnect':s.left=String(a);return 0
     case 'count':return list.length
     case 'close':for(const k of list)k.s.conn.close(1,t);return 0
     case 'connected':return +!s.conn.ended(1,t)
@@ -175,7 +214,7 @@ function asyncEvents(vm,until,out){
     }
     return true
    }
-   if(k.flux){if(!conn.ended(1,until))return true;k.flux.s.clients=k.flux.s.clients.filter(x=>x!==k.client);return false}
+   if(k.flux){if(!conn.ended(1,until))return true;if(k.flux.s.left)out.push({t:until,name:k.flux.s.left,args:[k.client]});k.flux.s.clients=k.flux.s.clients.filter(x=>x!==k.client);return false}
    const m=httpParse(conn.text(1,until));if(!m?.complete)return !conn.ended(1,until)
    const t=conn.rx[1].findLast(x=>x.t<=until)?.t??until,line=httpRequestLine(m),path=httpDecode(line.path)
    conn.take(1,until,m.used)
@@ -194,8 +233,17 @@ function asyncEvents(vm,until,out){
    if(/x-www-form-urlencoded/i.test(type)&&m.body)params.push(...(m.body.includes('=')?httpArgs(m.body):[['body',m.body]]).map(([name,value])=>({name,value,post:true})))
    const request=new NetObject('AsyncWebServerRequest',{conn,m,line,path,params,port:s.port,t,sent:false})
    // Une adresse « /api » répond aussi à « /api/… » : la première route qui convient gagne.
-   const bit=asyncBits['HTTP_'+line.method]||0,route=s.routes.find(r=>r.method&bit&&(!r.path||r.path===path||path.startsWith(r.path+'/')||r.path.endsWith('*')&&path.startsWith(r.path.slice(0,-1)))),body=route?route.body:s.body
+   const bit=asyncBits['HTTP_'+line.method]||0,files=line.method==='GET',route=s.routes.find(r=>r.static?files&&(!r.static.filter||asyncNow(vm.flow(r.static.filter,[request])))&&(r.found=asyncStatic(vm,r.static,path)):r.method&bit&&(!r.path||r.path===path||path.startsWith(r.path+'/')||r.path.endsWith('*')&&path.startsWith(r.path.slice(0,-1)))),body=route?route.body:s.body
    if(m.body&&body&&!/x-www-form-urlencoded/i.test(type)){const bytes=wsBytes(m.body);out.push({t,name:body,args:[request,[...bytes,0],bytes.length,0,bytes.length]})}
+   if(route?.static){
+    const at=route.found,h=route.static
+    out.push({t,run:()=>{
+     const f=asyncFile(vm,h.fs,at,'',false,h.fn),u=netClock(vm);if(!f)return
+     conn.send(1,httpAnswer(200,f.type,asyncNow(asyncFill(vm,f.body,f.fn)),[...f.out,['Cache-Control',h.cache]],true),u);conn.close(1,u)
+     log(lan,{t,owner:conn.ends[0]==='visiteur'?'visiteur':me,proto:'Page servie',dest:'port '+s.port,what:line.method+' '+line.target,ms:u-t,status:'200'})
+    }});return false
+   }
+   if(!route&&s.routes.some(r=>r.static)&&files)fsTip(vm,'Aucun fichier pour « '+path+' ». serveStatic() cherche dans '+[...new Set(s.routes.filter(r=>r.static).map(r=>'« '+(r.static.path||'/')+' », page par défaut '+(r.static.index||'aucune')))].join(' ; ')+'.')
    const fn=route?route.fn:s.missing
    if(fn)out.push({t,name:fn,args:[request]})
    else{conn.send(1,httpAnswer(404,'text/plain','',[],true),t);conn.close(1,t);log(lan,{t,owner:conn.ends[0]==='visiteur'?'visiteur':me,proto:'Page servie',dest:'port '+s.port,what:line.method+' '+line.target,status:'404'})}

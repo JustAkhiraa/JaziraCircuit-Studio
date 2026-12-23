@@ -5,8 +5,8 @@ function cleanTags(list){
 }
 // Champs enregistrés avec une pièce, valeurs de travail de la simulation (jamais gardées), réglages et champs du projet.
 // Tout autre champ vient d'une version plus récente ou d'un autre outil : il est mis de côté dans « garde » et revient à sa place à l'export.
-const partFields='id type x y rot color value distance temperature humidity angle cx cy rows columns position lux tolerance bounces currentMax supply limit capacitance inductance ohms kind turns frequency xAxis yAxis address threshold sheet note uid active locked enabled light activeLow explicitOnly splitRails joined channel demoKey rssi logic rawType rawId like ports wasm chipLabel controls attrs display serpentine sizeMissing pixels anodeRight rowContacts common source python garde'.split(' ')
-const partRuntime='down closed stalled speed seen prevStep moving lost key commanded phase lastTime lastStep axes out unplugged badge mode'.split(' ')
+const partFields='cards disk id type x y rot color value distance temperature humidity angle cx cy rows columns position lux tolerance bounces currentMax supply limit capacitance inductance ohms kind turns frequency xAxis yAxis address threshold sheet note uid active locked enabled light activeLow explicitOnly splitRails joined channel demoKey rssi logic rawType rawId like ports wasm chipLabel controls attrs display serpentine sizeMissing pixels anodeRight rowContacts common source python garde'.split(' ')
+const partRuntime='badgeHeld cardSeen down closed stalled speed seen prevStep moving lost key commanded phase lastTime lastStep axes out unplugged badge mode'.split(' ')
 const labFields='eeprom lockRes wrap schmitt datasheet inertia stepMax adcReal chipSteps chipPages busTime internalR watts load ppm bitsDS warm tare noise stall watch origin libraries annexes exercise notes observed expected bits reference pwmHz bounce variation limit supply tolerance deadline task events assertions nvs contacts names scope faults curve net params schemaRef autoReplay predict exo steps build garde'.split(' ')
 const projectFields='lab profiles name parts wires files activeFile enabledLibs code tags status savedAt params format modeles garde vue'.split(' ')
 // Copie d'une valeur JSON inconnue, bornée en taille et en profondeur. Rend undefined si elle ne peut pas être gardée.
@@ -57,7 +57,12 @@ function validateProject(data){
  const q={id:p.id,type:p.type,x:p.x,y:p.y,rot:[0,90,180,270].includes(p.rot)?p.rot:0,color:typeof p.color==='string'&&/^#[a-f0-9]{6}$/i.test(p.color)?p.color:'#f3262c',value:220}
  for(const field of ['value','distance','temperature','humidity','angle','cx','cy','rows','columns','position','lux','tolerance','bounces','currentMax','supply','limit','capacitance','inductance','ohms','turns','frequency','xAxis','yAxis','address','threshold'])if(Number.isFinite(p[field]))q[field]=Math.min(1e8,Math.max(-1e8,p[field]))
  for(const field of ['sheet','note','uid'])q[field]=string(p[field])
- for(const field of ['active','locked','enabled','light','activeLow','explicitOnly'])q[field]=!!p[field]
+ for(const field of ['active','locked','enabled','activeLow','explicitOnly'])q[field]=!!p[field]
+ if(p.type==='rfid'){const cards=cleanCards(p.cards);if(cards)q.cards=cards}
+ // Fichiers de la mémoire flash d'une carte, ou d'une carte microSD.
+ if(p.type==='sd'||isBoard(p)){const disk=cleanDisk(p.disk);if(disk)q.disk=disk}
+ // Cavalier du rétroéclairage retiré. Les anciens projets notaient « false » sans que personne l'ait choisi : on l'ignore.
+ if(p.type==='lcd'&&p.light==='off')q.light='off'
  if(p.splitRails)q.splitRails=true
  if(typeof outsideBoards!=='undefined'&&Object.hasOwn(outsideBoards,p.rawType||'')&&outsideBoards[p.rawType]===p.type)q.rawType=p.rawType
  for(const k of ['rawId','like'])if(typeof p[k]==='string'&&p[k]&&p[k].length<=80)q[k]=p[k]
@@ -68,7 +73,7 @@ function validateProject(data){
  if(more)q.garde=more
  if(p.type==='wifi'){q.channel=Number.isInteger(p.channel)&&p.channel>=1&&p.channel<=13?p.channel:6;q.demoKey=string(p.demoKey).slice(0,63);if(Number.isFinite(p.rssi))q.rssi=Math.max(-100,Math.min(-20,Math.round(p.rssi)))}
  if(p.type==='customChip'&&['NOT','AND','OR','XOR'].includes(p.logic))q.logic=p.logic
- if(p.type==='diode'&&Object.hasOwn(diodeKinds,p.kind||''))q.kind=p.kind
+ if(p.type==='diode'&&Object.hasOwn(diodeKinds,p.kind||'')||p.type==='dht'&&p.kind==='DHT11')q.kind=p.kind
  if(p.type==='customChip'&&p.rawType){
  requireValid(/^[a-zA-Z0-9._-]{1,100}$/.test(p.rawType)&&Array.isArray(p.ports)&&p.ports.length<=32&&p.ports.every(k=>typeof k==='string'&&/^[a-zA-Z0-9._+/-]{1,48}$/.test(k)),'la puce')
  q.ports=p.ports;q.rawType=p.rawType

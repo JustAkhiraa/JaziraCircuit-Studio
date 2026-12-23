@@ -98,7 +98,7 @@ function thChild(lan,node,parent,t){
  const gen=h.gen;lan.at(t+airDraw(lan,'promotion|'+node.owner,1,120)*1000,u=>{if(h.gen===gen&&h.role===2&&h.net)thPromote(lan,node,u)})
 }
 function thPromote(lan,node,t){
- const h=node.th;if(h.role!==2||node.sleepy)return
+ const h=node.th;if(h.role!==2||node.sleepy||h.mode&&!h.mode.full)return
  h.rid=thRid(lan,h.net,node);h.role=3;h.short=h.rid<<10;h.parent=null
  thLog(lan,t,node,'Devenu routeur',{status:'adresse '+airHex(h.short)})
 }
@@ -133,8 +133,8 @@ function thTargets(node,ip){
 }
 const thSource=(node,ip)=>{const g=ip6Parse(ip);return ip6Text(g?.[0]===0xfe80||g?.[0]===0xff02?thLink(node):g?.[6]===0xfe00?thRloc(node):thEid(node))}
 function thSend(lan,node,ip,bytes,t,run,fail){
- const to=thTargets(node,ip);if(!to.length){lan.at(t+40,u=>fail?.(u));return 0}
- for(const n of to)if(n===node)lan.at(t+.2,u=>run(n,u,null));else airSend(lan,()=>thMembers(node.th.net||{nodes:[]}),node,n,thRelay,bytes+28,t,(u,path)=>{if(n.th.on)run(n,u,path)},fail)
+ const to=thTargets(node,ip);if(!to.length){const nap=airNodes(lan).find(n=>n.asleep&&n.th&&ip6Text(thEid(n))===ip6Clean(ip));lan.at(t+40,u=>fail?.(u,nap));return 0}
+ for(const n of to)if(n===node)lan.at(t+.2,u=>run(n,u,null));else airSend(lan,()=>thMembers(node.th.net||{nodes:[]}),node,n,thRelay,bytes+28,t,(u,path)=>{if(n.th.on)run(n,u,path)},u=>fail?.(u,n))
  return to.length
 }
 function thUdp(lan,node,ip,port,from,bytes,t){
@@ -144,7 +144,7 @@ function thUdp(lan,node,ip,port,from,bytes,t){
   if(!box)return
   if(box.queue.length>=thQueue){thLog(lan,u,n,'UDP',{error:'message perdu : quatre messages attendent déjà'});return}
   box.queue.push({bytes:[...bytes],ip:src,port:from,to:ip,t:u});box.wake?.(u)
- },u=>thLog(lan,u,node,'UDP',{dest:ip,error:'personne à cette adresse, ou hors de portée'}))
+ },(u,n)=>thLog(lan,u,node,'UDP',{dest:ip,error:airWhy(n,'personne à cette adresse, ou hors de portée')}))
 }
 // CoAP : une demande (GET, POST, PUT, DELETE) et sa réponse, comme un petit HTTP sur UDP.
 const thMethods={1:'GET',2:'POST',3:'PUT',4:'DELETE'}
@@ -158,7 +158,7 @@ function thCoap(lan,node,ip,{method,path,payload=[],con=true,format=0},t,done){
    if(group&&r.code>=400)return
    thSend(lan,n,src,8+(r.payload?.length||0),v,(back,w)=>{thLog(lan,w,node,'CoAP '+name,{dest:airWho(n),status:[thCode(r.code),airRoute(way)].filter(Boolean).join(', '),ms:w-t,out:payload.length,...r.code>=400?{error:thCode(r.code)}:{}});done?.(w,{...r,ip:thSource(n,src)})})
   })
- },u=>thLog(lan,u,node,'CoAP '+name,{dest:ip,error:'personne à cette adresse, ou hors de portée'}))
+ },(u,n)=>thLog(lan,u,node,'CoAP '+name,{dest:ip,error:airWhy(n,'personne à cette adresse, ou hors de portée')}))
 }
 const thCodes={201:'2.01 créé',202:'2.02 supprimé',204:'2.04 modifié',205:'2.05 contenu',400:'4.00 demande incorrecte',404:'4.04 introuvable',405:'4.05 méthode refusée',500:'5.00 erreur du serveur'}
 const thCode=c=>thCodes[c]||Math.floor(c/100)+'.'+String(c%100).padStart(2,'0')

@@ -5,7 +5,7 @@ const viewKey='ocs-vue'
 const viewNames={montage:'Câblage',schema:'Schéma',code:'Code',serie:'Moniteur série',instruments:'Instruments'}
 const viewTools={reseau:'Réseau Wi-Fi et services',analyseur:'Analyseur logique',brochage:'Brochage des composants',blocs:'Blocs reliés au texte et temps par fonction',fiche:'Nomenclature et câblage',verification:'Vérifier le montage',broches:'État des broches',mesures:'Mesures et chronologie',rapport:'Rapport de diagnostic'}
 // Commandes proposées en lecture seule : regarder, mesurer, essayer. Le reste demande une copie.
-const viewActions=new Set([...Object.values(viewTools),'Bluetooth et téléphone virtuel','Zigbee et Thread','Écran en grand','Liaisons série','Fiche de la carte','Continuité entre deux bornes','Longueur des fils','Point de repos avant le programme','Charge d’un condensateur (RC)','Pont diviseur avec une charge','Effet de l’instrument de mesure','Seuils logiques des entrées','Moteurs sous charge','Pannes pendant la simulation','Courbe attendue et tolérance','Redémarrer','Débogage et variables','Exporter les sources ZIP','Mes projets','Exemples de montages','Confort et accessibilité','Écran et zones sûres','Catalogue des modèles','Version et mode hors ligne','Modules et firmwares Wokwi','Galerie et mesures Wokwi','Exemples Uno et essais comparés','Ordinateur hôte et microcontrôleur (LattePanda)','Commandes sur un deuxième écran'])
+const viewActions=new Set([...Object.values(viewTools),'Bluetooth et téléphone virtuel','Zigbee et Thread','Écran en grand','Mémoire du badge','Fichiers de la carte','Liaisons série','Fiche de la carte','Continuité entre deux bornes','Longueur des fils','Point de repos avant le programme','Charge d’un condensateur (RC)','Pont diviseur avec une charge','Effet de l’instrument de mesure','Seuils logiques des entrées','Moteurs sous charge','Pannes pendant la simulation','Courbe attendue et tolérance','Redémarrer','Débogage et variables','Exporter les sources ZIP','Mes projets','Exemples de montages','Confort et accessibilité','Écran et zones sûres','Catalogue des modèles','Version et mode hors ligne','Modules et firmwares Wokwi','Galerie et mesures Wokwi','Exemples Uno et essais comparés','Ordinateur hôte et microcontrôleur (LattePanda)','Commandes sur un deuxième écran'])
 
 // ── Texte du lien ──────────────────────────────────────────────────────
 const to64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
@@ -122,7 +122,8 @@ function openView(raw){
 
 // ── Protection du montage ──────────────────────────────────────────────
 // Les capteurs et les commandes bougent librement. Les pièces, les fils et les programmes reviennent à leur état d'origine.
-const viewLive=['value','temperature','humidity','distance','lux','position','xAxis','yAxis','light','angle','enabled','rssi','frequency']
+// Ce que le programme écrit dans un badge ou un fichier vit aussi le temps de la visite.
+const viewLive=['cards','disk','value','temperature','humidity','distance','lux','position','xAxis','yAxis','light','angle','enabled','rssi','frequency']
 const viewFields=p=>partFields.filter(k=>!['garde','uid'].includes(k)&&(!viewLive.includes(k)||k==='value'&&['res','capacitor','button','led'].includes(p.type)))
 const viewState=()=>JSON.stringify([parts.map(p=>viewFields(p).map(k=>p[k]??null)),wires.map(w=>w.slice(0,4)),files])
 function viewStart(link){viewOnly={link,base:JSON.stringify({parts,wires,files}),key:viewState()}}

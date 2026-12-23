@@ -138,7 +138,10 @@ function pythonSource(text){
 // Symboles connus du préprocesseur : #ifdef ESP32, #if defined(ARDUINO_ARCH_AVR)…
 function cppDefines(t=controller()?.type||''){
  const avr=['uno','nano','mega','tiny','latte','delta'].includes(t)
- return {ARDUINO:10819,...(avr?{__AVR__:1,ARDUINO_ARCH_AVR:1,F_CPU:'16000000L'}:t.startsWith('pico')?{ARDUINO_ARCH_RP2040:1}:t.startsWith('stm')?{ARDUINO_ARCH_STM32:1}:{ESP32:1,ARDUINO_ARCH_ESP32:1,ESP_ARDUINO_VERSION_MAJOR:3,...(t.startsWith('s3')?{CONFIG_IDF_TARGET_ESP32S3:1}:{})}),...(t==='uno'||t==='nano'?{__AVR_ATmega328P__:1}:{}),...(t==='mega'?{__AVR_ATmega2560__:1}:{})}
+ // Formats de printf d'inttypes.h, et famille de la puce pour les #if des exemples.
+ const formats={PRIu8:'"u"',PRIu16:'"u"',PRIu32:'"lu"',PRIi32:'"li"',PRId32:'"ld"',PRIx32:'"lx"',PRIX32:'"lX"'}
+ const chip=/^(?:s3|x3)/.test(t)?'S3':/^s2/.test(t)?'S2':/^(?:c3|xC3)$/.test(t)?'C3':/^(?:c6|xC6)$/.test(t)?'C6':/^(?:c2|c5|h2|p4)$/.test(t)?t.toUpperCase():/^esp/.test(t)?'':null
+ return {ARDUINO:10819,...formats,...(avr?{__AVR__:1,ARDUINO_ARCH_AVR:1,F_CPU:'16000000L'}:t.startsWith('pico')?{ARDUINO_ARCH_RP2040:1}:t.startsWith('stm')?{ARDUINO_ARCH_STM32:1}:{ESP32:1,ARDUINO_ARCH_ESP32:1,ESP_ARDUINO_VERSION_MAJOR:3,...(chip==null?{}:{['CONFIG_IDF_TARGET_ESP32'+chip]:1})}),...(t==='uno'||t==='nano'?{__AVR_ATmega328P__:1}:{}),...(t==='mega'?{__AVR_ATmega2560__:1}:{})}
 }
 function executable(){
  saveFile()
@@ -155,7 +158,7 @@ function boardProgram(p){
  const text=p.source||'void setup(){}\nvoid loop(){delay(10);}'
  return p.python?micropython({'main.py':text}):cppSource({'sketch.ino':text},p.type)
 }
-const libraryHeader=path=>typeof imitated!=='undefined'&&(Object.hasOwn(imitated,path)||plainHeaders.has(path.replace(/\.h$/,''))||Object.values(coreHeaders).some(l=>l.includes(path.split('/')[0].replace(/\.h$/,''))))
+const libraryHeader=path=>typeof imitated!=='undefined'&&(Object.hasOwn(imitated,path)||plainHeaders.has(path.split('/')[0].replace(/\.h$/,''))||Object.values(coreHeaders).some(l=>l.includes(path.split('/')[0].replace(/\.h$/,''))))
 function cppSource(files,type){
  const seen=new Set()
  function expand(name){
@@ -171,21 +174,5 @@ function cppSource(files,type){
  const plain=text=>typeof cppPreprocess==='function'?cppPreprocess(text,{...cppDefines(type),...typeof airDefines==='function'?airDefines(text):{}}):text.replace(/^\s*#include\s+<[^>]+>/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^/\n]+?)[ \t]*(?=\/\/|$)/gm,'const int $1=$2;')
  const screen=typeof tftSetup==='function'?tftSetup(files):''
  const source=(typeof adaptRfid==='function'?adaptRfid:t=>t)(plain(expand('sketch.ino')+'\n'+Object.keys(files).filter(name=>name.endsWith('.ino')&&name!=='sketch.ino').map(expand).join('\n')))+screen
- const motors=new Set()
- const adapted=source.replace(/\bServo\s+(\w+)\s*;/g,(_,name)=>{motors.add(name);return 'int '+name+'=0;'})
- .replace(/\b(\w+)\.(attach|write)\s*\(([^;]*)\)\s*;/g,(s,name,op,expr)=>{
- if(!motors.has(name))return s
- return op==='attach'?name+'='+expr.split(',')[0]+';':'servoWrite('+name+','+expr+');'
- })
- return adaptDht(typeof adaptOled==='function'?adaptOled(typeof adaptLCD==='function'?adaptLCD(adaptPixels(adapted,false)):adapted):typeof adaptLCD==='function'?adaptLCD(adaptPixels(adapted,false)):adapted)
-}
-function adaptDht(text){
- const objects=new Set()
- const src=text.replace(/\bDHT\s+(\w+)\s*\(\s*(\w+)\s*,\s*DHT22\s*\)\s*;/g,(_,name,pin)=>{
- objects.add(name);return 'const int '+name+' = '+pin+';'
- })
- return src.replace(/\b(\w+)\.(begin|readTemperature|readHumidity)\(\s*\)/g,(m,name,op)=>{
- if(!objects.has(name))return m
- return op==='begin'?'delay(0)':(op==='readTemperature'?'arduinoTemp':'arduinoHum')+'('+name+')'
- })
+ return source
 }

@@ -50,7 +50,9 @@ function partState(p,lit={}){
  if(p.type==='res')list.push(p.value>=1000?(p.value/1000).toLocaleString('fr-FR')+' kΩ':p.value+' Ω')
  if(roleTypes.bouton.includes(p.type))list.push(pressed.has(p.id)?'appuyé':'relâché')
  if(['pot','slider'].includes(p.type))list.push('position '+(p.value??50)+' %')
- if(p.type==='dht')list.push((p.temperature??22)+' °C',(p.humidity??54)+' % d’humidité')
+ if(vm?.tips?.has(p.id))list.push(vm.tips.get(p.id))
+ if(['lcd','lcd20','lcdParallel','lcdWide','tm','tmDP'].includes(p.type)&&vm?.screens?.has(p.id)){const seen=vm.screens.get(p.id).filter(s=>s.trim()).map(s=>'« '+s.trim()+' »');list.push(seen.length?'affiche '+seen.join(' puis '):'n’affiche rien')}
+ if(p.type==='dht')list.push(p.kind||'DHT22',(p.temperature??22)+' °C',(p.humidity??54)+' % d’humidité')
  if(p.type==='servo')list.push('angle '+(p.angle??90)+'°')
  if(p.type==='capacitor')list.push((p.capacitance||100)+' µF')
  if(p.type==='diode'){list.push(diodeKind(p).name.toLowerCase());if(vm&&Number.isFinite(io.currents?.[p.id]))list.push(Math.abs(io.currents[p.id])>1e-6?'passante, '+(io.currents[p.id]*1000).toFixed(1).replace('.',',')+' mA':'bloquée')}
@@ -59,7 +61,7 @@ function partState(p,lit={}){
  if(p.type==='sonar')list.push((p.distance??40)+' cm')
  if(p.type==='relay')list.push(p.closed?'contact fermé':'contact ouvert')
  if(vm&&(p.type==='tft'||p.type==='touch')){const text=vm.rasters?.get(p.id)?.said?.split('\n').map(s=>s.trim()).filter(Boolean).slice(-4).join(', ');list.push(text?'affiche : '+text:'aucun texte affiché')}
- if(isBoard(p))list.push(p===controller()?(vm?'programme en marche':'carte active'):'carte secondaire')
+ if(isBoard(p))list.push(p===controller()?(vm?.sleep?vm.sleep.deep?'en veille profonde':'en veille légère':vm?'programme en marche':'carte active'):'carte secondaire')
  if(p.locked)list.push('verrouillée')
  return list.join(', ')
 }

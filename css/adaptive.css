@@ -253,3 +253,9 @@ html{touch-action:manipulation}
  #top{height:68px}
  .part{min-height:96px}
 }
+/* Modèle d'un capteur : le choix remplace le nom de la pièce, à la même place. */
+#props:has(>.kind)>b{display:none}
+#props>label.kind{order:0;flex:1 1 60px;min-width:0;min-height:0;margin:0 4px;padding:0;font-size:0}
+#props>label.kind select{width:100%;max-width:110px;padding:6px 2px;font-size:12px;font-weight:600;min-height:36px}
+@media(any-pointer:coarse){#props>label.kind select{min-height:44px}}
+@container canvas (orientation:landscape) and (max-height:560px) and ((min-width:541px) or (min-aspect-ratio:13/10)){#canvas #props:not([hidden]):has(>.kind){width:308px}}

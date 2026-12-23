@@ -162,6 +162,7 @@ function jsonRead(text,{limit=10,filter=true}={}){
 }
 // Lecture directe d'un flux : port série, liaison Wi-Fi, paquet. Elle attend la suite, au plus le délai du flux.
 function* jsonStream(vm,o,opts){
+ if(o.cls==='File'){const h=o.s,text=h.open&&!h.dir&&h.read?webBody(h.data.slice(h.pos)):'',r=jsonRead(text,opts);h.pos+=rawBytes(text.slice(0,r.used)).length;return r}
  const s=o.s,usb=o.cls==='HardwareSerial'&&!s.soft&&s.unit===0
  const look=t=>usb?vm.rx:s.end?s.end.buf:s.packet!==undefined?s.packet?.data||'':s.conn?.text(s.side,t)||'',take=(n,t)=>{if(usb)vm.rx=vm.rx.slice(n);else if(s.end)s.end.buf=s.end.buf.slice(n);else if(s.packet!==undefined){if(s.packet)s.packet.data=s.packet.data.slice(n)}else s.conn?.take(s.side,t,n)}
  let last=netClock(vm),size=-1

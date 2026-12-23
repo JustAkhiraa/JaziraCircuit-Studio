@@ -28,7 +28,7 @@ function extraArt(p){
  if(type==='inductor')return path('M-48 0H48','#9a9da7',5)+rect(-30,-15,60,30,'#2f3440',6)+seq(7,i=>rect(-25+i*7.4,-17,5,34,i%2?'#c9743a':'#de8c4d',2.5))+rect(-28,-11,56,3,'#fff3',2)
  let s=rect(1,1,126,97,'#20595c',8)+rect(5,5,118,87,'#123b42',6)+connectorArt(type,layoutPins(p))
  if(type==='matrix')s+=rect(11,7,106,76,'#15141c',4)+seq(64,i=>dot(22+(i%8)*12,13+Math.floor(i/8)*9,3.8,'#773156','class="pixel"'))
- if(type==='lcd')s+=rect(8,15,112,60,'#9cc565',4,'class="lcdFace"')+txt(64,39,'JaziraCircuit',10,'#1c3629','class="lcd1"')+txt(64,59,'16 × 2',10,'#1c3629','class="lcd2"')
+ if(type==='lcd')s+=rect(8,15,112,60,'#9cc565',4,'class="lcdFace"')+lcdArt(p,['JaziraCircuit','16 × 2'])
  if(type==='keypad')s+=seq(16,i=>p.columns===3&&i%4===3?'':group(25+i%4*26,15+Math.floor(i/4)*19,rect(-11,-8,22,17,i%4===3?'#d56839':'#e5e9ec',3)+txt(0,4,'123A456B789C*0#D'[i],12,'#191a23'),'data-pad="'+i+'" style="cursor:pointer"'))
  if(type==='ldr')s+=dot(64,44,35,'#d9b469')+path('M39 32h42v8H44v9h37v9H39','#a94d25',4)
  if(type==='relay')s+=rect(12,14,61,60,'#1978c6',3)+txt(42,48,'RELAY',12)+path('M87 22v51m0-25 22-18','#eee',4,'class="relayContact"')
@@ -48,9 +48,9 @@ function moduleSettings(p){
  if(['caption','logoMark','wifi'].includes(p.type))return input('partNote',p.type==='wifi'?'Nom du réseau simulé':'Texte affiché',p.note||({wifi:'MyNetwork',logoMark:'OC',caption:'Note'})[p.type],'text','maxlength="32"')+(p.type==='wifi'?input('apChannel9','Canal',p.channel||6,'number','min="1" max="13"')+input('apKey9','Clé fictive de l’exemple',p.demoKey||'','text','maxlength="63" autocomplete="off"')+input('apSignal','Force du signal (dBm)',p.rssi??-55,'number','min="-100" max="-20"')+note('Sous -92 dBm, la carte ne voit plus le réseau. La clé figure en clair dans les exports : passe par « Partager sans les clés ».')+action('apNet','Ouvrir l’écran Réseau','wifi')+check('localAP','Activer dans le simulateur hors ligne',p.enabled):input('borderColor','Couleur du cadre',p.color||'#5848b5','color'))
  if(p.type==='customChip'&&p.wasm)return chipSettings(p)
  if(p.type==='customChip')return pick('logicMode','Logique locale · P1 et P2 vers P3',[['','Inactive'],'NOT','AND','OR','XOR'],p.logic||'')+note('Pour une puce importée, P1, P2 et P3 suivent l’ordre des premiers contacts du fichier.')+(typeof chipPanel==='function'?action('chipOpen','Utiliser un programme .wasm','chip'):'')
- if(typeof i2cDefaults!=='undefined'&&Object.hasOwn(i2cDefaults,p.type))return input('i2cAddress','Adresse I²C décimale (8 à 119)',p.address??i2cDefaults[p.type],'number','min="8" max="119"')+(p.type==='lcd'?check('screenLight','Rétroéclairage',p.light!==false)+input('cursorPos','Curseur (0 à 31)',p.position||0,'number'):'')
- if(p.type==='rfid')return input('badgeID','Numéro du badge',p.uid||'A001','text','list="badgeList" maxlength="32" spellcheck="false" autocapitalize="characters"')+'<datalist id="badgeList">'+['A001','B002','C003','ADMIN','04 A2 2B 7C'].map(v=>'<option value="'+v+'">').join('')+'</datalist>'+note('Pour la bibliothèque MFRC522 : quatre, sept ou dix octets en hexadécimal, comme 04 A2 2B 7C. Un autre texte donne le code de ses lettres.')+action('useBadge','Présenter ce badge')
- if(p.type==='lcd')return check('screenLight','Rétroéclairage',p.light!==false)+input('cursorPos','Curseur (0 à 31)',p.position||0,'number')
+ if(typeof i2cDefaults!=='undefined'&&Object.hasOwn(i2cDefaults,p.type))return input('i2cAddress','Adresse I²C décimale (8 à 119)',p.address??i2cDefaults[p.type],'number','min="8" max="119"')+(p.type==='lcd'?check('screenLight','Rétroéclairage',p.light!=='off')+input('cursorPos','Curseur (0 à 31)',p.position||0,'number'):'')
+ if(p.type==='rfid')return input('badgeID','Numéro du badge',p.uid||'A001','text','list="badgeList" maxlength="32" spellcheck="false" autocapitalize="characters"')+'<datalist id="badgeList">'+['A001','B002','C003','ADMIN','04 A2 2B 7C'].map(v=>'<option value="'+v+'">').join('')+'</datalist>'+note('Pour la bibliothèque MFRC522 : quatre, sept ou dix octets en hexadécimal, comme 04 A2 2B 7C. Un autre texte donne le code de ses lettres.')+pair(action('useBadge','Présenter ce badge'),action('badgeMem','Mémoire du badge','chip'))
+ if(p.type==='lcd')return check('screenLight','Rétroéclairage',p.light!=='off')+input('cursorPos','Curseur (0 à 31)',p.position||0,'number')
  if(p.type==='stick'||p.type==='encoder')return action('pushSwitch','Presser le bouton central')
  return ''
 }
@@ -74,9 +74,10 @@ function bindModuleSettings(p){
  else if($('chipOpen'))$('chipOpen').onclick=chipPanel
  if($('logicMode'))$('logicMode').onchange=()=>{remember();p.logic=val('logicMode');changed()}
  if($('i2cAddress'))$('i2cAddress').onchange=()=>{const n=Number(val('i2cAddress'));if(!Number.isInteger(n)||n<8||n>119)return notice('Adresse attendue entre 8 et 119.');remember();p.address=n;changed()}
+ if($('badgeMem'))$('badgeMem').onclick=()=>badgePanel(p.id)
  if(p.type==='rfid')$('useBadge').onclick=()=>{p.uid=val('badgeID').trim().slice(0,32)||'A001';save();closePanel();$('badge').click()}
  if(p.type==='lcd'){
- $('screenLight').onchange=()=>{p.light=$('screenLight').checked;updateModules();save()}
+ $('screenLight').onchange=()=>{if($('screenLight').checked)delete p.light;else p.light='off';updateModules();save()}
  $('cursorPos').oninput=()=>{p.position=Math.min(31,Math.max(0,+val('cursorPos')));updateModules();save()}
  }
  if($('pushSwitch'))$('pushSwitch').onclick=()=>{p.down=true;notice('Appui en cours');setTimeout(()=>{p.down=false;notice('Bouton relâché')},550)}
@@ -101,16 +102,7 @@ function drawExtra(p,el,get,powered){
  }
  }
  if(type==='lcd'){
- powered=powered&&busReady(p)
- const text=powered?(vm.screens?.get(p.id)?.map(s=>s.padEnd(16)).join('')??vm.lcd??''):''
- el.querySelector('.lcdFace').setAttribute('fill',p.light===false||!powered?'#768575':'#adf278')
- for(let i=0;i<2;i++){
- const node=el.querySelector('.lcd'+(i+1))
- node.setAttribute('font-family','monospace')
- const line=text.slice(i*16,i*16+16).padEnd(16)
- const j=(p.position??-1)-16*i
- node.textContent=powered&&j>=0&&j<16&&t%1000<500?line.slice(0,j)+'_'+line.slice(j+1):line
- }
+ drawLcd(p,el,powered&&busReady(p))
  }
  if(type==='stick')el.querySelector('.stickBall').setAttribute('transform','translate('+((p.xAxis??50)-50)*.4+' '+((p.yAxis??50)-50)*.4+')')
  if(type==='relay')el.querySelector('.relayContact').setAttribute('d',p.closed?'M87 22v51m0-25 22 18':'M87 22v51m0-25 22-18')
@@ -135,8 +127,6 @@ function extraCall(name,args,vm){
  switch(name){
  case 'pixelBrightness':case 'pixelBus':case 'pixelQueue':case 'pixelFlush':return pixelLibrary(name,args,vm)
  case 'screenAt':case 'screenCell':case 'pixelAt':case 'readPart':case 'wifiConnected':return localHardware(name,args,vm)
- case 'screenOp':case 'findScreen':return libraryScreen(name,args,vm)
- case 'oledOp':return oledOp(args,vm)
  case 'tftPins':vm.tftPins=args;return 0
  case 'len':return a.length
  case 'scanBus':case 'oneScan':case 'oneConvert':case 'oneRead':case 'pulseDuty':case 'pulseNs':case 'pyFloat':return serialBusCall(name,args,vm)

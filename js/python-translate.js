@@ -107,6 +107,8 @@ function readDHT(machine,pin,throwOnError=false){
  if(throwOnError)throw Error('OSError · DHT22 inaccessible. Vérifie DATA, 3V3 et GND.')
  return 0
  }
- machine.measurement={t:machine.now,temp:p.temperature??22,hum:p.humidity??54}
+ // Un DHT11 arrondit au degré ; la pièce garde sa valeur exacte.
+ const bytes=dhtBytes(p),kind=p.kind==='DHT11'?11:22,near=v=>Math.round(v*10)/10
+ machine.measurement={t:machine.now,temp:near(dhtTemp(kind,bytes)),hum:near(dhtHum(kind,bytes)),part:p,bytes}
  return 1
 }

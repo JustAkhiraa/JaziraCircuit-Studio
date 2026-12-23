@@ -97,8 +97,14 @@ function bindCards(){
   const v=netView.visit;if(!v)return ''
   if(v.r.state==='opening')return note(vm?'La carte n’a pas encore répondu…':'Simulation arrêtée.')
   if(v.r.state==='failed')return '<p class="warn">'+esc(v.r.error)+'</p>'
-  const html=/html/i.test(v.r.type)
-  return '<p>Réponse <b>'+v.r.status+' '+esc(httpText[v.r.status]||'')+'</b> en '+esc(netTime(v.r.ms))+' · '+esc(v.r.type)+'</p>'+(html?'<iframe class="netPage" sandbox="" title="Page envoyée par la carte" srcdoc="'+esc(netFrame+v.r.body)+'"></iframe>'+netLinks(v.r.body,v.path)+'<details><summary>Texte reçu</summary><pre>'+esc(v.r.body)+'</pre></details>':'<pre>'+esc(v.r.body||'(vide)')+'</pre>')
+  // Redirection : un navigateur suit seul, dix fois au plus.
+  const go=[301,302,303,307,308].includes(v.r.status)&&v.r.headers.find(([k])=>/^location$/i.test(k))?.[1]
+  if(go&&(v.hops||0)<10&&vm){
+   let to=null;try{const u=new URL(go,'http://carte'+(v.path[0]==='/'?v.path:'/'+v.path));if(u.host==='carte')to=u.pathname+u.search}catch{}
+   if(to){netView.visit={who:v.who,path:to,method:'GET',at:vm.now,hops:(v.hops||0)+1,r:netVisit(netLan(),v.who,{path:to},vm.now)};return note('La carte renvoie vers '+to+'…')}
+  }
+  const html=/html/i.test(v.r.type),page=html?netAssets(v):null
+  return '<p>Réponse <b>'+v.r.status+' '+esc(httpText[v.r.status]||'')+'</b> en '+esc(netTime(v.r.ms))+' · '+esc(v.r.type)+'</p>'+(html?'<iframe class="netPage" sandbox="" title="Page envoyée par la carte" srcdoc="'+esc(netFrame+page.body)+'"></iframe>'+page.list+netLinks(v.r.body,v.path)+'<details><summary>Texte reçu</summary><pre>'+esc(v.r.body)+'</pre></details>':'<pre>'+esc(v.r.body||'(vide)')+'</pre>')
  })
 }
 // ── WebSocket ouvert à la main vers une carte ──────────────────────────
@@ -131,6 +137,27 @@ function bindSocket(){
 }
 // La page reçue ne charge rien d'extérieur : ni image, ni script, ni feuille de style distante. Ses liens restent inertes.
 const netFrame='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><base target="_blank">'
+// Feuilles de style et images de la carte : demandées une par une, comme un navigateur, puis posées dans la page.
+function netAssets(v){
+ const from=v.path[0]==='/'?v.path:'/'+v.path,find=doc=>[...doc.querySelectorAll('link[rel~="stylesheet"][href],img[src]')].slice(0,8)
+ const full=h=>{try{const u=new URL(h,'http://carte'+from);return u.host==='carte'?u.pathname+u.search:null}catch{return null}},link=el=>full(el.getAttribute(el.tagName==='IMG'?'src':'href'))
+ const read=()=>new DOMParser().parseFromString(v.r.body,'text/html')
+ if(!v.assets)v.assets=[...new Set(find(read()).map(link).filter(Boolean))].map(path=>({path,r:null}))
+ const lan=netLan(),next=v.assets.find(a=>!a.r||a.r.state==='opening')
+ if(next&&!next.r&&lan&&vm)next.r=netVisit(lan,v.who,{path:next.path},vm.now)
+ const list=v.assets.length?'<ul class="netList">'+v.assets.map(a=>'<li class="'+(a.r?.state==='done'&&a.r.status===200?'ok':a.r&&a.r.state!=='opening'?'warn':'')+'"><b>'+esc(a.path)+'</b>'+(!a.r||a.r.state==='opening'?'demandé…':a.r.state==='failed'?esc(a.r.error):a.r.status+' '+esc(httpText[a.r.status]||'')+' · '+esc(a.r.type||'sans type'))+'</li>').join('')+'</ul>':''
+ if(next||!v.assets.length)return {body:v.r.body,list}
+ if(v.dressed==null){
+  const doc=read()
+  for(const el of find(doc)){
+   const r=v.assets.find(a=>a.path===link(el))?.r;if(r?.state!=='done'||r.status!==200)continue
+   if(el.tagName==='IMG'){if(/^image\//.test(r.type)){const raw=/[^\x00-\xff]/.test(r.body)||/svg/.test(r.type)?rawBytes(r.body):r.body;el.setAttribute('src','data:'+r.type.split(';')[0]+';base64,'+base64(raw))}}
+   else if(/css/.test(r.type)){const s=doc.createElement('style');s.textContent=r.body.replaceAll('</','<\\/');el.replaceWith(s)}
+  }
+  v.dressed=doc.documentElement.outerHTML
+ }
+ return {body:v.dressed,list}
+}
 function netLinks(html,from){
  const doc=new DOMParser().parseFromString(html,'text/html'),out=[],full=h=>{try{const u=new URL(h,'http://carte'+(from[0]==='/'?from:'/'+from));return u.host==='carte'?u.pathname+u.search:null}catch{return null}}
  for(const a of doc.querySelectorAll('a[href]')){const go=full(a.getAttribute('href'));if(go)out.push([go,'GET',a.textContent.trim()||go])}

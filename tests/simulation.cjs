@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema']
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','oled-lib','display-bus','lcd-view']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 runInNewContext(source+'\n('+verify.toString()+')()', {assert})
 console.log('Simulation vérifiée.')
@@ -26,7 +26,7 @@ function verify(){
  assert.equal(py.read(4),3.3)
  const echo=machine('void setup(){} void loop(){if(Serial.available()){Serial.print(Serial.readString());}delay(1);}',py)
  echo.rx='bonjour'
- echo.advance(10)
+ echo.advance(1100) // readString() attend une seconde que le message soit fini, comme sur une vraie carte.
  assert.equal(echo.log[0].text,'bonjour')
  assert.equal(echo.rx,'')
  assert.equal(pins.full.length,830)

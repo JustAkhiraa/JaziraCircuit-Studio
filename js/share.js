@@ -8,6 +8,7 @@ const secretKinds={cle:'Clé ou mot de passe',reseau:'Nom de réseau',utilisateu
 function secretTexts(data){
  const out=Object.entries(data.files||{}).map(([name,text])=>({where:name,text}))
  for(const p of data.parts||[])if(typeof p.source==='string')out.push({where:'Programme de la carte '+p.id,text:p.source})
+ for(const p of data.parts||[])for(const [path,text] of Object.entries(p.disk?.files||{}))if(typeof text==='string')out.push({where:'Fichier '+path+' de '+p.id,text})
  // Fichiers et champs gardés sans être lus : eux aussi peuvent contenir une valeur.
  for(const [name,text] of Object.entries(data.lab?.annexes||{}))out.push({where:name,text})
  const kept=[data.garde,data.lab?.garde,...(data.parts||[]).map(p=>p.garde)].filter(Boolean)
@@ -110,7 +111,7 @@ function shareCopy(data,list=findSecrets(data)){
  const out=structuredClone(data),hide=t=>hideSecrets(t,list),deep=v=>typeof v==='string'?hide(v):Array.isArray(v)?v.map(deep):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v
  out.files=Object.fromEntries(Object.entries(out.files||{}).map(([k,v])=>[k,hide(v)]))
  if(typeof out.code==='string')out.code=hide(out.code)
- for(const p of out.parts||[]){for(const k of ['source','note','demoKey'])if(typeof p[k]==='string')p[k]=hide(p[k])}
+ for(const p of out.parts||[]){for(const k of ['source','note','demoKey'])if(typeof p[k]==='string')p[k]=hide(p[k]);if(p.disk)p.disk=deep(p.disk)}
  for(const o of [out,...(out.parts||[])])if(o.garde)o.garde=deep(o.garde)
  for(const w of out.wires||[])for(const k of [4,5])if(typeof w[k]==='string')w[k]=hide(w[k])
  if(out.lab){
@@ -124,14 +125,14 @@ function shareCopy(data,list=findSecrets(data)){
 }
 // Noms des valeurs à renseigner encore présents dans un projet.
 function neededValues(data){
- const found=new Set(),text=JSON.stringify([data.files,data.code,(data.parts||[]).map(p=>[p.source,p.note,p.demoKey]),data.lab])
+ const found=new Set(),text=JSON.stringify([data.files,data.code,(data.parts||[]).map(p=>[p.source,p.note,p.demoKey,p.disk?.files]),data.lab])
  for(const m of text.matchAll(secretMark))found.add(m[1])
  return [...found]
 }
 function fillValues(data,values){
  const out=structuredClone(data),put=(t,code)=>typeof t==='string'?t.replace(secretMark,(all,k)=>values[k]?code?String(values[k]).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n'):String(values[k]):all):t,deep=v=>typeof v==='string'?put(v):Array.isArray(v)?v.map(deep):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v
  out.files=Object.fromEntries(Object.entries(out.files||{}).map(([k,v])=>[k,put(v,true)]))
- for(const p of out.parts||[]){p.source=put(p.source,true);for(const k of ['note','demoKey'])if(p[k])p[k]=put(p[k])}
+ for(const p of out.parts||[]){p.source=put(p.source,true);for(const k of ['note','demoKey'])if(p[k])p[k]=put(p[k]);if(p.disk)p.disk=deep(p.disk)}
  if(out.lab)out.lab=deep(out.lab)
  return out
 }

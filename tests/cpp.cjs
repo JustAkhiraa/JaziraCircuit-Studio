@@ -8,6 +8,8 @@ const files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/co
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
 const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
 const cases=JSON.parse(readFileSync(join(__dirname,'cpp-cas.json'),'utf8')),carte=JSON.parse(readFileSync(join(__dirname,'carte-s3.json'),'utf8'))
+// Fonctions anonymes, std::function et static_cast : sorties de clang, produites par outils/cpp-captures.py.
+cases.push(...JSON.parse(readFileSync(join(__dirname,'cpp-captures.json'),'utf8')))
 runInNewContext(source+"\n;let code={value:''},io;("+verify.toString()+')(cases,carte)',{cases,carte,assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
 
 function verify(cases,carte){
@@ -28,6 +30,12 @@ function verify(cases,carte){
  for(const c of carte.courbes)c.mv.forEach((mv,k)=>assert.equal(s3Millivolts(k*carte.pasBrut,c.unite,c.attenuation),mv,'courbe '+c.unite+' '+c.attenuation+' '+k))
  const pinsNow=start('void setup(){}\nvoid loop(){}').vars;assert.deepEqual([pinsNow.A0,pinsNow.A19,pinsNow.LED_BUILTIN,pinsNow.RGB_BUILTIN],[carte.noms.A0,carte.noms.A19,carte.noms.LED,carte.noms.RVB])
  const body=(text,board)=>run('void setup(){'+text+'}\nvoid loop(){}',50,board).trim()
+ // Une variable oubliée entre les crochets, changée par erreur, ou globale : le message dit quoi écrire.
+ assert.throws(()=>body('int a=2;auto f=[](){return a;};f();'),/Écris \[a\].*\[&a\]/);assert.throws(()=>body('int a=2;auto f=[a](){a=3;};f();'),/emportée par copie/)
+ assert.throws(()=>run('int a=2;\nvoid setup(){auto f=[a](){return a;};}\nvoid loop(){}'),/variable globale/);assert.throws(()=>run('static Machin x;\nvoid setup(){}\nvoid loop(){}'),/type non reconnu : Machin/)
+ // Des milliers de fonctions créées en boucle : la mémoire reste bornée, le résultat juste.
+ assert.equal(run('int n=0;\nvoid setup(){for(int i=0;i<1500;i++){auto f=[i](){n+=i;};f();}Serial.println(n);}\nvoid loop(){}').trim(),'1124250')
+ assert.equal(body('Serial.println(strlen_P("abcd"));Serial.printf("%" PRIu32 " %" PRIx32,(uint32_t)42,(uint32_t)255);'),'4\n42 ff')
  // Entiers de 16 bits sur les cartes AVR, de 32 bits ailleurs.
  assert.equal(body('int a=32767;a++;Serial.println(a);Serial.println(1000*60);Serial.println(1000L*60);Serial.println(sizeof(int));','uno'),'-32768\n-5536\n60000\n2')
  assert.equal(body('int a=32767;a++;Serial.println(a);Serial.println(1000*60);Serial.println(sizeof(int));'),'32768\n60000\n4')

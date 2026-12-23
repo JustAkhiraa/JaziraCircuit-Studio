@@ -4,7 +4,7 @@ const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
 const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','esp32-projects','pi5-projects')
+files.push('library-index','libraries','esp32-projects','memory-examples','pi5-projects')
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
 const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
 runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder})
@@ -44,7 +44,7 @@ function checks(){
 
  open('projet-coffre');advance(500);assert.deepEqual(lines(),['Firmware Version: 0x92 = v2.0','Présente un badge']);assert.equal(lit('R','V'),'00')
  const badge=(uid,ms)=>{part('L').uid=uid;part('L').badge=true;advance(400);part('L').badge=false;advance(ms)}
- const angle=()=>Math.round(io.voltage('S:SIG')*180/3.3)
+ const angle=()=>Math.round(vm.servo[signalPin(part('S'),'SIG')])
  badge('A001',500);assert.equal(lines().at(-1),'41303031 : ouvert');assert.equal(lit('R','V'),'01');assert.equal(angle(),90);advance(5000);assert.equal(lines().at(-1),'Fermé');assert.equal(angle(),0)
  badge('C003',1200);badge('C003',1200);badge('DE AD BE EF',500);assert.match(lines().at(-2),/DEADBEEF : refusé, essai 3 sur 3/);assert.equal(lines().at(-1),'Bloqué dix secondes');badge('A001',500);assert.equal(lines().at(-1),'Bloqué dix secondes');advance(10000);badge('B002',300);assert.equal(lines().at(-1),'42303032 : ouvert')
  // Un badge laissé sur le lecteur après PICC_HaltA() ne se relit pas.
@@ -65,6 +65,16 @@ function checks(){
  // Servomoteur piloté à la main : 1,5 ms sur 20 ms, soit 90 degrés.
  run('ledcAttach(4,50,14);ledcWrite(4,1229);');assert(Math.abs(vm.servo[4]-90)<.2)
  assert.throws(()=>run('ledcWrite(4,10);'),/Ajoute ledcAttach/);assert.throws(()=>run('ledcSetup(0,5000,8);'),/version 3/);assert.throws(()=>run('ledcAttach(4,40000000,8);'),/80 MHz/);assert.throws(()=>run('ledcAttach(4,50,16);','s3'),/14 bits/);assert.throws(()=>run('ledcAttach(9,5000,8);','uno'),/analogWrite/)
+ // ESP32Servo : impulsions, bornes et arrondis de la vraie bibliothèque (version 6.0.0, pas de 19,5 µs).
+ const servo=(text,board)=>{run(text,board);return said().trim().split(/\r?\n/)},near=(v,want)=>assert(Math.abs(v-want)<.6,v+' au lieu de '+want)
+ assert.deepEqual(servo('Servo s;Serial.println(s.attached());ESP32PWM::allocateTimer(0);s.setPeriodHertz(50);s.attach(4);s.write(90);Serial.println(s.read());Serial.println(s.readMicroseconds());Serial.println(s.attached());'),['0','89','1464','1']);near(vm.servo[4],90)
+ servo('Servo s;s.attach(4,1000,2000);s.write(0);');near(vm.servo[4],(1000-544)*180/1856);servo('Servo s;s.attach(4);s.write(1500);');near(vm.servo[4],92.7);servo('Servo s;s.attach(4);s.writeMicroseconds(9000);');near(vm.servo[4],180)
+ // Tableau de servos, puis arrêt des impulsions : le bras garde sa place.
+ servo('Servo s[2];s[0].attach(4);s[1].attach(5);s[0].write(30);s[1].write(150);s[0].detach();Serial.println(s[0].attached());');near(vm.servo[4],30);near(vm.servo[5],150);assert(!io.pwm[4]&&io.pwm[5]>0);assert.equal(said().trim(),'0')
+ // Carte AVR : précision d'une microseconde, impulsions dès attach(). setPeriodHertz() n'y existe pas.
+ assert.deepEqual(servo('Servo s;s.attach(4);Serial.println(s.readMicroseconds());s.write(90);Serial.println(s.readMicroseconds());Serial.println(s.read());','uno'),['1500','1472','90']);assert.throws(()=>servo('Servo s;s.setPeriodHertz(50);','uno'),/sur cette carte/)
+ assert.throws(()=>servo('Servo s;s.attach(4);s.setPeriodHertz(50);'),/avant attach/)
+ servo('ESP32PWM p;p.attachPin(4,1000,10);p.writeScaled(0.5);');assert(Math.abs(io.pwm[4]-.5)<.01)
  // Aide au stationnement : gpiozero et C++ donnent le même comportement.
   for(const py of [true,false]){
    open('pi5-distance',py);const on=n=>io.level[n]>0

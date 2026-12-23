@@ -34,7 +34,7 @@ function airNode(lan,owner,kind='carte'){
   n={owner,kind,n:k,eui,name:'',place:lan.cfg.air?.places?.[owner]||0,up:true,events:[],notes:new Set(),zb:null,th:null}
   air.nodes.set(owner,n)
  }
- n.up=!n.paused
+ n.up=!n.paused&&!n.asleep
  return n
 }
 const airWho=n=>n.kind==='carte'?typeof part==='function'&&part(n.owner)&&typeof partLabel==='function'?partLabel(part(n.owner)):n.owner:n.name
@@ -66,13 +66,23 @@ function airPath(members,from,to,relay){
  }
  return null
 }
+// Après avoir parlé, l'objet interroge vite pendant une seconde (188 ms dans OpenThread) ; sinon, il suit son rythme.
+function airPoll(to,t){
+ const p=to.poll;if(!p)return t
+ const every=t-(to.spoke??-Infinity)<1000?Math.min(188,p.every):p.every
+ return p.from+Math.ceil(Math.max(0,t-p.from)/every)*every
+}
 // Envoi d'un message : run(t) à l'arrivée, fail(t) si personne n'accuse réception.
 function airSend(lan,members,from,to,relay,bytes,t,run,fail){
  const path=airPath(members(),from,to,relay)
  if(!path){lan.at(t+airTries*airTime(bytes)+20,u=>fail?.(u));return null}
- lan.at(t+Math.max(1,path.length-1)*airTime(bytes),u=>{if(to.up&&to.place!==airOut)run(u,path);else fail?.(u)})
+ // Un objet dont la radio dort garde son courrier chez son relais, jusqu'à sa prochaine question.
+ from.spoke=t
+ lan.at(airPoll(to,t+Math.max(1,path.length-1)*airTime(bytes)),u=>{if(to.up&&to.place!==airOut)run(u,path);else fail?.(u)})
  return path
 }
+// Une carte en veille explique mieux un silence qu'un chemin coupé.
+const airWhy=(node,text)=>node?.asleep?'l’appareil est en veille':text
 // Chemin en toutes lettres, pour l'écran : « Prise → Couloir → Centrale ».
 const airRoute=path=>path?.length>2?'par '+path.slice(1,-1).map(airWho).join(' puis '):''
 
@@ -99,7 +109,7 @@ function airEvents(vm,until,out){
  for(let k=0;k<n.events.length;)if(n.events[k].t<=until)out.push({...n.events.splice(k,1)[0],ble:true});else k++
 }
 // Une fonction du programme appelée par la radio : elle va jusqu'au bout sans rendre la main.
-function airCall(vm,name,args){if(!name)return;const g=vm.flow(String(name),args);let n=0;while(!g.next().done)if(++n>20000)throw Error('Boucle trop longue dans '+name+'().')}
+function airCall(vm,name,args){if(!name)return;const g=vm.flow(String(name),args);let n=0;while(!g.next().done)if(vm.sleep?.deep||vm.restart)return;else if(++n>20000)throw Error('Boucle trop longue dans '+name+'().')}
 function airBusy(vm,op,name){if(vm.inEvent)throw Error(op+'() attend une réponse de la radio. Elle bloque la vraie carte dans une fonction appelée par '+name+'. Note ce qu’il faut faire dans une variable, puis fais-le dans loop().')}
 // Carte éteinte ou redémarrée. Le réseau rejoint reste noté dans la mémoire de la carte.
 function airOff(lan,owner,t){

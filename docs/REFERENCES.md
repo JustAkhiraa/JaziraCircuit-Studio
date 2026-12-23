@@ -134,7 +134,7 @@ Le [journal de vérification](../Natif/README.md) distingue les deux diagnostics
 - Symboles : formats [ELF](https://refspecs.linuxfoundation.org/elf/elf.pdf) et [DWARF 5](https://dwarfstd.org/dwarf5std.html). Le programme d'essai `tests/symboles-uno/` est écrit pour le studio et compilé avec le cœur AVR 1.8.8 ; il ne contient pas de code Arduino.
 - Broches série par défaut : `HardwareSerial.h` du cœur ESP32 3.3.12, cœur AVR 1.8.8 et `pins_arduino.h` du cœur RP2040.
 - PWM des ESP32 : [LEDC du cœur Arduino 3](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/ledc.html). Horloge de 80 MHz, 14 ou 20 bits selon la puce.
-- Lecteur de badges : interface publique de la bibliothèque MFRC522. Seul le numéro du badge est simulé.
+- Lecteur de badges : interface publique de la bibliothèque MFRC522. Le numéro du badge, puis sa mémoire depuis la version 0.12.1.
 - Écrans : fiches du SSD1306 et du HD44780. La police de 5 × 7 points est dessinée pour le studio.
 - MQTT : [version 3.1.1](https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html). WebSocket : [RFC 6455](https://www.rfc-editor.org/rfc/rfc6455). Heure : [RFC 5905](https://www.rfc-editor.org/rfc/rfc5905).
 - MicroPython : [asyncio](https://docs.micropython.org/en/latest/library/asyncio.html), [machine](https://docs.micropython.org/en/latest/library/machine.html). Les attentes de `tests/micro-cas.json` viennent de python3 (`outils/micropython-cas.py`).
@@ -155,3 +155,13 @@ Le [journal de vérification](../Natif/README.md) distingue les deux diagnostics
 - Durées calculées : 250 kbit/s, écoute de chaque canal, attente avant d'émettre, quatre essais. Aucune vraie carte n'a servi à comparer.
 - La portée entre pièces est une règle du studio, pas une mesure.
 - Écrans couleur : les trois exemples se compilent pour ESP32 avec Adafruit_ILI9341 1.7.1, Adafruit_FT6206 1.1.1 et TFT_eSPI 2.5.43. Le DHT22 était remplacé par une bibliothèque vide. Aucun vrai écran n'a servi à comparer.
+
+## Version 0.12.1 · 23 décembre 2026
+
+- Afficheurs et capteurs : comportements relevés dans le code public d'Adafruit_NeoPixel, Adafruit_SSD1306, DHT sensor library, LiquidCrystal, LiquidCrystal_I2C et TM1637. Le code du studio est écrit à part.
+- Badges : secteurs, droits et blocs de valeur de la norme MIFARE Classic 1K, avec l'interface publique de [MFRC522](https://github.com/miguelbalboa/rfid).
+- Fichiers : interfaces publiques de [LittleFS, SPIFFS et FS du cœur ESP32](https://github.com/espressif/arduino-esp32/tree/master/libraries) et de la bibliothèque [SD d'Arduino](https://github.com/arduino-libraries/SD).
+- Veille : [modes de veille de l'ESP32](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/sleep_modes.html), fichiers d'en-tête du cœur ESP32 3.3.12, et code de [MicroPython pour ESP32](https://github.com/micropython/micropython/tree/master/ports/esp32). Broches de réveil de chaque puce : `soc_caps.h` et `rtc_io_channel.h`.
+- Objets Thread qui dorment : rythme par défaut repris de [data_poll_sender.cpp](https://github.com/openthread/openthread/blob/main/src/core/mac/data_poll_sender.cpp).
+- Pointeurs de texte, `strtok` et fonctions anonymes : sorties comparées à clang.
+- Les trois exemples ajoutés se compilent pour ESP32. Aucune vraie carte, aucun vrai badge et aucune vraie carte microSD n'ont servi à comparer.

@@ -192,7 +192,7 @@ function drawTrace(canvas,src,{from,to,keys,analog,bus,calls=true,cursors=[],fou
  })
  // Événements : pannes, redémarrages, déclenchement, curseurs.
  const mark=(t,color,label,dash,low)=>{if(t<from||t>to)return;const x=X(t);g.strokeStyle=color;g.lineWidth=1.5;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x,0);g.lineTo(x,H-22);g.stroke();g.setLineDash([]);const m=g.measureText(label).width+8,xx=Math.min(w-m,x),yy=low?H-38:0;g.fillStyle=color;g.fillRect(xx,yy,m,15);g.fillStyle=C('base');g.fillText(label,xx+4,yy+8)}
- for(const m of tr.marks)mark(m.t,C('danger'),{fault:'Panne',back:'Rétabli',reboot:'Redémarrage',error:'Arrêt'}[m.kind]||'',[2,3],true)
+ for(const m of tr.marks)mark(m.t,C(m.kind==='sleep'||m.kind==='wake'?'soft':'danger'),{fault:'Panne',back:'Rétabli',reboot:'Redémarrage',error:'Arrêt',sleep:'Veille',wake:'Réveil'}[m.kind]||'',[2,3],true)
  if(src.hit!=null)mark(src.hit,C('lit'),'Déclenchement',[6,3])
  if(found){const x=X(found.t),x2=Math.max(x+2,X(found.to));g.fillStyle=C('green');g.globalAlpha=.25;g.fillRect(x-2,0,x2-x+4,H-22);g.globalAlpha=1}
  cursors.forEach((t,i)=>{if(t!=null)mark(t,C('fg'),'AB'[i])})

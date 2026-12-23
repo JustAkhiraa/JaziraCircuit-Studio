@@ -2,12 +2,12 @@
 // WiFi, WiFiClient, WiFiServer, WiFiUDP, HTTPClient, WebServer, PubSubClient (MQTT), ESPmDNS et ESP-NOW.
 // Chaque fonction est un générateur : un « yield » laisse avancer le temps, les autres cartes et le montage.
 
-const netClasses=new Set(['WiFiClient','WiFiClientSecure','WiFiServer','WiFiUDP','HTTPClient','WebServer','PubSubClient','NTPClient','WebSocketsClient','WebSocketsServer','MFRC522','HardwareSerial','SoftwareSerial',...tftClasses,...asyncClasses,...bleClasses,...airClasses,...airMissing])
-const netAlias={...tftAlias,NetworkClient:'WiFiClient',NetworkClientSecure:'WiFiClientSecure',NetworkServer:'WiFiServer',NetworkUDP:'WiFiUDP',Stream:'HardwareSerial',Print:'HardwareSerial',EspSoftwareSerial:'SoftwareSerial',AsyncResponseStream:'AsyncWebServerResponse',AsyncBasicResponse:'AsyncWebServerResponse',AsyncClient:'WiFiClient',WebSocketsServerCore:'WebSocketsServer'}
+const netClasses=new Set(['WiFiClient','WiFiClientSecure','WiFiServer','WiFiUDP','HTTPClient','WebServer','PubSubClient','NTPClient','WebSocketsClient','WebSocketsServer','MFRC522','Servo','ESP32PWM','HardwareSerial','SoftwareSerial','WiFiMulti',...fsClasses,...panelClasses,...tftClasses,...asyncClasses,...bleClasses,...airClasses,...airMissing])
+const netAlias={...fsAlias,...tftAlias,ESP8266WiFiMulti:'WiFiMulti',NetworkClient:'WiFiClient',NetworkClientSecure:'WiFiClientSecure',NetworkServer:'WiFiServer',NetworkUDP:'WiFiUDP',Stream:'HardwareSerial',Print:'HardwareSerial',EspSoftwareSerial:'SoftwareSerial',AsyncResponseStream:'AsyncWebServerResponse',AsyncBasicResponse:'AsyncWebServerResponse',AsyncClient:'WiFiClient',WebSocketsServerCore:'WebSocketsServer'}
 // Types lus comme des nombres, ou comme des objets fournis par la bibliothèque.
 const netInts=new Set(['wl_status_t','WiFiEvent_t','arduino_event_id_t','HTTPMethod','wifi_mode_t','esp_now_send_status_t','wifi_event_id_t','wifi_auth_mode_t','AwsEventType','WStype_t','WebRequestMethodComposite','WebRequestMethod',...bleInts,...airInts])
 const netStructs=new Set(['WiFiEventInfo_t','arduino_event_info_t','esp_now_recv_info_t','esp_now_recv_info','wifi_tx_info_t','esp_now_send_info_t','esp_now_recv_cb_t','esp_now_send_cb_t','AwsFrameInfo',...bleStructs,...airStructs])
-const netConstants={...asyncConstants,...rfidConstants,...tftConstants,...bleConstants,...airConstants,WL_NO_SHIELD:255,WL_STOPPED:254,WL_IDLE_STATUS:0,WL_NO_SSID_AVAIL:1,WL_SCAN_COMPLETED:2,WL_CONNECTED:3,WL_CONNECT_FAILED:4,WL_CONNECTION_LOST:5,WL_DISCONNECTED:6,
+const netConstants={...fsConstants,...asyncConstants,...rfidConstants,...panelConstants,...tftConstants,...bleConstants,...airConstants,WL_NO_SHIELD:255,WL_STOPPED:254,WL_IDLE_STATUS:0,WL_NO_SSID_AVAIL:1,WL_SCAN_COMPLETED:2,WL_CONNECTED:3,WL_CONNECT_FAILED:4,WL_CONNECTION_LOST:5,WL_DISCONNECTED:6,
  WIFI_OFF:0,WIFI_STA:1,WIFI_AP:2,WIFI_AP_STA:3,WIFI_MODE_NULL:0,WIFI_MODE_STA:1,WIFI_MODE_AP:2,WIFI_MODE_APSTA:3,WIFI_IF_STA:0,WIFI_IF_AP:1,WIFI_AUTH_OPEN:0,WIFI_AUTH_WEP:1,WIFI_AUTH_WPA_PSK:2,WIFI_AUTH_WPA2_PSK:3,WIFI_AUTH_WPA_WPA2_PSK:4,WIFI_AUTH_WPA3_PSK:6,WIFI_SCAN_RUNNING:-1,WIFI_SCAN_FAILED:-2,WIFI_PS_NONE:0,WIFI_PS_MIN_MODEM:1,WIFI_PS_MAX_MODEM:2,
  ARDUINO_EVENT_WIFI_READY:101,ARDUINO_EVENT_WIFI_SCAN_DONE:102,ARDUINO_EVENT_WIFI_STA_START:110,ARDUINO_EVENT_WIFI_STA_STOP:111,ARDUINO_EVENT_WIFI_STA_CONNECTED:112,ARDUINO_EVENT_WIFI_STA_DISCONNECTED:113,ARDUINO_EVENT_WIFI_STA_AUTHMODE_CHANGE:114,ARDUINO_EVENT_WIFI_STA_GOT_IP:115,ARDUINO_EVENT_WIFI_STA_GOT_IP6:116,ARDUINO_EVENT_WIFI_STA_LOST_IP:117,ARDUINO_EVENT_WIFI_AP_START:130,ARDUINO_EVENT_WIFI_AP_STOP:131,ARDUINO_EVENT_WIFI_AP_STACONNECTED:132,ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:133,ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED:134,
  WIFI_REASON_UNSPECIFIED:1,WIFI_REASON_AUTH_EXPIRE:2,WIFI_REASON_NOT_ASSOCED:7,WIFI_REASON_ASSOC_LEAVE:8,WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:15,WIFI_REASON_BEACON_TIMEOUT:200,WIFI_REASON_NO_AP_FOUND:201,WIFI_REASON_AUTH_FAIL:202,WIFI_REASON_ASSOC_FAIL:203,WIFI_REASON_HANDSHAKE_TIMEOUT:204,WIFI_REASON_CONNECTION_FAIL:205,
@@ -28,7 +28,12 @@ function netType(cls,op,args){
  if(thHelpers.has(cls))return cppTypes.bool
  if(asyncTypes[cls])return asyncType(cls,op)
  if(tftClasses.includes(cls))return tftType(cls,op)
- if(cls==='MFRC522')return op==='PICC_GetTypeName'?cppTypes.string:/^PICC_(?:Is|Read)/.test(op)?cppTypes.bool:cppTypes.int
+ if(panelClasses.includes(cls))return panelType(cls,op)
+ if(fsClasses.includes(cls))return fsType(cls,op)
+ if(cls==='WiFiMulti')return op==='addAP'?cppTypes.bool:cppTypes.int
+ if(cls==='ESP32PWM')return op==='attached'?cppTypes.bool:/^(?:read|getPin)$/.test(op)?cppTypes.int:cppTypes.float
+ if(cls==='Servo')return op==='attached'?cppTypes.bool:cppTypes.int
+ if(cls==='MFRC522')return /^(?:PICC_GetTypeName|GetStatusCodeName)$/.test(op)?cppTypes.string:/^PICC_(?:Is|Read)|^MIFARE_(?:Open|SetUid|Unbrick)|SelfTest/.test(op)?cppTypes.bool:cppTypes.int
  if(cls.startsWith('WebSockets'))return op==='remoteIP'?{k:'string',ip:true}:/^(?:send|broadcast|isConnected)/.test(op)?cppTypes.bool:cppTypes.int
  if(cls==='NTPClient')return op==='getFormattedTime'?cppTypes.string:['update','forceUpdate','isTimeSet'].includes(op)?cppTypes.bool:op==='begin'||op==='end'?cppTypes.void:cppTypes.long
  if(['getStream','getStreamPtr','getStreamRef','client'].includes(op)||cls==='WiFiServer'&&(op==='available'||op==='accept'))return {k:'net',cls:'WiFiClient'}
@@ -98,7 +103,10 @@ function netNew(cls,args=[]){
  cls=netAlias[cls]||cls
  if(airMissing.has(cls))throw Error(cls+' existe dans la vraie bibliothèque, mais le studio ne l’imite pas encore.')
  const port=args.find(a=>typeof a==='number')
- const state=airIs(cls)?airNew(cls,args):tftClasses.includes(cls)?tftNew(cls,args):asyncTypes[cls]?asyncNew(cls,args):bleTypes[cls]?bleNew(cls,args):{
+ const state=airIs(cls)?airNew(cls,args):tftClasses.includes(cls)?tftNew(cls,args):panelClasses.includes(cls)?panelNew(cls,args):fsClasses.includes(cls)?fsNew(cls):asyncTypes[cls]?asyncNew(cls,args):bleTypes[cls]?bleNew(cls,args):{
+  Servo:servoNew,
+  WiFiMulti:()=>({list:[]}),
+  ESP32PWM:pwmNew,
   MFRC522:()=>rfidNew(args.filter(a=>typeof a==='number')),
   WebSocketsClient:()=>({host:'',port:80,path:'/',conn:null,up:false,last:null,every:500,fn:null,beat:0}),
   WebSocketsServer:()=>({port:port||81,clients:new Map(),fn:null}),
@@ -124,6 +132,7 @@ function netTruth(vm,o){
  if(o?.get&&!o.net)o=o.get()
  if(!o?.net)return !!o
  if(o.s.conn!==undefined&&o.cls.startsWith('WiFiClient')){const t=netClock(vm);lanOf(vm).run(t);return !!o.s.conn&&(!o.s.conn.ended(o.s.side,t)||o.s.conn.size(o.s.side,t)>0)}
+ if(o.cls==='File')return !!o.s.open
  if(o.cls==='OThreadUDP')return !!o.s.box
  if(o.cls==='OpenThreadCLI')return !!lanOf(vm).air?.nodes.get(netOwner(vm))?.th?.cli
  return o.cls==='WiFiServer'||o.cls==='OThreadCoAPServerClass'?o.s.open:true
@@ -137,11 +146,13 @@ function* netOpen(vm,host,port,wait){
 }
 
 // ── Appels ─────────────────────────────────────────────────────────────
-const netStatic=/^(?:WiFi|MDNS|esp_now|BLEDevice)[._]/
+const netStatic=/^(?:WiFi|MDNS|esp_now|BLEDevice)[._]|^Adafruit_NeoPixel\.|^MFRC522\./
 const netGlobal=name=>netStatic.test(name)||thHelpers.has(name)||/^esp_(?:now|wifi|ble)_/.test(name)
 function* netCall(vm,name,args){
  if(thHelpers.has(name))return yield* thHelper(vm,name,args)
  if(name.startsWith('BLEDevice.'))return yield* bleDevice(vm,name.slice(10),args)
+ if(name.startsWith('Adafruit_NeoPixel.')){const r=neoStatic(name.slice(18),args);if(r===undefined)throw Error(name+'() s’appelle sur un ruban.');return r}
+ if(name.startsWith('MFRC522.'))return yield* rfidMethod(vm,rfidNew([]),name.slice(8),args,{cls:'MFRC522'})
  if(name.startsWith('esp_ble_')){if(name==='esp_ble_tx_power_set')return 0;throw Error(name+'() vient de la bibliothèque interne d’Espressif. Le studio imite BLEDevice.h.')}
  if(name.startsWith('WiFi.'))return yield* wifiCall(vm,name.slice(5),args)
  if(name.startsWith('MDNS.')){
@@ -152,6 +163,17 @@ function* netCall(vm,name,args){
  }
  if(name==='ntp.demande')return yield* ntpDirect(vm,args[0],+args[1]||1000)
  return espNowCall(vm,name,args)
+}
+// WiFiMulti : plusieurs réseaux connus, la carte choisit le plus fort qu'elle entend.
+function* multiMethod(vm,s,op,args){
+ if(op==='addAP'){const ssid=netStr(args[0]);if(!ssid||ssid.length>31)return 0;s.list.push([ssid,args[1]==null||args[1]===0?'':netStr(args[1])]);return 1}
+ if(op!=='run')throw Error('WiFiMulti n’a pas de fonction '+op+'() dans le studio.')
+ const st=netStation(vm);if(st.status===3)return 3
+ const n=yield* wifiCall(vm,'scanNetworks',[]);if(!(n>0))return 1
+ const heard=[];for(let i=0;i<n;i++){const ssid=yield* wifiCall(vm,'SSID',[i]),known=s.list.find(k=>k[0]===ssid);if(known)heard.push([yield* wifiCall(vm,'RSSI',[i]),known])}
+ yield* wifiCall(vm,'scanDelete',[]);if(!heard.length)return 1
+ heard.sort((a,b)=>b[0]-a[0]);yield* wifiCall(vm,'begin',heard[0][1])
+ yield* netUntil(vm,()=>[3,1,4].includes(st.status),netClock(vm)+(args[0]??5000));return st.status
 }
 function* wifiCall(vm,op,args){
  const s=netStation(vm),lan=lanOf(vm),[a,b,c]=args,t0=netClock(vm);lan.run(t0)
@@ -276,8 +298,14 @@ function* netMethod(vm,o,op,args,ts){
  if(o?.get&&!o.net)o=o.get()
  if(!o?.net)throw Error('Cet objet est vide : '+op+'() est impossible.')
  if(o.cls==='HardwareSerial'||o.cls==='SoftwareSerial')return yield* serialMethod(vm,o.s,op,args,o)
+ if(o.cls==='Servo')return servoMethod(vm,o.s,op,args)
+ if(o.cls==='ESP32PWM')return pwmMethod(vm,o.s,op,args)
  if(o.cls==='MFRC522')return yield* rfidMethod(vm,o.s,op,args,o)
  if(tftClasses.includes(o.cls))return yield* tftMethod(vm,o.s,op,args,o)
+ if(panelClasses.includes(o.cls))return yield* panelMethod(vm,o,op,args)
+ if(o.cls==='FileSystem')return fsMethod(vm,o,op,args)
+ if(o.cls==='File')return yield* fileMethod(vm,o,op,args)
+ if(o.cls==='WiFiMulti')return yield* multiMethod(vm,o.s,op,args)
  if(o.cls==='BluetoothSerial')return yield* btMethod(vm,o.s,op,args,o)
  if(bleTypes[o.cls])return yield* bleMethod(vm,o.s,op,args,o,ts)
  if(airIs(o.cls))return yield* airMethod(vm,o,op,args,ts)
@@ -469,6 +497,21 @@ function* httpMethod(vm,s,op,args,o){
 }
 
 // ── WebServer : la carte répond aux navigateurs et aux autres cartes ───
+// serveStatic() : une adresse de fichier doit être exacte, une adresse de dossier commence la demande.
+const webStatic=(r,line,path)=>line.method==='GET'&&(r.file?path===r.uri:path.startsWith(r.uri))
+// Fichier demandé, comme dans la vraie bibliothèque : « / » cherche index.htm, puis la version .gz.
+function webStaticFile(vm,r,path){
+ if(!r.file&&path.endsWith('/'))path+='index.htm'
+ const rest=r.file?'':path.slice(r.uri.length)
+ if(/(?:^|\/)\.{1,2}(?:\/|$)/.test(rest))return null
+ const asked=r.path+rest,type=webType(asked)
+ let data=fsServe(vm,r.fs,asked.replace(/\/{2,}/g,'/')),zip=false
+ if(data==null){data=fsServe(vm,r.fs,(asked+'.gz').replace(/\/{2,}/g,'/'));zip=data!=null}
+ if(data!=null)return {data,type,zip}
+ const page=asked.replace(/index\.htm$/,'index.html').replace(/\/{2,}/g,'/')
+ fsTip(vm,'serveStatic() cherchait « '+asked+' », et ce fichier manque.'+(page!==asked&&fsServe(vm,r.fs,page)!=null?' La bibliothèque WebServer cherche index.htm, sans « l » : renomme index.html.':''))
+ return null
+}
 function webMatch(route,path){
  if(route==='/*'||route==='*')return []
  if(!route.includes('{}'))return route===path?[]:null
@@ -483,7 +526,7 @@ function* webMethod(vm,s,op,args,o){
   const open=s.length===-1,size=s.length>=0?s.length:body.length
   const text='HTTP/1.1 '+code+' '+(httpText[code]||'')+'\r\nContent-Type: '+(type||'text/html')+'\r\n'+(open?'Transfer-Encoding: chunked\r\n':'Content-Length: '+size+'\r\n')+(s.cors?'Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: *\r\nAccess-Control-Allow-Headers: *\r\n':'')+s.out.map(([k,v])=>k+': '+v+'\r\n').join('')+'Connection: close\r\n\r\n'
   s.chunked=open;s.code=code;s.out=[]
-  s.conn.send(1,text+(open?body?body.length.toString(16)+'\r\n'+body+'\r\n':'':req.method==='HEAD'?'':body),netClock(vm))
+  s.conn.send(1,text+(open?body?body.length.toString(16)+'\r\n'+body+'\r\n':'':s.req?.method==='HEAD'?'':body),netClock(vm))
  }
  const textOf=(v,n)=>Array.isArray(v)?netStr(n!=null?v.slice(0,n):v).replace(/\0[\s\S]*$/,''):v==null||v===0?'':netStr(v)
  switch(op){
@@ -493,6 +536,17 @@ function* webMethod(vm,s,op,args,o){
   }
   case 'onNotFound':s.missing=String(a);return 0
   case 'onFileUpload':case 'addMiddleware':case 'enableDelay':case 'enableETag':return 0
+  case 'serveStatic':{
+   const uri=netStr(a),path=netStr(c),fs=b?.get&&!b.net?b.get():b,at=fsServe(vm,fs,path)
+   if(!fs?.s?.vol)fsTip(vm,'serveStatic() est appelé avant begin() : monte la mémoire de fichiers d’abord.')
+   s.routes.push({static:true,uri,path,fs,file:at!=null,cache:d?netStr(d):''});return 0
+  }
+  case 'streamFile':{
+   const f=a?.get&&!a.net?a.get():a,h=f?.s;if(f?.cls!=='File')throw Error('streamFile() attend un fichier ouvert.')
+   const data=h.open&&!h.dir&&h.read?h.data.slice(h.pos):'',type=textOf(b)
+   if(/\.gz$/.test(h.path||'')&&!/x-gzip|octet-stream/.test(type))s.out.push(['Content-Encoding','gzip'])
+   const body=webBody(data);s.length=-2;answer(+c||200,type,body);h.pos+=data.length;return data.length
+  }
   case 'removeRoute':s.routes=s.routes.filter(r=>r.path!==netStr(a));return 1
   case 'begin':if(a)s.port=+a;lan.listeners.set(me+':'+s.port,{owner:me,queue:[]});s.open=true;return 0
   case 'close':case 'stop':lan.listeners.delete(key);s.open=false;return 0
@@ -514,8 +568,11 @@ function* webMethod(vm,s,op,args,o){
    conn.take(1,t,m.used)
    const line=httpRequestLine(m),form=/x-www-form-urlencoded/i.test(m.get('Content-Type')||''),query=httpArgs(line.query),list=form?[...query,...httpArgs(m.body)]:m.body?[...query,['plain',m.body]]:query
    s.req={...line,list:m.list,args:list,body:m.body,path:httpDecode(line.path),parts:[]};s.sent=false;s.out=[];s.length=-2;s.chunked=false;s.code=0
-   const found=s.routes.find(r=>{const hit=(r.method===255||httpMethods[r.method]===line.method)&&webMatch(r.path,s.req.path);if(hit)s.req.parts=hit;return hit}),fn=found?.fn||s.missing
-   if(fn)yield* vm.flow(fn,[])
+   const found=s.routes.find(r=>{if(r.static)return webStatic(r,line,s.req.path);const hit=(r.method===255||httpMethods[r.method]===line.method)&&webMatch(r.path,s.req.path);if(hit)s.req.parts=hit;return hit})
+   // Une route de fichiers garde la demande, même quand le fichier manque : seul onNotFound() répond alors.
+   const page=found?.static?webStaticFile(vm,found,s.req.path):null,fn=page?null:found?.fn||s.missing
+   if(page){if(found.cache)s.out.push(['Cache-Control',found.cache]);if(page.zip)s.out.push(['Content-Encoding','gzip']);answer(200,page.type,webBody(page.data))}
+   else if(fn)yield* vm.flow(fn,[])
    else answer(404,'text/plain','Not found: '+s.req.path)
    if(s.chunked)conn.send(1,'0\r\n\r\n',netClock(vm))
    log(lan,{t,owner:conn.ends[0]==='visiteur'?'visiteur':me,proto:'Page servie',dest:'port '+s.port,what:line.method+' '+line.target,ms:netClock(vm)-t,...(s.sent?{status:String(s.code)}:{error:'le programme n’a rien renvoyé'})})

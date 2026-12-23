@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools']
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','oled-lib','display-bus','lcd-view','analysis-tools']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 // Le banc vient de PyMini : ses attentes ont été produites par python3.
 const cas=JSON.parse(readFileSync(join(__dirname,'pymini-cas.json'),'utf8'))
@@ -112,6 +112,10 @@ except OSError as e:
  const sensor=dhtBoard.parts.find(p=>p.type==='dht')
  assert.equal(out(),'T '+(sensor.temperature??22).toFixed(1)+' H '+(sensor.humidity??54).toFixed(1)+'\n')
  assert.ok(Math.abs(io.pwm[15]-512/1023)<1e-9)
+ // Un DHT11 donne des nombres entiers ; la classe DHT22 lirait alors des valeurs fausses, comme en vrai.
+ const small=exampleProject(1);Object.assign(small.parts.find(p=>p.type==='dht'),{kind:'DHT11',temperature:21.6,humidity:48.4})
+ load(small,dhtProgram.replace('dht.DHT22','dht.DHT11'));time(20);assert.equal(out(),'T 22 H 48\n')
+ load(small,dhtProgram);time(20);assert.equal(out(),'T 563.2 H 1228.8\n')
  const broken=exampleProject(1);broken.wires.shift()
  load(broken,dhtProgram);time(20)
  assert.match(out(),/^Erreur : DHT22 inaccessible/)

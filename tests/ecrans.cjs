@@ -66,7 +66,7 @@ async function checks(){
  const lcd=['lcd',{SDA:21,SCL:22,VCC:'VIN',GND:'GND'}]
  await group('LCD : les octets de la bibliothèque redonnent le même texte',()=>{
   start('#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27,16,2);\nvoid setup(){lcd.init();lcd.backlight();lcd.setCursor(0,0);lcd.print("Temp");lcd.setCursor(3,1);lcd.print(21.5);}\nvoid loop(){}',lcd)
-  advance(300);const shown=vm.screens.get('M');assert.equal(shown[0].trimEnd(),'Temp');assert.equal(shown[1].trimEnd(),'   21.50')
+  advance(1500);const shown=vm.screens.get('M');assert.equal(shown[0].trimEnd(),'Temp');assert.equal(shown[1].trimEnd(),'   21.50')
   const copy={};for(const f of traceFrames(io.trace,'i2c'))lcdReceive(copy,{id:'copie',type:'lcd'},f)
   assert.deepEqual([...copy.screens.get('copie')],['Temp','   21.50'])
  })

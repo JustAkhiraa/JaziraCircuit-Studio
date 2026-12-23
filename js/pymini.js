@@ -1605,7 +1605,26 @@
        fichier commence donc par l'écrire — ce que font les exercices. Les
        fichiers fournis par l'appelant (options.fichiers) sont là dès le
        départ, pour le jour où l'outil en proposera. */
-    const disque = Object.assign(Object.create(null), o.fichiers || {});
+    /* Dans le studio, o.disque est la mémoire de la carte : les fichiers
+       y restent d'une exécution à l'autre. o.octets donne les octets
+       d'un fichier pour les modes 'rb', 'wb' et 'ab'. */
+    const disque = o.disque || Object.assign(Object.create(null), o.fichiers || {});
+    const octetsDe = (nom) => {
+      if (o.octets) return Array.from(o.octets.lire(nom) || "", (c) => c.charCodeAt(0));
+      return utf8Octets(disque[nom] || "");
+    };
+    /* Une erreur du disque (dossier absent, mémoire pleine) devient une
+       OSError à la bonne ligne. */
+    const surDisque = (l, f) => {
+      try { return f(); } catch (e) {
+        if (e && (e.estPy || e.stop)) throw e;
+        throw new ErreurPy(String((e && e.message) || e), l, "OSError");
+      }
+    };
+    const poserOctets = (nom, liste) => {
+      if (o.octets) o.octets.poser(nom, liste.map((x) => String.fromCharCode(x)).join(""));
+      else disque[nom] = texteLatin(liste);
+    };
 
     const exc = (classe, args) => ({ t: "exception", classe,
       v: args && args.length ? ecrire(args[0]) : classe });
@@ -2601,7 +2620,7 @@
         if (nom === null) throw new ErreurPy("open() veut un nom de fichier.", l,
           "TypeError");
         const mode = args.length > 1 && args[1].t === "str" ? args[1].v : "r";
-        if (["r", "w", "a", "r+", "rt", "wt", "at"].indexOf(mode) < 0) {
+        if (["r", "w", "a", "r+", "rt", "wt", "at", "rb", "wb", "ab"].indexOf(mode) < 0) {
           throw new ErreurPy("open() : le mode « " + mode + " » n'est pas géré. "
             + "Les trois du cours sont 'r' (lire), 'w' (écrire en remplaçant) "
             + "et 'a' (ajouter à la fin).", l, "ValueError");
@@ -2611,9 +2630,11 @@
           throw new ErreurPy("[Errno 2] No such file or directory: '" + nom + "'", l,
             "FileNotFoundError");
         }
-        if (mode[0] === "w") disque[nom] = "";
-        if (mode[0] === "a" && !(nom in disque)) disque[nom] = "";
-        return { t: "fichier", nom, mode: mode[0], pos: 0, ouvert: true };
+        surDisque(l, () => {
+          if (mode[0] === "w") disque[nom] = "";
+          if (mode[0] === "a" && !(nom in disque)) disque[nom] = "";
+        });
+        return { t: "fichier", nom, mode: mode[0], pos: 0, ouvert: true, binaire: mode[1] === "b" };
       },
     };
 
@@ -4612,16 +4633,20 @@
               throw new ErreurPy("Ce fichier est ouvert en écriture : on n'y lit "
                 + "pas.", l, "OSError");
             }
-            const s = contenu(), reste = s.slice(cible.pos);
-            cible.pos = s.length;
-            return Str(reste);
+            const s = cible.binaire ? octetsDe(f) : contenu();
+            /* read(n) : au plus n caractères, ou n octets en mode 'rb'. */
+            const n = args.length && args[0].t !== "none" ? num(args[0]) : -1;
+            const fin = n < 0 ? s.length : Math.min(s.length, cible.pos + n);
+            const reste = s.slice(cible.pos, fin);
+            cible.pos = Math.max(cible.pos, fin);
+            return cible.binaire ? Oct(reste) : Str(reste);
           }
           /* readlines() GARDE le « \n » de chaque ligne : c'est pour
              cela qu'on écrit souvent .strip() derrière. */
           case "readlines": {
             exige();
-            const s = contenu();
-            cible.pos = s.length;
+            const s = contenu().slice(cible.pos);
+            cible.pos += s.length;
             return Lst(s.length ? s.split(/(?<=\n)/).map(Str) : []);
           }
           /* readline() rend une chaîne VIDE à la fin du fichier — et
@@ -4642,11 +4667,19 @@
               throw new ErreurPy("Ce fichier est ouvert en lecture : on n'y écrit "
                 + "pas. Ouvrez-le en mode 'w' ou 'a'.", l, "OSError");
             }
+            if (cible.binaire) {
+              if (!args.length || args[0].t !== "bytes") {
+                throw new ErreurPy("En mode binaire, write() veut des octets : "
+                  + "b'...' ou bytes([1, 2]).", l, "TypeError");
+              }
+              surDisque(l, () => poserOctets(f, octetsDe(f).concat(Array.from(args[0].v))));
+              return Ent(args[0].v.length);
+            }
             if (!args.length || args[0].t !== "str") {
               throw new ErreurPy("write() veut du texte. Pour écrire un nombre : "
                 + "str(n).", l, "TypeError");
             }
-            disque[f] = contenu() + args[0].v;
+            surDisque(l, () => { disque[f] = contenu() + args[0].v; });
             return Ent(args[0].v.length);
           }
           case "writelines": {
@@ -4658,11 +4691,12 @@
               if (e.t !== "str") {
                 throw new ErreurPy("writelines() veut des textes.", l, "TypeError");
               }
-              disque[f] = contenu() + e.v;
+              surDisque(l, () => { disque[f] = contenu() + e.v; });
             }
             return Nul;
           }
           case "close": cible.ouvert = false; return Nul;
+          case "flush": return Nul;
           case "seek": cible.pos = args.length ? num(args[0]) : 0; return Nul;
           case "tell": return Ent(cible.pos);
         }
@@ -5378,7 +5412,8 @@
          courante, et elle rend les lignes une par une, « \n » compris
          — comme readlines(). */
       if (x.t === "fichier") {
-        const s = disque[x.nom] === undefined ? "" : disque[x.nom];
+        const s = (disque[x.nom] === undefined ? "" : disque[x.nom]).slice(x.pos);
+        x.pos += s.length;
         return s.length ? s.split(/(?<=\n)/).map(Str) : [];
       }
       /* Un objet se parcourt si sa classe le dit : __iter__ rend une

@@ -6,13 +6,19 @@ const zbClasses=['ZigbeeCore',...Object.keys(zbKinds)]
 // Classes de la vraie bibliothèque que le studio n'imite pas : le message le dit au lieu de parler de faute de frappe.
 const zbMissing=['ZigbeeAnalog','ZigbeeBinary','ZigbeeMultistate','ZigbeeWindowCovering','ZigbeeElectricalMeasurement','ZigbeeFanControl','ZigbeeHeatPump']
 const zbInts=['zigbee_role_t','zb_power_source_t','ZigbeeLevelStepDirection','ZigbeeWindowCoveringType']
-const zbStructs=['zigbee_scan_result_t','zb_device_params_t','esp_zb_zcl_addr_t','esp_zb_ieee_addr_t','esp_zb_radio_config_t','esp_zb_host_config_t','esp_zb_cfg_t']
+const zbStructs=['zigbee_scan_result_t','zb_device_params_t','esp_zb_zcl_addr_t','esp_zb_ieee_addr_t','esp_zb_radio_config_t','esp_zb_host_config_t']
 const zbConstants={ZIGBEE_COORDINATOR:0,ZIGBEE_ROUTER:1,ZIGBEE_END_DEVICE:2,ZB_SCAN_RUNNING:-1,ZB_SCAN_FAILED:-2,ZB_POWER_SOURCE_UNKNOWN:0,ZB_POWER_SOURCE_MAINS:1,ZB_POWER_SOURCE_BATTERY:3,
- ZIGBEE_LEVEL_STEP_UP:0,ZIGBEE_LEVEL_STEP_DOWN:1,ESP_ZB_TRANSCEIVER_ALL_CHANNELS_MASK:0x07fff800,ZB_BEGIN_TIMEOUT_DEFAULT:30000,ZIGBEE_DEFAULT_COORDINATOR_CONFIG:0,ZIGBEE_DEFAULT_ROUTER_CONFIG:1,ZIGBEE_DEFAULT_ED_CONFIG:2,
+ ZIGBEE_LEVEL_STEP_UP:0,ZIGBEE_LEVEL_STEP_DOWN:1,ESP_ZB_TRANSCEIVER_ALL_CHANNELS_MASK:0x07fff800,ZB_BEGIN_TIMEOUT_DEFAULT:30000,
  ZIGBEE_COLOR_CAPABILITY_HUE_SATURATION:1,ZIGBEE_COLOR_CAPABILITY_X_Y:8,ZIGBEE_COLOR_CAPABILITY_COLOR_TEMP:16}
 // Type rendu : b oui ou non, t texte, f décimal, v rien, l liste. Sans mention : nombre.
 const zbReturns={begin:'b',start:'v',stop:'v',initialized:'b',started:'b',connected:'b',bound:'b',addEndpoint:'b',setManufacturerAndModel:'b',setPowerSource:'b',setBatteryPercentage:'b',setBatteryVoltage:'b',reportBatteryPercentage:'b',
  getLightState:'b',getPowerOutletState:'b',getBoundDevices:'l',readManufacturer:'t',readModel:'t',formatIEEEAddress:'t',formatShortAddress:'t',getScanResult:'l',enrolled:'b',epAllowMultipleBinding:'b',isDeviceBound:'b',addHumiditySensor:'v',addTimeCluster:'b'}
+// esp_zb_cfg_t : les réglages de départ, avec les champs et les valeurs de ZigbeeCore.h.
+const zbInt=(name,bits=32)=>({name,type:{k:'int',bits,un:1}}),zbPart=(name,type)=>({name,type:{k:'obj',name:type}}),zbFields=(name,fields)=>[name,{name,fields,methods:new Map(),ctors:[]}]
+const zbConfigs=()=>[zbFields('esp_zb_zczr_cfg_t',[zbInt('max_children',8)]),zbFields('esp_zb_zed_cfg_t',[zbInt('ed_timeout',8),zbInt('keep_alive')]),
+ zbFields('zb_nwk_cfg_t',[zbPart('zczr_cfg','esp_zb_zczr_cfg_t'),zbPart('zed_cfg','esp_zb_zed_cfg_t')]),
+ zbFields('esp_zb_cfg_t',[zbInt('esp_zb_role'),zbInt('install_code_policy',8),zbPart('nwk_cfg','zb_nwk_cfg_t')])]
+const zbConfigNew=role=>({$:'esp_zb_cfg_t',esp_zb_role:role,install_code_policy:0,nwk_cfg:{$:'zb_nwk_cfg_t',zczr_cfg:{$:'esp_zb_zczr_cfg_t',max_children:10},zed_cfg:{$:'esp_zb_zed_cfg_t',ed_timeout:0,keep_alive:3000}}})
 function zbType(cls,op){
  // getLightState() lit une valeur ici, ou la demande à l'ampoule quand c'est un interrupteur.
  if(/Switch$/.test(cls)&&/^get(?:Light|Temp)/.test(op))return cppTypes.void
@@ -36,7 +42,9 @@ function* zbCore(vm,o,op,args){
    if(z.started||z.busy){zbNote(node,'Zigbee.begin() est appelé deux fois : le second appel est ignoré.');return 0}
    airBusy(vm,'Zigbee.begin','Zigbee')
    if(node.th?.up)throw Error('Zigbee et Thread se partagent la même radio. Ce programme lance déjà Thread : choisis l’un des deux.')
-   const role=a==null?2:+a
+   const held=a?.get&&!a.$?a.get():a,cfg=held?.$==='esp_zb_cfg_t'?held:null,role=cfg?cfg.esp_zb_role:a==null?2:+a
+   // Un objet en veille interroge son relais à ce rythme (keep_alive, 3 s au départ).
+   z.poll=Math.max(100,cfg?.nwk_cfg.zed_cfg.keep_alive||3000);node.poll=role===2&&z.idle===false?{from:t,every:z.poll}:null
    if(![0,1,2].includes(role))throw Error('Rôle Zigbee inconnu. Écris ZIGBEE_COORDINATOR, ZIGBEE_ROUTER ou ZIGBEE_END_DEVICE.')
    if(!z.eps.length)zbNote(node,'Aucun point d’accès : appelle Zigbee.addEndpoint(&objet) avant Zigbee.begin().')
    if(b)zbLeave(lan,node,t)
@@ -79,7 +87,9 @@ function* zbCore(vm,o,op,args){
   case 'start':node.paused=false;node.up=true;return 1
   case 'formatIEEEAddress':return airEui([...a].slice(0,8).reverse())
   case 'formatShortAddress':return '0x'+(+a&0xffff).toString(16).toUpperCase().padStart(4,'0')
-  case 'setRxOnWhenIdle':case 'getRxOnWhenIdle':case 'setDebugMode':case 'getDebugMode':case 'setRadioConfig':case 'setHostConfig':case 'onGlobalDefaultResponse':case 'setNVRAMChannelMask':return 1
+  case 'setRxOnWhenIdle':z.idle=!!a;return 0
+  case 'getRxOnWhenIdle':return +(z.idle!==false)
+  case 'setDebugMode':case 'getDebugMode':case 'setRadioConfig':case 'setHostConfig':case 'onGlobalDefaultResponse':case 'setNVRAMChannelMask':return 1
  }
  throw Error('Zigbee.'+op+'() n’est pas imitée par le studio.')
 }

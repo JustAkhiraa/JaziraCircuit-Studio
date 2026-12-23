@@ -15,7 +15,7 @@ function moduleArt(p){
  const leads=connectorArt(t)
  if(t==='rgb')return '<g class="rgbLamp">'+led('#c6d3e2',true)+'</g>'+leads
  let s=peripheral(t)
- if(t==='dht')s=rect(23,-7,74,91,'url(#plastic)',6,'stroke="#959ea7"')+dot(60,3,6,'#bec4cd')+seq(30,i=>rect(30+i%5*12,15+Math.floor(i/5)*9,9,6,'#626c77',1))+txt(60,78,'DHT22',9,ink)
+ if(t==='dht')s=rect(23,-7,74,91,'url(#plastic)',6,'stroke="#959ea7"')+dot(60,3,6,'#bec4cd')+seq(30,i=>rect(30+i%5*12,15+Math.floor(i/5)*9,9,6,'#626c77',1))+txt(60,78,p.kind==='DHT11'?'DHT11':'DHT22',9,ink)
  if(t==='sonar')s+=seq(2,i=>dot(32+i*56,40,22,alu)+dot(32+i*56,40,17,'#17191b')+seq(49,j=>dot(20+i*56+j%7*4,28+Math.floor(j/7)*4,1,'#666')))+txt(60,78,'HC-SR04',9)
  if(t==='rfid')s+=txt(40,70,'RC522',10)+smd(21,17,5)
  if(t==='buzz')s+=txt(83,69,'+',13)
@@ -39,6 +39,8 @@ function moduleFields(p){
  html+=`<label class="slider">${name} <input data-range="${key}" type="range" min="${min}" max="${max}" value="${current}"><output>${current} ${unit}</output></label>`
  }
  if(p.type==='rfid')html+=b('badge','Passer un badge','wire','Passer un badge')
+ // Le choix du modèle tient la place du nom de la pièce : la barre garde une seule ligne de boutons.
+ if(p.type==='dht')html=pick('dhtKind','Modèle',[['DHT22','DHT22'],['DHT11','DHT11']],p.kind||'DHT22').replace('<label','<label class="kind"')+html
  if(p.type==='oled')html+='<span>SSD1306 · 128 × 64</span>'
  return html
 }
@@ -46,10 +48,13 @@ function moduleControls(p){
  if(!p)return
  if($('commonMode'))$('commonMode').onchange=()=>{remember();p.common=val('commonMode');changed()}
  if($('triggerLevel'))$('triggerLevel').onchange=()=>{remember();p.activeLow=val('triggerLevel')==='low';changed()}
+ if($('dhtKind'))$('dhtKind').onchange=()=>{remember();if(val('dhtKind')==='DHT11')p.kind='DHT11';else delete p.kind;changed()}
+ if($('badge'))badgeButton(p)
  if($('badge'))$('badge').onclick=()=>{
+ if(p.badgeHeld)return holdBadge(p,false)
  p.badge=true
  $('badge').querySelector('span').textContent='Badge détecté'
- setTimeout(()=>{p.badge=false;if($('badge'))$('badge').querySelector('span').textContent='Passer un badge'},1300)
+ setTimeout(()=>{if(p.badgeHeld)return;p.badge=false;badgeButton(p)},1300)
  }
  $('props').querySelectorAll('[data-range]').forEach((el,i)=>{
  const key=el.dataset.range
@@ -165,7 +170,7 @@ function moduleCall(name,a,b,io,vm,pixel){
  }
  return 0
  }
- if(name==='servoWrite'){delete io.pwm[a];io.level[a]=Math.max(0,Math.min(180,b))*logicVoltage()/180;return 0}
+ if(name==='servoWrite'){delete io.pwm[a];delete vm.servo?.[a];io.level[a]=Math.max(0,Math.min(180,b))*logicVoltage()/180;return 0}
  if(name==='badge')return Number(!!p.badge&&moduleReady(p,io))
  if(!moduleReady(p,io))throw Error('Vérifie l’alimentation et les fils de signal du '+catalog[p.type].name+'.')
  return p[name]??ranges[type].find(r=>r[0]===name)[4]

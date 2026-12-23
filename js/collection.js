@@ -100,7 +100,7 @@ function faceKit(t,w,c,body,face){
  }
  if(t==='tm'||t==='tmDP'){
  const bars=['M3 0H14','M17 3V16','M17 22V35','M3 38H14','M0 22V35','M0 3V16','M3 19H14']
- face=rect(7,6,w-14,64,ink,4)+rect(11,10,w-22,56,'#131622',2)+seq(4,i=>group(c-44+i*22+(i>=2?5:0),19,bars.map(d=>path(d,'#392831',3,'class="tmBar"')).join('')+(t==='tmDP'?dot(20,38,1.3,'#592831'):'')))+(t==='tm'?dot(c,32,1.7,'#592831')+dot(c,44,1.7,'#592831'):'')
+ face=rect(7,6,w-14,64,ink,4)+rect(11,10,w-22,56,'#131622',2)+seq(4,i=>group(c-44+i*22+(i>=2?5:0),19,bars.map(d=>path(d,'#392831',3,'class="tmBar"')).join('')+(t==='tmDP'?dot(20,38,1.5,'#392831','class="tmDot"'):'')))+(t==='tm'?dot(c,32,1.7,'#392831','class="tmDot"')+dot(c,44,1.7,'#392831','class="tmDot"'):'')
  }
  return body+face
 }

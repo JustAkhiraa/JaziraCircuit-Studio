@@ -99,7 +99,7 @@ function diagramData(data,py,native=false){
  if(p.type==='res')attrs.value=String(p.value)
  if(p.type==='led'){attrs.color=p.color||'red';if(!p.anodeRight)attrs.flip='1'}
  if(['button','smallButton'].includes(p.type))Object.assign(attrs,{color:'green',key:'B'})
- if(p.type==='dht')Object.assign(attrs,{temperature:String(p.temperature??20),humidity:String(p.humidity??55)})
+ if(p.type==='dht')Object.assign(attrs,{temperature:String(p.temperature??20),humidity:String(p.humidity??55),...(p.kind==='DHT11'?{kind:'DHT11'}:{})})
  if(['pot','slider'].includes(p.type))attrs.value=String(Math.round((p.value??50)*10.23))
  if(p.type==='sonar')attrs.distance=String(p.distance??40)
  if(isBoard(p)){
@@ -240,7 +240,7 @@ function fromDiagram(d,sources={},{report}={}){
  if(t==='led'){ports.set(p.id+':K',p.id+':K');q.anodeRight=![true,'true','1',1].includes(attrs.flip);q.x+=22;q.y+=70;q.color=palette[exchangeColors.indexOf(attrs.color)]||attrs.color}
  if(t==='res'){q.x+=q.rot===90?9:48;q.y+=q.rot===90?48:9;q.value=Number(attrs.value??1000);if(!Number.isFinite(q.value))throw Error('Résistance en ohms attendue.')}
 
- if(t==='dht'){q.temperature=bounded(attrs.temperature??20,-40,80);q.humidity=bounded(attrs.humidity??55,0,100)}
+ if(t==='dht'){q.temperature=bounded(attrs.temperature??20,-40,80);q.humidity=bounded(attrs.humidity??55,0,100);if(attrs.kind==='DHT11')q.kind='DHT11'}
  if(t==='pot'||t==='slider')q.value=bounded((attrs.value??512)/10.23,0,100)
  if(t==='sonar')q.distance=bounded(attrs.distance??40,2,400)
  for(const k of layoutPins(q))pos.set(p.id+':'+k.id,position(q,k.x,k.y))

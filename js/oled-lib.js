@@ -1,16 +1,6 @@
-// Bibliothèque Adafruit_SSD1306 (point 42) : le croquis garde ses appels d'origine, le studio les traduit.
+// Bibliothèque Adafruit_SSD1306 (point 42) : display-lib.js reçoit les appels du croquis, ce fichier dessine.
 // Les dessins vont dans une mémoire de 128 × 64 points ; l'écran ne change qu'à l'appel de display(), comme en vrai.
 const oledConstants={SSD1306_SWITCHCAPVCC:2,SSD1306_EXTERNALVCC:1,SSD1306_WHITE:1,SSD1306_BLACK:0,SSD1306_INVERSE:2,WHITE:1,BLACK:0,INVERSE:2}
-function adaptOled(text){
- const names=new Set()
- let out=text.replace(/\bAdafruit_SSD1306\s+(\w+)\s*\(([^;]*)\)\s*;/g,(_,name,args)=>{
-  names.add(name)
-  const [w,h]=args.split(',').map(s=>s.trim())
-  return 'int '+name+'=oledOp(0,"new",'+(w||128)+','+(h||64)+');'
- })
- for(const name of names)out=out.replace(new RegExp('\\b'+name+'\\.(\\w+)\\s*\\(\\s*\\)','g'),'oledOp('+name+',"$1")').replace(new RegExp('\\b'+name+'\\.(\\w+)\\s*\\(','g'),'oledOp('+name+',"$1",')
- return out
-}
 // Écran câblé à l'adresse demandée, ou le premier écran prêt.
 function oledPart(m,address){
  return parts.find(p=>p.type==='oled'&&(address==null||(p.address??60)===address)&&moduleReady(p,m.port)&&busReady(p))||null
@@ -56,14 +46,33 @@ function oledOp(args,m){
   case 'drawFastHLine':hline(a[0],a[1],a[2],a[3]);return 0
   case 'drawFastVLine':for(let k=0;k<a[2];k++)set(a[0],a[1]+k,a[3]);return 0
   case 'drawLine':line(...a.slice(0,4).map(Math.round),a[4]);return 0
-  case 'drawRect':case 'drawRoundRect':{
-   const [x,y,rw,rh]=a,c=op==='drawRect'?a[4]:a[5]
+  case 'drawRoundRect':case 'fillRoundRect':{
+   const [x,y,rw,rh]=a.slice(0,4).map(Math.round),r=Math.max(0,Math.min(Math.round(a[4]),Math.floor(Math.min(rw,rh)/2))),c=a[5],edge=new Array(rh).fill(0)
+   // Bords arrondis : le retrait de chaque ligne vient d'un quart de cercle au point milieu.
+   for(let i=0,j=r,d=1-r;i<=j;){for(const [u,v] of [[i,j],[j,i]])if(r-u>=0&&r-u<rh)edge[r-u]=Math.max(0,r-v);i++;if(d<0)d+=2*i+1;else{j--;d+=2*(i-j)+1}}
+   for(let k=0;k<r;k++)edge[rh-1-k]=edge[k]
+   for(let k=0;k<rh;k++){
+    const from=edge[k],n=rw-2*from
+    if(op==='fillRoundRect')hline(x+from,y+k,n,c)
+    else if(!k||k===rh-1)hline(x+from,y+k,n,c)
+    else{const next=Math.max(1,(k<rh/2?edge[k-1]:edge[k+1])-from);hline(x+from,y+k,next,c);hline(x+rw-from-next,y+k,next,c)}
+   }
+   return 0
+  }
+  case 'drawRect':{
+   const [x,y,rw,rh,c]=a
    if(rw<=0||rh<=0)return 0
    hline(x,y,rw,c);if(rh>1)hline(x,y+rh-1,rw,c)
    for(let k=1;k<rh-1;k++){set(x,y+k,c);if(rw>1)set(x+rw-1,y+k,c)}
    return 0
   }
-  case 'fillRect':case 'fillRoundRect':{const c=op==='fillRect'?a[4]:a[5];for(let k=0;k<a[3];k++)hline(a[0],a[1]+k,a[2],c);return 0}
+  case 'writePixel':set(a[0],a[1],a[2]);return 0
+  case 'getPixel':{let [x,y]=a.map(Math.round);if(o.turn===1)[x,y]=[w-1-y,x];else if(o.turn===2){x=w-1-x;y=h-1-y}else if(o.turn===3)[x,y]=[y,h-1-x];return x>=0&&x<w&&y>=0&&y<h?buf[y*w+x]:0}
+  case 'drawChar':drawGlyph(set,a[0],a[1],a[2]&255,a[3],a[4]===a[3]?null:a[4],Math.max(1,a[5]||1));return 0
+  case 'setFont':if(!a[0])return 0;throw Error('Les polices ajoutées (setFont) ne sont pas imitées. Garde la police d’origine et change setTextSize().')
+  case 'getRotation':return o.turn
+  case 'startWrite':case 'endWrite':return 0
+  case 'fillRect':{const c=a[4];for(let k=0;k<a[3];k++)hline(a[0],a[1]+k,a[2],c);return 0}
   case 'fillScreen':buf.fill(a[0]?1:0);return 0
   case 'drawCircle':case 'fillCircle':{
    // Cercle au point milieu : un huitième calculé, puis les symétries.
@@ -105,11 +114,13 @@ function oledOp(args,m){
    for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const on=data[j*row+(i>>3)]>>(7-(i&7))&1;if(on)set(x+i,y+j,c);else if(back!=null)set(x+i,y+j,back)}
    return 0
   }
-  case 'print':case 'println':case 'write':{
+  case 'write':if(typeof a[0]==='number')a[0]=[a[0]&255]
+  case 'print':case 'println':{
    // Les lettres sont dessinées point par point. Les lignes de texte servent à la lecture de l'écran à voix haute.
-   const s=a.length?(typeof a[0]==='number'&&a[1]!=null?a[0].toFixed(+a[1]):String(a[0])):'',row=Math.floor(o.cy/8),col=Math.floor(o.cx/(6*o.size))
-   if(s&&row>=0&&row<8){const old=(o.rows[row]||'').padEnd(col);o.rows[row]=(old.slice(0,col)+s+old.slice(col+s.length)).slice(0,21)}
-   for(const code of glyphBytes(s)){
+   const s=Array.isArray(a[0])?String.fromCharCode(...a[0].slice(0,a[1]??a[0].length)):a.length?String(a[0]):''
+   const note=(text,y=o.cy,x=o.cx)=>{const row=Math.floor(y/8),col=Math.floor(x/(6*o.size));if(text&&row>=0&&row<8){const old=(o.rows[row]||'').padEnd(col);o.rows[row]=(old.slice(0,col)+text+old.slice(col+text.length)).slice(0,21)}}
+   s.replace(/\r/g,'').split('\n').forEach((text,i)=>note(text,o.cy+i*8*o.size,i?0:o.cx))
+   for(const code of Array.isArray(a[0])?a[0].slice(0,a[1]??a[0].length):glyphBytes(s)){
     if(code===10){o.cx=0;o.cy+=8*o.size;continue}
     if(code===13)continue
     if(o.wrap&&o.cx+6*o.size>W){o.cx=0;o.cy+=8*o.size}
@@ -118,7 +129,24 @@ function oledOp(args,m){
    if(op==='println'){o.cx=0;o.cy+=8*o.size}
    return s.length
   }
-  case 'dim':case 'stopscroll':case 'startscrollright':case 'startscrollleft':case 'cp437':return 0
+  case 'dim':case 'stopscroll':case 'startscrollright':case 'startscrollleft':case 'startscrolldiagright':case 'startscrolldiagleft':case 'ssd1306_command':case 'cp437':return 0
   default:throw Error('Méthode non prise en charge : display.'+op+'().')
  }
+}
+// Mémoire de l'écran telle que la bibliothèque la range : un octet pour huit points, de haut en bas.
+function oledMemory(m,handle){
+ const {w,h,buf}=m.oleds[handle-1],ram=Array(w*Math.ceil(h/8)).fill(0)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(buf[y*w+x])ram[(y>>3)*w+x]|=1<<(y&7)
+ return ram
+}
+// getTextBounds() : place prise par un texte, avec le passage à la ligne.
+function oledBounds(m,handle,text,x,y){
+ const o=m.oleds[handle-1],W=o.turn&1?o.h:o.w,cw=6*o.size,ch=8*o.size;let cx=x,cy=y,left=1e6,right=-1e6,low=1e6,high=-1e6
+ for(const code of glyphBytes(cppText(text))){
+  if(code===10){cx=0;cy+=ch;continue}
+  if(code===13)continue
+  if(o.wrap&&cx+cw>W){cx=0;cy+=ch}
+  left=Math.min(left,cx);right=Math.max(right,cx+cw-1);low=Math.min(low,cy);high=Math.max(high,cy+ch-1);cx+=cw
+ }
+ return right<left?[x,y,0,0]:[left,low,right-left+1,high-low+1]
 }

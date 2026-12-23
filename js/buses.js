@@ -1,7 +1,7 @@
 // Traduction ligne par ligne afin de garder la correspondance avec l'éditeur.
 function adaptSensors(text){
  const buses=new Map(),one=new Map(),servos=new Map(),ow=new Map()
- return adaptPixels(text,true).split('\n').map(line=>{
+ return adaptPixels(text).split('\n').map(line=>{
  const s=line.trim().replace(/\s+#.*$/,''),indent=line.slice(0,line.length-line.trimStart().length)
  let m=s.match(/^(\w+)\s*=\s*(?:machine\.)?(?:Soft)?I2C\((.*)\)$/)
  if(m){

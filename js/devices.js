@@ -49,45 +49,7 @@ function localHardware(name,args,m){
  const full=lines[b].padEnd(width)
  lines[b]=(full.slice(0,a)+String(c)+full.slice(a+String(c).length)).slice(0,width)
  }
- m.screens.set(id,lines);m.version=(m.version||0)+1
- return 0
-}
-function adaptLCD(text){
- const objects=new Map()
- const source=text.replace(/\b(LiquidCrystal_I2C|LiquidCrystal|TM1637Display)\s+(\w+)\s*\(([^;]+)\)\s*;/g,(_,type,id,params)=>{
- const keys=params.split(',').map(s=>s.trim())
- objects.set(id,type)
- return 'int '+id+'=findScreen("'+type+'",'+keys.join(',')+');'
- })
- return source.replace(/\b(\w+)\.(init|begin|backlight|clear|setCursor|print|showNumberDec|setBrightness)\s*\(([^;]*)\)\s*;/g,(raw,id,op,args)=>{
- if(!objects.has(id))return raw
- return 'screenOp('+id+',"'+op+'"'+(args.trim()?','+args:'')+');'
- })
-}
-function libraryScreen(name,[type,...args],m){
- if(name==='findScreen'){
- const candidates=parts.filter(p=>{
- if(type==='LiquidCrystal_I2C')return ['lcd','lcd20'].includes(p.type)&&(p.address??39)===args[0]&&moduleReady(p,m.port)&&busReady(p)
- const tm=type==='TM1637Display'
- if(!(tm?['tm','tmDP']:['lcdParallel','lcdWide']).includes(p.type)||!peripheralReady(p,m.port))return false
- return requiredBus[p.type].split(' ').every((k,i)=>signalPin(p,k,m.port)===args[i])
- })
- if(candidates.length!==1)throw Error('Vérifie l’adresse ou le brochage de l’afficheur.')
- return candidates[0].id
- }
- const id=type,[operation,x,y]=args
- m.cursors??=new Map()
- const screen=parts.find(p=>p.id===id)
- if(screen&&typeof lcdBus==='function'&&screen.type.startsWith('lcd'))lcdBus(m,screen,operation,x,y)
- if(operation==='clear'||operation==='init'||operation==='begin'){m.cursors.set(id,[0,0]);return localHardware('screenAt',[id],m)}
- if(operation==='setCursor')m.cursors.set(id,[x,y])
- if(operation==='setBrightness'){m.brightness??=new Map();m.brightness.set(id,(Math.min(7,Math.max(0,+x))+1)/8);return 0}
- if(operation==='showNumberDec'){const text=String(x).padStart(4,y?'0':' ');if(screen&&typeof tmBus==='function')tmBus(m,screen,text);return localHardware('screenAt',[id,text],m)}
- if(operation==='print'){
- const [col,row]=m.cursors.get(id)||[0,0]
- localHardware('screenCell',[id,col,row,x],m)
- m.cursors.set(id,[col+String(x).length,row])
- }
+ m.screens.set(id,lines);m.lcdViews?.delete(id);m.segments?.delete(id);m.version=(m.version||0)+1
  return 0
 }
 function chipOutputs(p,map,root,drive){
@@ -164,25 +126,15 @@ function pixelMeter(m,id){
  const [r,g,b]=(m.frames.get(id)?.[0]||'rgb(0,0,0)').match(/\d+/g).map(Number)
  return {hz,watts:(r*.08+g*.065+b*.065)/255}
 }
-function adaptPixels(source,python){
+// Ancienne traduction de Python : neopixel vers les fonctions du studio.
+function adaptPixels(source){
  const objects=new Set()
- if(python)return source.split('\n').map(line=>{
+ return source.split('\n').map(line=>{
  const m=line.match(/^(\s*)(\w+)\s*=\s*(?:neopixel\.)?NeoPixel\((?:machine\.)?Pin\((\w+)\),\s*(\w+)\)\s*$/)
  if(m){objects.add(m[2]);return m[1]+m[2]+' = pixelBus('+m[3]+','+m[4]+')'}
  return line.replace(/^(\s*)(\w+)\[([^\]]+)\]\s*=\s*\((.+)\)\s*$/,(s,indent,id,index,rgb)=>objects.has(id)?indent+'pixelQueue('+id+','+index+','+rgb+')':s)
  .replace(/^(\s*)(\w+)\.(fill|write)\((.*)\)\s*$/,(s,indent,id,op,rgb)=>objects.has(id)?indent+(op==='write'?'pixelFlush('+id+')':'pixelQueue('+id+',-1,'+rgb.replace(/^\((.*)\)$/,'$1')+')'):s)
  }).join('\n')
- return source.replace(/\bAdafruit_NeoPixel\s+(\w+)\s*(?:=\s*Adafruit_NeoPixel\s*)?\(\s*([^,;]+?)\s*,\s*([^,;)]+?)\s*(?:,[^;]*)?\)\s*;/g,(_,id,n,pin)=>{
- objects.add(id);return 'int '+id+'=pixelBus('+pin+','+n+');'
- }).replace(/\b(\w+)\.(begin|clear|show|setPixelColor|fill|setBrightness)\s*\(([^;]*)\)\s*;/g,(raw,id,op,params)=>{
- if(!objects.has(id))return raw
- const rgb=params.replace(/\b\w+\.Color\(([^()]*)\)/,'$1')
- if(op==='begin')return 'delay(0);'
- if(op==='show')return 'pixelFlush('+id+');'
- if(op==='setBrightness')return 'pixelBrightness('+id+','+params+');'
- if(op==='clear')return 'pixelQueue('+id+',-1,0,0,0);'
- return 'pixelQueue('+id+','+(op==='fill'?'-1,':'')+rgb+');'
- })
 }
 function pixelLibrary(name,[pin,index,r,g,b],m){
  m.pixelBuffers??=new Map()

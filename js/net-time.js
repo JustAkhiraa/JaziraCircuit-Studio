@@ -216,7 +216,6 @@ function pyRtc(V,vm,fn,n){
 }
 const pyRtcSource=`
 class RTC:
-    _memoire = b''
     def __init__(self, id=0, datetime=None):
         if datetime is not None:
             self.init(datetime)
@@ -228,8 +227,8 @@ class RTC:
         _rtc_regler(date)
     def memory(self, data=None):
         if data is None:
-            return RTC._memoire
-        RTC._memoire = data.encode() if isinstance(data, str) else bytes(data)
+            return _rtc_memoire()
+        _rtc_ranger(data.encode() if isinstance(data, str) else bytes(data))
 `
 const ntptimeSource=`import time as _temps
 host = 'pool.ntp.org'

@@ -144,7 +144,7 @@ function zbReport(lan,ep,key,t){
  for(const l of ep.links){
   n++
   zbSend(lan,ep.node,l.node,8,t,(u,path)=>{const goal=zbGoal(l);zbLog(lan,u,ep.node,'Rapport : '+zbValues[key].name.toLowerCase(),{dest:airWho(l.node),status:[zbShow(key,value),airRoute(path)].filter(Boolean).join(', '),ms:u-t,out:8});(goal?.hook||l.node.zb?.hook)?.value?.(ep,key,value,u)},
-   u=>zbLog(lan,u,ep.node,'Rapport : '+zbValues[key].name.toLowerCase(),{dest:airWho(l.node),error:'pas d’accusé : aucun chemin'}))
+   u=>zbLog(lan,u,ep.node,'Rapport : '+zbValues[key].name.toLowerCase(),{dest:airWho(l.node),error:airWhy(l.node,'pas d’accusé : aucun chemin')}))
  }
  return n
 }
@@ -157,7 +157,7 @@ function zbOrder(lan,from,goal,order,value,t,answer){
   if(!ep||need&&!zbHas(ep,need)){zbLog(lan,u,from,'Ordre : '+zbOrders[order],{...say,error:'non compris par cet appareil'});return answer?.(u,'refus')}
   zbLog(lan,u,from,'Ordre : '+zbOrders[order],{...say,status:[value==null?'':order==='color'?value.join(' '):value,airRoute(path)].filter(v=>v!=='').join(', '),ms:u-t})
   zbApply(lan,ep,order,value,u);answer?.(u,null)
- },u=>{zbLog(lan,u,from,'Ordre : '+zbOrders[order],{...say,error:'pas d’accusé : aucun chemin'});answer?.(u,'perdu')})
+ },u=>{zbLog(lan,u,from,'Ordre : '+zbOrders[order],{...say,error:airWhy(to,'pas d’accusé : aucun chemin')});answer?.(u,'perdu')})
 }
 function zbApply(lan,ep,order,value,t){
  if(order==='identify'){ep.hook?.identify?.(value,t);return}
@@ -170,7 +170,7 @@ function zbApply(lan,ep,order,value,t){
 }
 // Lecture d'une valeur : aller, puis retour. done(t, valeur) reçoit undefined si rien ne revient.
 function zbRead(lan,from,goal,key,t,done){
- const lost=u=>{zbLog(lan,u,from,'Lecture : '+(zbValues[key]?.name.toLowerCase()||key),{dest:airWho(goal.node),error:'pas de réponse'});done(u)}
+ const lost=u=>{zbLog(lan,u,from,'Lecture : '+(zbValues[key]?.name.toLowerCase()||key),{dest:airWho(goal.node),error:airWhy(goal.node,'pas de réponse')});done(u)}
  zbSend(lan,from,goal.node,5,t,u=>{
   const ep=zbGoal(goal),known=ep&&(zbHas(ep,key)||key in ep||key==='range')
   zbSend(lan,goal.node,from,10,u+2,v=>{const got=known?key==='range'?ep.range:zbHas(ep,key)?ep.v[key]:ep[key]:undefined;zbLog(lan,v,from,'Lecture : '+(zbValues[key]?.name.toLowerCase()||{maker:'fabricant',model:'modèle',range:'limites'}[key]||key),{dest:airWho(goal.node),ms:v-t,...known?{status:zbValues[key]?zbShow(key,got):key==='range'?'reçues':String(got)}:{error:'valeur absente'}});done(v,got,ep)},lost)
@@ -245,7 +245,7 @@ function zbObject(lan,key,t=0){
 // Ordre envoyé par un interrupteur (carte ou objet) à tout ce qui lui est relié.
 function zbPress(lan,ep,order,value,t){
  for(const l of ep.links){
-  if(l.node.hub)zbSend(lan,ep.node,l.node,3,t,u=>{zbLog(lan,u,ep.node,'Ordre : '+zbOrders[order],{dest:airWho(l.node),ms:u-t,out:3});zbHubGot(lan,l.node.hub,ep,order,value,u)},u=>zbLog(lan,u,ep.node,'Ordre : '+zbOrders[order],{dest:airWho(l.node),error:'pas d’accusé : aucun chemin'}))
+  if(l.node.hub)zbSend(lan,ep.node,l.node,3,t,u=>{zbLog(lan,u,ep.node,'Ordre : '+zbOrders[order],{dest:airWho(l.node),ms:u-t,out:3});zbHubGot(lan,l.node.hub,ep,order,value,u)},u=>zbLog(lan,u,ep.node,'Ordre : '+zbOrders[order],{dest:airWho(l.node),error:airWhy(l.node,'pas d’accusé : aucun chemin')}))
   else zbOrder(lan,ep.node,l,order,value,t,ep.answer)
  }
  return ep.links.length

@@ -161,7 +161,8 @@ function extendedArt(p){
  let face=''
  if(['chip','driver'].includes(s))face=chip(c-39,19,78,40,9)+txt(c,44,title,13)
  if(['lcd','screen','sd','text','wifi','mark'].includes(s))face=rect(10,12,w-20,54,s==='lcd'?'#99cf82':'#101622',4)+txt(c,36,'',11,s==='lcd'?'#182714':'#59ddee','class="v4output"')+txt(c,52,'',10,s==='lcd'?'#182714':'#59ddee','class="v4line"')
- if(['lcd20','lcdWide'].includes(t))face=rect(9,9,w-18,62,'#b4d782',3)+['v4output','v4line','v4row3','v4row4'].map((cls,i)=>txt(c,21+i*14,'',Math.min(11,(w-22)/13),'#153622','class="'+cls+'" style="font-family:monospace"')).join('')
+ if(['lcd20','lcdWide'].includes(t))face=rect(9,9,w-18,62,'#b4d782',3,'class="lcdFace"')+lcdArt(p)
+ if(t==='lcdParallel')face=rect(10,17,w-20,46,'#b4d782',4,'class="lcdFace"')+lcdArt(p)
  if(t==='twoAxis')face=' '
  if(t==='logoMark'||t==='caption')return rect(2,2,w-4,92,p.color||'#5848b5',9)+rect(6,6,w-12,84,'#141726',6)+txt(c,54,t==='caption'?'Note':'OC',t==='caption'?12:18,'white','class="v4output"')
  if(['probe','bar','pixels','ring'].includes(s)){

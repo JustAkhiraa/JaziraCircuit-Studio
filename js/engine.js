@@ -155,8 +155,11 @@ function machine(source,io){
  }
  if(typeof pins!=='undefined')for(const pin of pins[model]||[])if(pin.alias){vars[pin.alias]=pin.num
  }
- Object.assign(vars,typeof ledcConstants==='undefined'?{}:ledcConstants,typeof netConstants==='undefined'?{}:netConstants,{ADC_0db:0,ADC_2_5db:1,ADC_6db:2,ADC_11db:3,FILE_READ:0,FILE_WRITE:1,FILE_APPEND:2})
+ Object.assign(vars,typeof ledcConstants==='undefined'?{}:ledcConstants,typeof netConstants==='undefined'?{}:netConstants,{ADC_0db:0,ADC_2_5db:1,ADC_6db:2,ADC_11db:3},typeof fileConstants==='function'?{...spiNames(model),...fileConstants(model)}:{},typeof sleepConstants==='function'?sleepConstants(model):{})
  const vm={vars,port:io,model,now:0,wake:0,pc:0,log:[],baud:9600,rx:''}
+ // Ce que la carte sait de son démarrage : cause, mémoire RTC gardée, broches maintenues. Rien au premier allumage.
+ vm.boot=io.boot||null;io.boot=null
+ if(vm.boot?.held?.size){vm.nap=sleepNew();vm.nap.holds=new Set(vm.boot.held);vm.nap.kept=new Set(vm.boot.held);vm.nap.holdAll=vm.boot.holdAll}
  // Raspberry Pi 5 : les broches passent par le contrôleur RP1 (rp1.js).
  if(typeof rp1Has==='function'&&rp1Has(model))vm.rp1=rp1New()
  const interrupts=new Map(),digitalState=new Map()
@@ -393,7 +396,13 @@ function machine(source,io){
  seed=(Math.imul(seed,1664525)+1013904223)>>>0
  return hi>lo?lo+Math.floor(seed/4294967296*(hi-lo)):lo
  }
- case 'Wire.begin':vm.wire=a==null?(typeof wirePins==='undefined'?(model==='mega'?[20,21]:['uno','nano'].includes(model)?[18,19]:[21,22]):wirePins[model]||null):[a,b];return 0
+ case 'Wire.begin':if(a==null&&vm.wirePick?.every(v=>v!=null)&&vm.wirePick.length===2){vm.wire=vm.wirePick.slice();return 0}
+ vm.wire=a==null?(typeof wirePins==='undefined'?(model==='mega'?[20,21]:['uno','nano'].includes(model)?[18,19]:[21,22]):wirePins[model]||null):[a,b];return 0
+ // Broches choisies avant begin() : setSDA() et setSCL() sur un Pico, setPins() sur un ESP32.
+ case 'Wire.setSDA':vm.wirePick=[a,(vm.wirePick||[])[1]];return 1
+ case 'Wire.setSCL':vm.wirePick=[(vm.wirePick||[])[0],a];return 1
+ case 'Wire.setPins':vm.wirePick=[a,b];return 1
+ case 'Wire.end':vm.wire=null;return 1
  case 'Wire.beginTransmission':vm.target=a;vm.tx=[];return 0
  case 'Wire.setClock':vm.wireHz=Math.max(1000,Math.min(5e6,+a||100000));return 0
  case 'Wire.write':case 'Wire.available':case 'Wire.read':return wireAction(vm,call,a,b)
@@ -489,7 +498,9 @@ function machine(source,io){
  if(!funcs.has(b)||![1,2,3].includes(c))throw Error('Interruption invalide.')
  interrupts.set(a,{name:b,last:read(a),mode:c});if(vm.rp1)rp1Watch(vm.rp1,a,c);return
  case 'detachInterrupt':interrupts.delete(a);if(vm.rp1)rp1Watch(vm.rp1,a,0);return
- case 'EEPROM.begin':case 'EEPROM.commit':return 1
+ case 'EEPROM.begin':vm.eepromSize=Math.min(1024,Math.max(0,+a||1024));return 1
+ case 'EEPROM.commit':case 'EEPROM.end':return 1
+ case 'EEPROM.length':return vm.eepromSize??1024
  case 'EEPROM.write':case 'EEPROM.update':case 'EEPROM.read':
  if(!Number.isInteger(a)||a<0||a>=1024)throw Error('Adresse EEPROM entre 0 et 1023.')
  settings.eeprom??=Array(1024).fill(255)
@@ -498,8 +509,9 @@ function machine(source,io){
  case 'wdt_enable':vm.watch=Math.max(1,a);vm.kick=vm.now;return
  case 'wdt_reset':vm.kick=vm.now;return
  case 'wdt_disable':vm.watch=0;return
- case 'millis':return (vm.now+(settings.wrap?4294966296:0))>>>0
- case 'micros':return Math.round(vm.now*1000)
+ // Les deux compteurs repartent de zéro à chaque démarrage de la carte.
+ case 'millis':return (Math.max(0,vm.now-(vm.born||0))+(settings.wrap?4294966296:0))>>>0
+ case 'micros':return Math.round((vm.now-(vm.born||0))*1000)
  case 'delayMicroseconds':vm.wake=vm.now+Math.max(0,Number(a)||0)/1000;return
  case 'pulseIn':return echoPulse(io,vm,a,b,c)
  case 'tone':
@@ -519,7 +531,10 @@ function machine(source,io){
  if(Array.isArray(a))args[0]='['+a.join(', ')+']'
  {
  const text=typeof a==='number'&&b!=null?Number(a).toFixed(Math.max(0,Math.min(10,+b||0))):String(args[0]??''),line=call.endsWith('ln')
- vm.log.push({t:vm.now,text:text+(line?'\n':'')})
+ const last=vm.log.at(-1),byte=c==='octet'?text.charCodeAt(0)&255:0,start=byte>>6===2&&last?.octets
+ // Un accent envoyé octet par octet s'affiche dès que son dernier octet est là.
+ if(start){const s=start+text,whole=utf8Text(s);last.text=whole;last.octets=whole===s&&s.length<4?s:null}
+ else vm.log.push({t:vm.now,text:text+(line?'\n':''),...(byte>=192?{octets:text}:{})})
  // Serial.write(200) envoie un seul octet ; un texte part en UTF-8, et println() ajoute \r\n.
  if(io.trace||settings.busTime||vm.serialMain)sendSerial(c==='octet'?[text.charCodeAt(0)&255]:typeof utf8==='function'?utf8(text+(line?'\r\n':'')):[])
  }
@@ -568,6 +583,7 @@ function machine(source,io){
  // Toute fonction de la carte qui fait attendre laisse sa trace : delay(), pulseIn(), échanges sur un bus…
  vm.call=(call,args)=>{
  if(vm.rp1)rp1Before(vm,call,args)
+ if(vm.nap?.holds.size&&['digitalWrite','analogWrite','pinMode','ledcWrite'].includes(call)&&sleepBlocked(vm,call,args))return
  const wake=vm.wake,from=Math.max(vm.now,wake),r=builtin(call,args)
  if(vm.rp1)rp1After(vm,call,args)
  if(vm.wake>wake)vm.waited(call,from)
@@ -593,36 +609,52 @@ function machine(source,io){
  }
  // Redémarrage : broches relâchées, programme repris du début, heure et journal conservés.
  function reboot(at=vm.now,why='bouton de la carte'){
- if(io.lan)powerOff(io.lan,netOwner(vm),at)
- for(const obj of [io.level,io.pwm,io.modes])for(const k in obj)delete obj[k]
+ if(io.lan){powerOff(io.lan,netOwner(vm),at);const air=io.lan.air?.nodes.get(netOwner(vm));if(air)air.asleep=false}
+ const next=vm.nextBoot||{reason:why==='bouton de la carte'?1:why==='chien de garde'?6:3,soft:why==='machine.soft_reset()'}
+ for(const obj of [io.level,io.pwm,io.modes])for(const k in obj)if(!next.held?.has(+k))delete obj[k]
+ if(next.reason!==1)next.rtc=Object.fromEntries((vm.rtcVars||[]).filter(r=>next.reason===8||r.kind==='noinit').map(r=>[r.key,r.get()]).filter(([,v])=>v!==undefined))
+ io.boot=next
  const fresh=machine(source,io)
- fresh.now=fresh.wake=at;fresh.rx=''
+ fresh.now=at;fresh.wake=fresh.born=at+(next.reason===8?sleepBoot:0);fresh.rx=''
+ // L'horloge et la mémoire RTC tiennent tant que la carte reste alimentée et que le bouton n'est pas touché.
+ if(next.reason!==1){if(vm.clock)fresh.clock=vm.clock;if(vm.pyRtc)fresh.pyRtc=vm.pyRtc}
+ if(vm.naps)fresh.naps=vm.naps
+ // Un conseil donné avant la veille reste affiché après le réveil.
+ if(next.reason===8&&vm.tips)fresh.tips=new Map([...vm.tips,...fresh.tips||[]])
  fresh.log=vm.log.slice(-199).concat({t:at,text:'Redémarrage · '+why+'\n'})
  fresh.calls.unshift(...vm.calls.slice(-1500).map(k=>{k.to??=at;return k}))
- if(io.trace)io.trace.marks.push({t:at,kind:'reboot',text:'Redémarrage · '+why})
+ if(io.trace)io.trace.marks.push({t:at,kind:next.reason===8?'wake':'reboot',text:(next.reason===8?'Veille profonde, ':'Redémarrage · ')+why})
  return fresh
  }
  vm.reboot=reboot
+ vm.peek=read
+ // Veille profonde : les broches se relâchent, les minuteries et les interruptions s'arrêtent.
+ vm.pinsOff=held=>{
+ waves(vm.wake)
+ for(const obj of [io.level,io.pwm,io.modes])for(const k in obj)if(!held?.has(+k))delete obj[k]
+ interrupts.clear();timers.length=0;vm.tones?.clear();io.edges?.(vm.wake)
+ }
  vm.advance=target=>{
- poll()
- const expired=()=>vm.watch&&Math.min(target,vm.wake)>=vm.kick+vm.watch
+ if(!vm.sleep)poll()
+ const expired=()=>!vm.sleep&&vm.watch&&Math.min(target,vm.wake)>=vm.kick+vm.watch
  function restart(){return reboot(vm.kick+vm.watch,'chien de garde')}
  const asked=io.lan?.resets.length?io.lan.resets.findIndex(r=>r.owner===netOwner(vm)&&r.t<=target):-1
  if(asked>=0){const [r]=io.lan.resets.splice(asked,1);return reboot(Math.max(vm.now,r.t),'scénario réseau')}
  if(expired())return restart()
  let budget=spi?150000:30000
  while(vm.wake<=target&&budget-->0){
+ if(vm.sleep){sleepTick(vm);if(vm.restart)return reboot(vm.wake,vm.restart);continue}
  if(timers.length)fireTimers(vm.wake)
  if(vm.net)fireNet(vm.wake)
- vm.step();poll()
+ vm.step();if(vm.sleep)continue
+ poll()
  if(expired())return restart()
  if(vm.restart)return reboot(vm.wake,vm.restart)
  if(typeof breakpoints!=='undefined'&&breakpoints.has(vm.line)){vm.paused=true;return}
  }
  if(budget<=0)throw Error('Boucle trop longue. Ajoute une pause ou vérifie sa condition.')
  if(vm.tones)for(const [n,tone] of vm.tones)if(target>=tone.until){waves(target);io.level[n]=0;vm.tones.delete(n)}
- if(timers.length)fireTimers(target)
- if(vm.net)fireNet(target)
+ if(!vm.sleep){if(timers.length)fireTimers(target);if(vm.net)fireNet(target)}
  vm.now=Math.max(vm.now,target)
  }
  return vm

@@ -1,6 +1,6 @@
 // Généré par scripts/modeles.mjs. Ne pas modifier à la main.
 // Étapes : [date, version]. Modèles : empreinte, puis une révision par ligne [étape, ce qui change].
-const modelSteps=[["2026-12-15","maquette"],["2026-12-15","0.1"],["2026-12-17","0.1"],["2026-12-17","0.4"],["2026-12-17","0.5"],["2026-12-18","0.6"],["2026-12-18","0.7"],["2026-12-18","0.8"],["2026-12-18","0.9"],["2026-12-21","0.10.0"],["2026-12-22","0.10.0"],["2026-12-22","0.11.0"],["2026-12-22","0.12.0"]]
+const modelSteps=[["2026-12-15","maquette"],["2026-12-15","0.1"],["2026-12-17","0.1"],["2026-12-17","0.4"],["2026-12-17","0.5"],["2026-12-18","0.6"],["2026-12-18","0.7"],["2026-12-18","0.8"],["2026-12-18","0.9"],["2026-12-21","0.10.0"],["2026-12-22","0.10.0"],["2026-12-22","0.11.0"],["2026-12-22","0.12.0"],["2026-12-22","0.12.1"]]
 const modelVersions={
  "esp":{"e":"da9b53593b7c","r":[[0,"Premier modèle"],[1,"25 broches reliées à leur GPIO"],[3,"Bornes de même nom reliées entre elles ; échange avec Wokwi ; noms des bornes précisés"],[9,"Broches I²C et SPI par défaut, noms A0… et LED intégrée du cœur Arduino"]]},
  "uno":{"e":"c5680be48f37","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (32 bornes)"],[3,"2 broches reliées à leur GPIO ; bornes de même nom reliées entre elles ; échange avec Wokwi ; noms des bornes précisés"],[4,"Cadre du dessin ajusté"],[9,"Broches I²C par défaut du cœur Arduino"]]},
@@ -18,7 +18,7 @@ const modelVersions={
  "dht":{"e":"f818648bd7b6","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (4 bornes)"],[3,"Bornes replacées ; échange avec Wokwi ; noms des bornes précisés"]]},
  "rfid":{"e":"ebd3d038a561","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (8 bornes)"],[3,"Bornes replacées ; échange avec Wokwi ; noms des bornes précisés"]]},
  "res":{"e":"4b2ecce34804","r":[[0,"Premier modèle"],[3,"Échange avec Wokwi"],[9,"Reliée à une entrée avec rappel interne : la tension se calcule au lieu d’être imposée"]]},
- "servo":{"e":"b88b0115c93a","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (3 bornes)"],[3,"Bornes replacées ; échange avec Wokwi ; noms des bornes précisés"]]},
+ "servo":{"e":"b88b0115c93a","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (3 bornes)"],[3,"Bornes replacées ; échange avec Wokwi ; noms des bornes précisés"],[13,"Le bras suit la durée de l'impulsion envoyée par Servo et ESP32Servo : bornes d'attach(), writeMicroseconds(), read() et detach()."]]},
  "buzz":{"e":"19888028d2e7","r":[[0,"Premier modèle"],[1,"Bornes et simulation ajoutées (2 bornes)"],[3,"Bornes replacées ; échange avec Wokwi ; noms des bornes précisés"]]},
  "esp38":{"e":"00a5d89fe035","r":[[1,"Premier modèle"],[3,"Bornes de même nom reliées entre elles ; échange avec Wokwi ; noms des bornes précisés"],[9,"Broches I²C et SPI par défaut, noms A0… et LED intégrée du cœur Arduino"]]},
  "picow":{"e":"e6114ec66740","r":[[1,"Premier modèle"],[3,"Bornes de même nom reliées entre elles ; échange avec Wokwi ; noms des bornes précisés"],[9,"Broches I²C et SPI par défaut, noms A0… et LED intégrée du cœur Arduino"]]},

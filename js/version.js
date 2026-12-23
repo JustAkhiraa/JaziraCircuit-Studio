@@ -1,3 +1,3 @@
 // Version de l'appli. Une seule source : le studio, les liens, l'archive hors ligne et les relevés la lisent ici.
-const appVersion='0.12.0',appDate='2026-12-22'
+const appVersion='0.12.1',appDate='2026-12-22'
 const appSite='https://justakhiraa.github.io/JaziraCircuit-Studio/'

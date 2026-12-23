@@ -46,7 +46,7 @@ const hostDone=s=>s.items.every(i=>i.state==='reçue'||i.state==='sans réponse'
 let hostRun=null,hostText='200 LED 1\n600 LED 0\n1000 N'
 function hostPanel(){
  const s=hostRun
- let body=note('L’ordinateur hôte parle au microcontrôleur par la liaison série, comme sur un LattePanda : le processeur Intel ou AMD d’un côté, l’ATmega32U4 de l’autre. Le croquis reçoit chaque commande avec Serial.readString().')+
+ let body=note('L’ordinateur hôte parle au microcontrôleur par la liaison série, comme sur un LattePanda : le processeur Intel ou AMD d’un côté, l’ATmega32U4 de l’autre. Le croquis reçoit chaque commande avec Serial.readStringUntil(\'\\n\').')+
   '<label>Scénario de l’hôte : temps en ms, puis commande<textarea id="hostScript" rows="5" spellcheck="false" autocapitalize="off">'+esc(hostText)+'</textarea></label>'+
   pair(action('hostStart','Lancer le scénario','play','primary'),action('hostReboot','Redémarrer le microcontrôleur','rotate'))+action('hostReset','Redémarrer l’hôte','undo')
  if(s){

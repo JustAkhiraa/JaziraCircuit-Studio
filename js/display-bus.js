@@ -1,7 +1,7 @@
 // Écrans sur leur bus : ce que les bibliothèques envoient vraiment, et ce que l'écran en comprend.
 // 1. Une police de 5 × 7 points, dessinée pour le studio, au pas de la bibliothèque graphique d'Arduino (6 × 8).
 // 2. Le contrôleur SSD1306 et l'afficheur HD44780 sur PCF8574, lus octet par octet (Wire.write, machine.I2C).
-// 3. Les trames de display.display(), lcd.print(), TM1637 et rubans WS2812, dessinées dans l'analyseur.
+// 3. Les trames de display.display(), des afficheurs LCD, du TM1637 et des rubans WS2812, dessinées dans l'analyseur.
 
 // Sept lignes par signe, de l'espace (32) au tilde (126). Un chiffre de 0 à v donne les cinq points d'une ligne.
 const glyphs5='0000000'+'4444404'+'aaa0000'+'aavavaa'+'4fke5u4'+'op248j3'+'cik8lid'+'4480000'+'2488842'+'8422248'+'04lel40'+'044v440'+'0000c48'+'000v000'+'00000cc'+'01248g0'+
@@ -92,12 +92,12 @@ function oledBus(m,o,what){
 // P0 RS, P1 R/W, P2 E, P3 rétroéclairage, P4 à P7 les données. Un demi-octet se lit quand E retombe.
 function lcdChip(m,p){
  m.lcdChips??=new Map()
- if(!m.lcdChips.has(p.id))m.lcdChips.set(p.id,{e:0,half:null,four:false,at:0,cg:false,step:1,on:false,light:true,ram:new Uint8Array(128).fill(32)})
+ if(!m.lcdChips.has(p.id))m.lcdChips.set(p.id,{e:0,half:null,four:false,at:0,cgAt:null,step:1,auto:false,shift:0,two:false,on:false,cursor:false,blink:false,light:true,ram:new Uint8Array(128).fill(32),cg:new Uint8Array(64)})
  return m.lcdChips.get(p.id)
 }
-const lcdRows=p=>p.type==='lcd20'?[0,0x40,0x14,0x54]:[0,0x40]
+const lcdWide=p=>p.type==='lcd20'||p.type==='lcdWide'
 function lcdReceive(m,p,bytes){
- const s=lcdChip(m,p),wide=p.type==='lcd20'?20:16;let changed=false
+ const s=lcdChip(m,p),light=s.light;let changed=false
  for(const b of bytes){
   s.light=!!(b&8)
   const e=b&4
@@ -109,46 +109,75 @@ function lcdReceive(m,p,bytes){
   }
   s.e=e
  }
- if(!changed)return
- m.screens??=new Map()
- m.screens.set(p.id,lcdRows(p).map(at=>s.on?[...s.ram.subarray(at,at+wide)].map(c=>c===223?'°':c<8?'▮':c<32||c>126?'▯':String.fromCharCode(c)).join('').trimEnd():''))
- m.version=(m.version||0)+1
+ if(changed||light!==s.light)lcdLook(m,p,s)
 }
 function lcdByte(s,v,rs){
- if(rs){if(!s.cg)s.ram[s.at]=v;s.at=s.at+s.step&127;return}
- if(v&0x80){s.at=v&127;s.cg=false}
- else if(v&0x40)s.cg=true
- else if(v&0x20){}
- else if(v&0x10){if(!(v&8))s.at=s.at+(v&4?1:-1)&127}
- else if(v&8)s.on=!!(v&4)
- else if(v&4)s.step=v&2?1:-1
- else if(v&2){s.at=0;s.cg=false}
- else if(v&1){s.ram.fill(32);s.at=0;s.cg=false;s.step=1}
-}
-const lcdNibbles=(v,rs)=>[v&0xF0,v<<4&0xF0].flatMap(n=>[n|rs|8,n|rs|12,n|rs|8])
-// lcd.print() et les autres : les mêmes octets que LiquidCrystal_I2C, un par transmission.
-function lcdBus(m,p,op,x,y){
- const offsets=p.type.startsWith('lcd20')||p.type==='lcdWide'?[0,0x40,0x14,0x54]:[0,0x40],cmd=v=>[[v,0]]
- const list=op==='print'?utf8(String(x)).map(c=>[c,1]):op==='clear'?cmd(1):op==='setCursor'?cmd(0x80|(+x||0)+(offsets[+y||0]||0)):op==='init'||op==='begin'?[[0x28,0],[0x0C,0],[1,0],[6,0],[2,0]]:[]
- if(!list.length)return
- if(['lcd','lcd20'].includes(p.type)){
-  if(!m.sendFrame)return
-  ownWire(m)
-  const send=b=>m.sendFrame({address:p.address??39,read:false,bytes:[b],found:true})
-  if(op==='init'||op==='begin'){send(8);for(const n of [0x30,0x30,0x30,0x20])for(const b of [n|8,n|12,n|8])send(b)}
-  for(const [v,rs] of list)for(const b of lcdNibbles(v,rs))send(b)
- }else if(m.port.trace&&['lcdParallel','lcdWide'].includes(p.type)){
-  const keys=requiredBus[p.type].split(' ').map(k=>signalPin(p,k,m.port));if(keys.includes(undefined))return
-  const tr=m.port.trace;let t=Math.max(m.now,m.wake,tr.busy)
-  if(t-m.now>250){tr.lost++;return}
-  const set=(i,v)=>traceSet(tr,keys[i],t,v,'lcd')
-  for(const [v,rs] of list)for(const n of [v>>4,v&15]){set(0,rs);for(let k=0;k<4;k++)set(2+k,n>>k&1);t+=.001;set(1,1);t+=.001;set(1,0);t+=.1}
-  tr.busy=t;m.slow?.(t-Math.max(m.now,m.wake))
+ // Deux lignes de quarante cases : après la case 39, l'écriture passe à l'autre ligne.
+ const move=n=>{s.at=s.two?n>0?s.at===0x27?0x40:s.at===0x67?0:s.at+1&127:s.at===0x40?0x27:s.at===0?0x67:s.at-1&127:(s.at+n+80)%80}
+ if(rs){
+  if(s.cgAt!=null){s.cg[s.cgAt]=v&31;s.cgAt=s.cgAt+s.step&63;return}
+  s.ram[s.at]=v;move(s.step);if(s.auto)s.shift+=s.step;return
  }
+ if(v&0x80){s.at=v&127;s.cgAt=null}
+ else if(v&0x40)s.cgAt=v&63
+ else if(v&0x20){s.two=!!(v&8);if(v&0x10)s.four=false}
+ else if(v&0x10){if(v&8)s.shift+=v&4?-1:1;else move(v&4?1:-1)}
+ else if(v&8){s.on=!!(v&4);s.cursor=!!(v&2);s.blink=!!(v&1)}
+ else if(v&4){s.step=v&2?1:-1;s.auto=!!(v&1)}
+ else if(v&2){s.at=0;s.cgAt=null;s.shift=0}
+ else if(v&1){s.ram.fill(32);s.at=0;s.cgAt=null;s.shift=0;s.step=1}
+}
+// Signes gravés dans l'afficheur (jeu A00) : ni accents, ni barre oblique inverse, mais des katakanas et quelques symboles.
+const lcdSigns={0x5C:'¥',0x7E:'→',0x7F:'←',0xDF:'°',0xE0:'α',0xE1:'ä',0xE2:'β',0xE3:'ε',0xE4:'μ',0xE5:'σ',0xE6:'ρ',0xE8:'√',0xEC:'¢',0xEE:'ñ',0xEF:'ö',0xF2:'θ',0xF3:'∞',0xF4:'Ω',0xF5:'ü',0xF6:'Σ',0xF7:'π',0xFD:'÷',0xFF:'█'}
+const lcdSign=c=>lcdSigns[c]??(c<16?'▮':c>0xA0&&c<0xDF?String.fromCharCode(0xFF61+c-0xA1):c<32||c>126?c===0xA0?' ':'▯':String.fromCharCode(c))
+// Ce que montre la vitre : les cases visibles, le curseur et les signes créés par le programme.
+function lcdLook(m,p,s=lcdChip(m,p)){
+ const wide=lcdWide(p)?20:16,count=lcdWide(p)?4:2,rows=[];let cursor=null
+ for(let r=0;r<count;r++){
+  const line=[]
+  for(let c=0;c<wide;c++){
+   const from=(r>>1)*20+c+s.shift,at=s.two?(r&1)*64+(from%40+40)%40:(from%80+80)%80,shown=s.two||!(r&1)
+   line.push(shown?s.ram[at]:32)
+   if(shown&&s.cgAt==null&&at===s.at&&!cursor)cursor=[r,c]
+  }
+  rows.push(line)
+ }
+ m.lcdViews??=new Map();m.lcdViews.set(p.id,{rows:s.on?rows:rows.map(l=>l.map(()=>32)),cg:s.cg,cursor:s.on&&cursor&&(s.cursor||s.blink)?{at:cursor,line:s.cursor,blink:s.blink}:null,light:s.light})
+ m.screens??=new Map()
+ m.screens.set(p.id,rows.map(l=>s.on?l.map(lcdSign).join('').trimEnd():''))
+ m.version=(m.version||0)+1
+}
+const lcdNibbles=(v,rs,light=8)=>[v&0xF0,v<<4&0xF0].flatMap(n=>[n|rs|light,n|rs|light|4,n|rs|light])
+// Un octet derrière le PCF8574 : la trame part sur le bus, l'afficheur la lit.
+function lcdFrame(m,p,b){m.sendFrame?.({address:p.address??39,read:false,bytes:[b],found:true});lcdReceive(m,p,[b])}
+const lcdLight=(m,p,light)=>lcdFrame(m,p,light)
+// Réveil : trois fois 3, puis 2 pour passer en quatre bits.
+function lcdWake(m,p,light){
+ if(!['lcd','lcd20'].includes(p.type)){lcdChip(m,p).four=true;return}
+ lcdFrame(m,p,light);for(const n of [0x30,0x30,0x30,0x20])for(const b of [n|light,n|light|4,n|light])lcdFrame(m,p,b)
+}
+// Les octets des bibliothèques LiquidCrystal : [valeur, 1 pour une lettre ou 0 pour une commande].
+function lcdSend(m,p,list,light){
+ if(['lcd','lcd20'].includes(p.type)){for(const [v,rs] of list)for(const b of lcdNibbles(v,rs,light))lcdFrame(m,p,b);return}
+ const s=lcdChip(m,p);for(const [v,rs] of list)lcdByte(s,v,rs)
+ lcdLook(m,p,s)
+ const tr=m.port.trace,keys=requiredBus[p.type].split(' ').map(k=>signalPin(p,k,m.port));if(!tr||keys.includes(undefined))return
+ let t=Math.max(m.now,m.wake,tr.busy)
+ if(t-m.now>250){tr.lost++;return}
+ const set=(i,v)=>traceSet(tr,keys[i],t,v,'lcd')
+ for(const [v,rs] of list)for(const n of [v>>4,v&15]){set(0,rs);for(let k=0;k<4;k++)set(2+k,n>>k&1);t+=.001;set(1,1);t+=.001;set(1,0);t+=.1}
+ tr.busy=t;m.slow?.(t-Math.max(m.now,m.wake))
 }
 // ── TM1637 : deux fils, bit de poids faible en premier, sans adresse ───
 const segments7=[63,6,91,79,102,109,125,7,127,111]
-function tmBus(m,p,text){
+// Lettres lisibles sur sept segments, pour la lecture de l'écran.
+const segmentSigns=new Map([...segments7.map((v,i)=>[v,String(i)]),[0,' '],[64,'-'],[8,'_'],[119,'A'],[124,'b'],[57,'C'],[88,'c'],[94,'d'],[121,'E'],[113,'F'],[118,'H'],[116,'h'],[30,'J'],[56,'L'],[84,'n'],[92,'o'],[115,'P'],[80,'r'],[120,'t'],[62,'U'],[28,'u'],[110,'y'],[99,'°']])
+function tmSend(m,p,list,pos,control){
+ m.segments??=new Map();const now=m.segments.get(p.id)||[0,0,0,0]
+ list.forEach((v,i)=>{if(pos+i<4)now[pos+i]=v})
+ m.segments.set(p.id,now);m.brightness??=new Map();m.brightness.set(p.id,control&8?((control&7)+1)/8:0)
+ m.screens??=new Map();m.screens.set(p.id,[control&8?now.map(v=>segmentSigns.get(v&127)??'▯').join(''):''])
+ m.version=(m.version||0)+1
  const tr=m.port.trace;if(!tr)return
  const [clk,dio]=['CLK','DIO'].map(k=>signalPin(p,k,m.port));if(clk==null||dio==null)return
  let t=Math.max(m.now,m.wake,tr.busy);const from=t,h=.1
@@ -160,8 +189,7 @@ function tmBus(m,p,text){
   for(const b of bytes){for(let k=0;k<8;k++){set(clk,0);t+=h/2;set(dio,b>>k&1);t+=h/2;set(clk,1);t+=h}set(clk,0);set(dio,0);t+=h;set(clk,1);t+=h;set(clk,0);t+=h/2}
   set(dio,0);t+=h;set(clk,1);t+=h;set(dio,1);t+=h
  }
- const digits=[...text.padEnd(4)].slice(0,4).map(c=>c==='-'?64:segments7[c]??0)
- send([0x40]);send([0xC0,...digits]);send([0x88|Math.max(0,Math.round((m.brightness?.get(p.id)??1)*8)-1)])
+ send([0x40]);send([0xC0|pos,...list]);send([0x80|control])
  tr.busy=t;m.slow?.(t-from)
 }
 // ── Rubans WS2812 : 1,25 µs par bit, vert puis rouge puis bleu ─────────

@@ -74,7 +74,7 @@ function tick(t,step=false){
  try{
  if(!vm){prepareRun();start=t}
  runTo(Math.max(0,Math.floor(t-start)),step)
- lights(shownLights(io));updateExampleBar();clock(vm.now);updateProbes();watchSolver();hostFrame();faultMarks()
+ lights(shownLights(io));updateExampleBar();clock(vm.now);updateProbes();watchSolver();hostFrame();faultMarks();sleepFrame()
  if(running)frame=requestAnimationFrame(tick)
  }catch(e){failure(e)}
 }

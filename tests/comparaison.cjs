@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing']
+const files=['draw','model','boards','solver','board-specs','rp1','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 const rows=runInNewContext(source+`
 let code={},vm,io,lastSample,lastLog,samples,lastPress
@@ -43,8 +43,9 @@ function verify(){
  const type=['tm','tmDP'].includes(t)?'TM1637Display':['lcd','lcd20'].includes(t)?'LiquidCrystal_I2C':['lcdParallel','lcdWide'].includes(t)?'LiquidCrystal':null
  if(type){
  const pinsList=type==='LiquidCrystal_I2C'?'0x27,16,2':type==='LiquidCrystal'?'4,5,6,7,15,16':'4,5'
- data.files['sketch.ino']=type+' out('+pinsList+'); void setup(){out.begin();} void loop(){'+(type==='TM1637Display'?'out.showNumberDec(1234);':'out.setCursor(0,0);out.print("1234");')+'delay(50);}'
- load(data);advance(40);assert(vm.screens.get('unit')[0].startsWith('1234'))
+ data.files['sketch.ino']=type+' out('+pinsList+'); void setup(){out.begin();'+(type==='TM1637Display'?'out.setBrightness(7);':'')+'} void loop(){'+(type==='TM1637Display'?'out.showNumberDec(1234);':'out.setCursor(0,0);out.print("1234");')+'delay(50);}'
+ // La vraie bibliothèque I²C attend une seconde au démarrage.
+ load(data);advance(type==='LiquidCrystal_I2C'?1200:150);assert(vm.screens.get('unit')[0].startsWith('1234'))
  }
  }else if(pixelsPerDevice[t]){
  const last=pixelsPerDevice[t]-1

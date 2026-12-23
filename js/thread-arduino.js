@@ -43,6 +43,26 @@ function thOf(vm){
  const node=airCheck(vm,'Thread'),h=thState(node)
  return {node,h,lan:lanOf(vm),t:netClock(vm)}
 }
+// Objet qui dort (SED) : radio éteinte entre deux questions au relais. Fonctions C d'OpenThread, comme dans ses exemples.
+const thConfigs=()=>[['otLinkModeConfig',{name:'otLinkModeConfig',fields:['mRxOnWhenIdle','mDeviceType','mNetworkData'].map(name=>({name,type:{k:'int',bits:8,un:1,bool:true}})),methods:new Map(),ctors:[]}]]
+const thMode=h=>h.mode??={rx:1,full:1,data:1}
+// Sans rythme choisi, OpenThread interroge 4 s avant la fin du délai de l'enfant : 240 s, moins 4.
+function thPoll(node,t){
+ const h=node.th,m=thMode(h);node.sleepy=!m.rx
+ node.poll=m.rx?null:{from:t,every:h.poll||Math.max(10,((h.childTime??240)-4)*1000)}
+}
+Object.assign(sleepNames,{
+ otLinkSetPollPeriod:['int',(vm,_,ms)=>{const {node,h,t}=thOf(vm);if(ms>0&&ms<10)return thErrors.INVALID_ARGS;h.poll=Math.min(+ms,0x3FFFFFF);thPoll(node,t);return 0}],
+ otLinkGetPollPeriod:['ulong',vm=>{const {node,h}=thOf(vm);return node.poll?.every??h.poll??0}],
+ otThreadSetChildTimeout:['void',(vm,_,s)=>{const {node,h,t}=thOf(vm);h.childTime=+s;thPoll(node,t)}],
+ otThreadGetChildTimeout:['ulong',vm=>thOf(vm).h.childTime??240],
+ otLinkSetRxOnWhenIdle:['int',(vm,_,on)=>{const {node,h,t}=thOf(vm);if(on||!thMode(h).full){h.mode.rx=+!!on;thPoll(node,t);return 0}node.notes.add('Un appareil complet (FTD) garde sa radio allumée. Choisis d’abord un objet simple : otThreadSetLinkMode() avec mDeviceType = false.');return thErrors.INVALID_STATE}],
+ otThreadGetLinkMode:[{k:'obj',name:'otLinkModeConfig'},vm=>{const m=thMode(thOf(vm).h);return {$:'otLinkModeConfig',mRxOnWhenIdle:m.rx,mDeviceType:m.full,mNetworkData:m.data}}],
+ otThreadSetLinkMode:['int',(vm,_,c)=>{
+  const {node,h,t}=thOf(vm);if(!c.mRxOnWhenIdle&&c.mDeviceType)return thErrors.INVALID_ARGS
+  h.mode={rx:+!!c.mRxOnWhenIdle,full:+!!c.mDeviceType,data:+!!c.mNetworkData};thPoll(node,t);return 0
+ }]
+})
 function thUse(vm,op){
  const c=thOf(vm)
  if(!c.h.up)c.node.notes.add(op+' ne fait rien : appelle d’abord OThread.begin().')

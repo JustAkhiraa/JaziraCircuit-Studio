@@ -189,7 +189,7 @@ function traceUART(tr,now,key,bytes,baud,f=serialFormat8){
   tr.line.set(key,t+f.stop*T)
  }
 }
-const utf8=text=>[...new TextEncoder().encode(text)]
+const utf8=text=>/^[\x00-\x7f]*$/.test(text)?Array.from(text,c=>c.charCodeAt(0)):[...new TextEncoder().encode(text)]
 // L'inverse : des octets rangés dans un texte. Un texte mal formé reste tel quel.
 function utf8Text(s){try{return decodeURIComponent(s.replace(/[%\x80-\xff]/g,c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')))}catch{return s}}
 // Broches de Serial (TX puis RX) : cœur Arduino pour ESP32 3.3.12 et pour AVR. Les autres cartes parlent par USB : voies « TX » et « RX ».
