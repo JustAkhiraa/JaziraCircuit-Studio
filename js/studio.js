@@ -13,10 +13,7 @@ function clock(ms){
 }
 function lights(values={}){
  updateReading(values);updateModules()
- if($('diagramLED')){
- $('diagramLED').setAttribute('opacity',values.D?1:.22)
- $('contactLine').setAttribute('d',pressed.has('B')?'M434 378V309':'M434 378l-34-62')
- }
+ planLive(values)
  stage.querySelectorAll('.shine').forEach(el=>{
  const p=part(el.closest('[data-id]').dataset.id)
  if(!p||p.type!=='led')return;let n=values[p.id]||0
@@ -46,10 +43,10 @@ function halt(){
  solverMarks(null);solverAlert=''
  hostStop();stopChips()
  clearTimeout(pulseTimer);hideGuide();clearFault()
- $('counts').innerHTML=icon('box')+parts.length+' composants '+icon('wire')+wires.length+' fils'
+ $('counts').innerHTML=icon('box')+countText(parts.length,'composant')+' '+icon('wire')+countText(wires.length,'fil')
  stage.querySelector('.pushed')?.classList.remove('pushed')
  $('fault')?.remove()
- controls();state('Prêt');lights();updateExampleBar();clock(0);if(tool==='scope')plot()
+ controls();state('Prêt');debugDock();lights();updateExampleBar();clock(0);if(tool==='scope')plot()
 }
 function failure(e){
  if(typeof failTrace==='function')failTrace(e)
@@ -62,19 +59,22 @@ function failure(e){
  }
  diagnose(e)
 }
-function markStep(line){
+// Montre la ligne en cours, si son fichier est à l'écran.
+function markStep(line,file=isPy()?'main.py':'sketch.ino'){
  $('highlight').querySelector('.executed')?.classList.remove('executed')
- if(!['sketch.ino','main.py'].includes(activeFile)||!line)return
+ if(activeFile!==file||!line)return
  const row=$('highlight').children[line-1]
  if(!row)return
  row.classList.add('executed')
  if(row.offsetTop<$('editor').scrollTop||row.offsetTop+50>$('editor').scrollTop+$('editor').clientHeight)$('editor').scrollTop=Math.max(0,row.offsetTop-70)
 }
+// Dessin après chaque avance de la simulation.
+function showFrame(){lights(shownLights(io));updateExampleBar();clock(vm.now);updateProbes();watchSolver();hostFrame();faultMarks();sleepFrame()}
 function tick(t,step=false){
  try{
  if(!vm){prepareRun();start=t}
  runTo(Math.max(0,Math.floor(t-start)),step)
- lights(shownLights(io));updateExampleBar();clock(vm.now);updateProbes();watchSolver();hostFrame();faultMarks();sleepFrame()
+ showFrame()
  if(running)frame=requestAnimationFrame(tick)
  }catch(e){failure(e)}
 }
@@ -85,6 +85,7 @@ $('run').onclick=()=>{
  cancelAnimationFrame(frame)
  hideGuide();clearFault()
  if(running){
+ debugResume()
  markStep()
  state('En cours')
  start=performance.now()-(vm?.now||0)
@@ -94,7 +95,7 @@ $('run').onclick=()=>{
  controls()
 }
 $('stop').onclick=halt
-$('step').onclick=()=>{state('Pas à pas');tick(performance.now(),true);controls()}
+$('step').onclick=()=>debugMove('into')
 // Lien « #voir » : le montage s'affiche sans toucher aux projets enregistrés (js/view-link.js).
 const viewAsked=parseView(location.hash)
 let viewData=null,viewProblem=''
@@ -186,14 +187,16 @@ $('collapse').onclick=()=>{
  $('openLib').hidden=!document.body.classList.contains('hideLib')
  $('openLib').onclick=$('collapse').onclick
 }
-$('theme').onclick=()=>{
- const light=document.documentElement.classList.toggle('light')
+function showTheme(light){
+ document.documentElement.classList.toggle('light',light)
  $('theme').innerHTML=icon(light?'moon':'sun')
  $('theme').title=light?'Thème sombre':'Thème clair'
  $('theme').setAttribute('aria-label',$('theme').title)
  // La barre d'état du téléphone prend la couleur de l'en-tête.
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',light?'#f4f4fa':'#1b1c23')
 }
+$('theme').onclick=()=>{prefs.light=!document.documentElement.classList.contains('light');showTheme(prefs.light);persist('ocs-prefs',prefs)}
+if(prefs.light)showTheme(true)
 $('list').onclick=e=>{let t=e.target.closest('.part');if(t?.dataset.family)return chooseModel(t.dataset.family);if(t)add(t.dataset.type)}
 $('list').ondragstart=e=>e.dataTransfer.setData('component',e.target.closest('.part').dataset.type)
 stage.ondragover=e=>e.preventDefault()
@@ -234,18 +237,23 @@ $('export').onclick=()=>{
 }
 document.addEventListener('click',e=>{if(!e.target.closest('#export'))$('menu').hidden=true})
 function resizeTitle(){
- $('title').style.width=Math.max(55,Math.ceil($('title').value.length*7.3+13))+'px'
+ // Largeur mesurée : un nom court ne doit pas être coupé. Le style limite les noms longs.
+ const el=$('title');el.style.width='0';el.style.width=Math.max(55,el.scrollWidth+14)+'px'
 }
 $('title').oninput=()=>{resizeTitle();save()}
+// La taille du texte change avec la fenêtre : la largeur du nom aussi.
+addEventListener('resize',resizeTitle)
 $('title').onkeydown=e=>{if(e.key==='Enter')$('title').blur()}
-code.addEventListener('input',()=>{halt();save()})
+// Un nom fait d'espaces laisserait un projet introuvable dans la liste.
+$('title').onchange=()=>{if(!$('title').value.trim()){$('title').value='Sans titre';resizeTitle();save()}}
+code.addEventListener('input',()=>{const stopped=!!vm;halt();save();if(stopped)toast('Programme modifié : simulation arrêtée. Relance-la pour l’essayer.')})
 window.onkeydown=e=>{
  if($('popup')?.open)return
  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('run').click();return}
  if(e.key==='Escape'){
  if(rotation){cancelRotation();return}
  pendingTap=null;clearGroup()
- drawing=null;selected='';$('menu').hidden=true;document.body.classList.remove('focusCode')
+ drawing=null;selected='';planStart='';planNet='';$('menu').hidden=true;document.body.classList.remove('focusCode')
  mobileView('work');render();return
  }
  if(e.target.matches('input,textarea,select')||e.defaultPrevented)return
@@ -268,10 +276,15 @@ window.onkeydown=e=>{
  if(document.fullscreenElement)document.exitFullscreen()
  else document.documentElement.requestFullscreen?.().catch(()=>toast('Plein écran indisponible.'))
  }
- if(e.key==='v'&&!schematic)setMode('select')
+ if(e.key==='v')setMode('select')
+ if(schematic&&e.key.startsWith('Arrow')&&!cmd){if(planNudge(e))e.preventDefault();return}
+ if(schematic&&e.key==='r'&&!cmd&&part(selected)&&!viewOnly){planTurnPart(part(selected));return}
+ // La même touche dans le câblage, par le bouton de la pièce : un verrou ou la lecture seule comptent aussi.
+ if(e.key==='r'&&!cmd&&!e.altKey&&part(selected)&&$('rotate')&&!$('rotate').disabled&&!viewOnly){$('rotate').click();return}
  if(e.key==='Delete'||e.key==='Backspace')removeSelection()
  // Flèches : déplacer la sélection par pas de grille (Maj : quatre pas, Alt : une unité).
  if(e.key.startsWith('Arrow')&&!cmd&&!rotation&&nudgeSelection(e.key,e.shiftKey,e.altKey))e.preventDefault()
+ if(cmd&&e.key.toLowerCase()==='d'&&!schematic&&!viewOnly&&duplicateSelection()){e.preventDefault();return}
  if(cmd&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  if(cmd&&['+','=','-','0'].includes(e.key)){e.preventDefault();$(e.key==='0'?'fit':e.key==='-'?'out':'in').click()}
  if(/^[1-9]$/.test(e.key)){
@@ -307,7 +320,7 @@ render();stageObserver.observe(stage);list();syntax();controls();resizeTitle();s
 if((openAtelier||testType||lab.origin&&!readStore(layoutKey,{})[storageKey])&&parts.length)requestAnimationFrame(centerAll)
 diagnosticTools();programs();installProjects();initWorkshop();initExampleBar();installExercises()
 // Points 95 à 99 : lecteur d'écran, cibles au doigt, animations réduites, fluidité, disposition retrouvée.
-installReader();installTouch();installMotion();installFluidity()
+installReader();installTouch();installPlan();installMotion();installFluidity()
 installWorkspace(!viewData&&!launch&&!openAtelier&&!testType&&!showRed&&!startHex7)
 if(viewData)installView(viewAsked)
 else{

@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.13.0, licence MIT.
+Atelier de circuits pour navigateur. Version 0.14.0, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -56,7 +56,7 @@ Atelier, « Programme compilé et symboles ». Le fichier `.elf` donne en plus l
 
 Sur une Uno R3 ou une Nano classique, ouvre Atelier → Exécuter un firmware AVR et choisis un fichier Intel HEX sans chargeur de démarrage, pour ATmega328P à 16 MHz. Le badge HEX permet de revenir au code source. Le pas à pas avance d’une instruction machine. Le fichier reste en mémoire pour la session. Modifier le code ou recharger la page quitte ce mode.
 
-Le cœur AVR émule une partie du processeur, des GPIO, du Timer0, de la liaison série, du convertisseur analogique et de l’EEPROM. SPI, I²C et USB sont absents de ce mode. Les essais ne couvrent pas tous les opcodes, les interruptions ni toutes les bibliothèques. La vitesse dépend du navigateur.
+Le cœur AVR émule le processeur, les ports, les trois compteurs et leurs sorties PWM, les interruptions de broche, le chien de garde, la veille, la liaison série, le convertisseur analogique et l’EEPROM. Un même programme donne les mêmes valeurs une fois compilé et comme croquis (`tests/registres.cjs`). Les bus SPI et I²C de la puce sont absents : un message le dit. Les essais ne couvrent pas tous les opcodes ni toutes les bibliothèques. La vitesse dépend du navigateur.
 
 Pour reconstruire les programmes, installe au besoin Node.js et Arduino CLI avec le cœur arduino:avr. La commande `node scripts/compiler.mjs` compile les sept dossiers de exemples/uno pour Uno et exécute leurs tests avant de remplacer js/firmwares-locaux.js. Elle cherche Arduino CLI dans l’application Arduino IDE sur Mac ou dans le PATH. La variable ARDUINO_CLI peut désigner un autre exécutable. Les modifications de l’éditeur web ne sont pas lues par cet outil.
 
@@ -222,6 +222,7 @@ Ces fonctions sont dans la source depuis la publication 0.9.
 ## Sélection de groupe
 
 - Rectangle ou Maj + clic pour choisir plusieurs pièces et fils.
+- R tourne la pièce choisie de 90°. Ctrl ou Cmd + D copie la sélection juste à côté.
 - Flèches : la sélection avance d'un pas de grille. Maj : quatre pas. Alt : une unité. Le déplacement total s'affiche.
 - « Aligner et répartir » : à gauche, au centre, à droite, en haut, au milieu, en bas, ou espaces égaux. Les fils restent branchés.
 - « Tourner le groupe » : aperçu d'abord, puis Appliquer ou Annuler (Échap).
@@ -295,12 +296,51 @@ Limite : Safari n'annonce pas encore le pli de l'iPhone Duo. Ouvert, il reçoit 
   Les fils externes restent branchés à leur borne.
 - Suppr ou Retour arrière retire le groupe et ses fils. Dans l'éditeur de
   code, ces touches agissent sur le texte. Ctrl ou Cmd et Z annule.
+- Dans l'éditeur de code, Tab ajoute un retrait. Pour en sortir au clavier :
+  Échap puis Tab, ou Maj et Tab.
 - Utilise la molette pour zoomer, le bouton central ou la main
   pour déplacer la vue. Les commandes du bas recentrent le dessin.
-- Le schéma affiche les branches du montage de départ. Pour les
-  autres circuits, les noms de réseaux relient les bornes.
+- Dépose une résistance, une diode ou un condensateur sur un fil : la pièce
+  s'insère au milieu. Une pièce qui a un sens se place dans le sens du courant.
+- Atelier, « Broches par fonction » pose une étiquette sur chaque broche :
+  I²C, SPI, PWM, analogique, démarrage… Les broches se nomment aussi par
+  leur position ou par leur nom dans le programme.
+- « Gérer les fils » reconnaît les bus et les alimentations, puis les
+  rassemble en faisceaux. Un clic sur un faisceau montre ses lignes.
 - L'historique du montage est temporaire. Utilise Cmd ou Ctrl
   avec Z pour annuler et avec Maj et Z pour rétablir.
+
+## Schéma
+
+Le bouton « Schéma » dessine le montage avec des symboles. Le schéma et
+le câblage partagent les mêmes pièces et les mêmes fils.
+
+- Déplace ou tourne un symbole : sa place est gardée dans le projet.
+- Relie deux bornes : un vrai fil apparaît aussi sur le montage.
+- Retire une pièce ou une liaison : elle disparaît des deux côtés.
+- Répartis les pièces sur plusieurs feuilles. Une liaison qui change de
+  feuille porte une étiquette avec le nom de l'autre feuille.
+
+## Débogueur
+
+Clique sur un numéro de ligne pour poser un arrêt. Le programme s'arrête
+juste avant cette ligne, dans tous les fichiers et sur toutes les cartes.
+
+- Un arrêt peut attendre une condition ou un nombre de passages.
+- Il peut aussi écrire un message au lieu d'arrêter.
+- Une surveillance suit une variable ou un calcul. Elle peut arrêter le
+  programme quand la valeur change.
+- Le suivi montre les fonctions en cours et leurs variables.
+- C++ et MicroPython. Les réglages restent dans le projet.
+
+## Scénarios et tests
+
+Atelier, « Scénarios et tests » enregistre tes gestes : appuis, réglages
+des capteurs, messages série. Il les rejoue ensuite au même instant.
+
+- Ajoute des vérifications : LED allumée, tension, message attendu…
+- « Essai rapide » donne le résultat sans attendre. Chaque ligne dit
+  « Réussi » ou « Raté », avec la valeur mesurée.
 
 ## Code
 
@@ -319,8 +359,9 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
     fait 16 bits sur Uno, Nano et Mega, 32 bits sur les autres cartes.
   - Écriture : `if`, `switch`, `for`, `while`, `do`, `break`,
     `continue`, fonctions, références `&`, pointeurs simples,
-    `struct`, `class`, `enum`, `typedef`, `static`, fonctions
-    anonymes, macros `#define` et `#ifdef`.
+    `struct`, `class`, héritage, fonctions virtuelles, opérateurs,
+    `template`, `enum`, `typedef`, `static`, fonctions anonymes, macros
+    `#define` et `#ifdef`. Les fichiers `.cpp` et `.c` du projet comptent.
   - Textes : méthodes de `String`, `sprintf`, `Serial.printf`,
     `strcpy`, `strcmp`, `strtok`, `atoi`… Un pointeur `char*` avance,
     recule et modifie le texte d'origine.
@@ -348,12 +389,19 @@ Changer de navigateur ou déplacer le dossier peut changer l'accès
 - Un programme qui importe un autre module, ou qui contient encore les
   blancs `____` d'un exemple, passe par l'ancienne traduction vers le C++.
 - Fonctions anonymes avec leurs captures (`[x]`, `[&x]`, `[=]`, `[this]`),
-  `std::function`, `std::vector` sans itérateurs, `static_cast`.
-- Absents en C++ : les modèles (`template`), le reste de la bibliothèque
-  standard, l'arithmétique de pointeurs ailleurs que sur un texte, les
-  tâches de FreeRTOS et les bibliothèques Arduino que le studio ne
-  connaît pas. Un message le dit.
-- Bibliothèques imitées : Wire, SPI, SD, WiFi et services réseau (simulés), Servo, DHT
+  `std::function`, `std::vector` et `std::list`, `static_cast`.
+- Absents en C++ : une fonction `template` à l'intérieur d'une classe, une
+  partie de la bibliothèque standard, les tâches de FreeRTOS et les
+  bibliothèques Arduino que le studio ne connaît pas. Un message le dit.
+- Registres des Uno, Nano, Mega, ATmega32U4 et ATtiny85 : `PORTB`, `DDRD`,
+  `TCCR1A`, `OCR1A`, `PCMSK2`, `ADMUX`, `WDTCSR`… et `ISR(TIMER1_COMPA_vect)`.
+  Compteurs, sorties PWM, interruptions, ADC et chien de garde suivent la
+  fiche de la puce. L'ATtiny85 n'a pas ses compteurs. `UDR0`, `SPDR` et
+  `TWCR` ne sont pas imités : utilise Serial, SPI et Wire.
+- Bibliothèques imitées : Keypad, Bounce2, Stepper, AccelStepper, Encoder,
+  Ticker, OneWire, DallasTemperature, HX711, RTClib, Adafruit_MPU6050,
+  Adafruit_BMP085, IRremote (réception NEC), FastLED, LedControl,
+  MD_MAX72XX, LowPower, Wire, SPI, SD, WiFi et services réseau (simulés), Servo, DHT
   (DHT11 et DHT22), LiquidCrystal, TM1637, Adafruit_NeoPixel, Adafruit_SSD1306,
   MFRC522, ArduinoJson, SoftwareSerial, LittleFS, SPIFFS, EEPROM
   (`read`, `write`, `put`, `get`) et Preferences. Preferences garde ses valeurs après un
@@ -548,7 +596,7 @@ Limites :
 - Zigbee : pas de groupes, d'effets de lumière, de mise à jour à distance, de volets, de ventilateurs ni de compteurs électriques.
 - Thread : pas de routeur de bordure vers Internet, de Matter, de DTLS ni de DNS-SD. Parmi les fonctions brutes `ot…()`, seules celles du mode de liaison et de la veille sont imitées.
 - Zigbee et Thread ne peuvent pas marcher ensemble sur la même carte.
-- Un objet en veille répond à sa prochaine question à son relais : `keep_alive` en Zigbee (3 s au départ), `otLinkSetPollPeriod()` en Thread. Voir « Veille des ESP32 ».
+- Un objet en veille répond à sa prochaine question à son relais : `keep_alive` en Zigbee (3 s au départ), `otLinkSetPollPeriod()` en Thread. Voir « Veille et consommation ».
 - Aucun module MicroPython n'est imité pour ces deux réseaux.
 - Les ESP32-H21, H4 et S31 les simulent aussi. Le cœur Arduino ne propose pas encore ces puces, et le studio le dit.
 - Les durées viennent des normes. Elles n'ont pas été comparées à une vraie carte.
@@ -574,25 +622,42 @@ Un badge MIFARE Classic de 1 Ko contient 16 secteurs, protégés par deux clés.
 
 Atelier, « Mémoire du badge » montre les blocs, permet de les modifier et remet un badge à neuf. Les autres types de badges ne sont pas simulés.
 
-## Veille des ESP32
+## Veille et consommation
 
-Une carte sur pile dort presque tout le temps. Le studio simule les deux veilles des ESP32.
+Une carte sur pile dort presque tout le temps. Le studio simule la veille des ESP32, des cartes AVR et du Pico.
+
+Sur ESP32 :
 
 - **Veille profonde** : la carte s'éteint, puis relance `setup()`. Seules les variables `RTC_DATA_ATTR` et `RTC_NOINIT_ATTR` restent.
 - **Veille légère** : le programme reprend à la ligne suivante, avec toutes ses variables.
-- **Réveils** : la minuterie, une ou plusieurs broches (`ext0`, `ext1`, `gpio`) et la liaison série.
+- **Réveils** : la minuterie, une ou plusieurs broches (`ext0`, `ext1`, `gpio`), une touche tactile et la liaison série. En veille légère, aussi un message Wi-Fi ou un échange Bluetooth, sur les puces qui le permettent.
 - **Broches** : la veille profonde les relâche, sauf avec `gpio_hold_en()`. Le studio prévient quand un rappel ne tient pas pendant la veille.
 - **Radios** : le Wi-Fi et le Bluetooth se coupent. Un objet Zigbee retrouve vite son réseau au réveil.
-- **En MicroPython** : `machine.deepsleep()`, `machine.lightsleep()`, `machine.wake_reason()`, `esp32.wake_on_ext0()`, `RTC().memory()`…
+- **En MicroPython** : `machine.deepsleep()`, `machine.lightsleep()`, `machine.wake_reason()`, `esp32.wake_on_ext0()`, `esp32.wake_on_touch()`, `RTC().memory()`…
 
-Atelier, « Veille de la carte » montre les réveils choisis, la mémoire gardée et les dernières veilles. « Passer au réveil » évite d'attendre.
+Sur Uno, Nano et Mega :
 
-Limites :
+- `set_sleep_mode()`, `sleep_mode()`, `sleep_cpu()`, et la bibliothèque LowPower.
+- Le chien de garde, une broche ou un changement réveillent la carte. Pendant une veille « power-down », `millis()` s'arrête.
+- Le studio prévient quand la carte ne peut plus se réveiller, ou quand l'ADC reste allumé.
 
-- Les réveils par une touche tactile, par le Wi-Fi, par le Bluetooth ou par le petit processeur ULP ne sont pas imités.
-- La consommation de la carte n'est pas calculée.
+Sur Pico, en MicroPython : `machine.lightsleep(ms)` réveille par le temps. Sans durée, seule une broche surveillée réveille.
+
+Atelier, « Veille et consommation » montre les réveils choisis, la mémoire gardée et les dernières veilles. « Passer au réveil » évite d'attendre.
+
+Le même écran estime la consommation : temps passé dans chaque état, courant moyen et durée de la batterie. Les courants viennent des fiches des fabricants, pour la puce seule. Ajoute le reste de ta carte, ou le courant que tu as mesuré.
+
+### Touche tactile
+
+La pièce « Touche tactile » se relie par un seul fil à une broche tactile d'un ESP32, S2, S3 ou P4. `touchRead()`, `touchAttachInterrupt()` et `TouchPad` de MicroPython la lisent. Garde le doigt dessus pendant la simulation.
+
+### Limites
+
+- Le petit processeur ULP et les réveils par l'USB ou la voix ne sont pas imités.
+- Les valeurs du tactile sont rondes, pas mesurées. Le sens de variation est celui de la puce.
+- Radio allumée : le studio compte une écoute sans pause. C'est une estimation haute.
+- Certains courants ne sont pas publiés, dont celui du Pico en marche. Le studio l'écrit au lieu d'inventer.
 - Après une veille profonde, le studio compte 250 ms avant `setup()`. C'est une valeur ronde, pas une mesure.
-- La veille des Arduino et des Pico n'est pas simulée. En MicroPython, le Pico attend seulement.
 - Aucune vraie carte n'a servi à comparer.
 
 ## Écrans couleur
@@ -636,7 +701,7 @@ Trois modules Python passent par les fils du montage :
 
 L'exemple « Raspberry Pi 4 · Essai des liaisons » relie chaque sortie à sa propre entrée. Retire un fil pour voir l'erreur.
 
-Le studio ne demande pas d'activer une liaison dans Linux. L'écran rappelle comment le faire sur la vraie carte. La table de l'Orange Pi Zero 3 est incomplète : une broche inconnue n'y est pas refusée.
+Le studio ne demande pas d'activer une liaison dans Linux. L'écran rappelle comment le faire sur la vraie carte.
 
 ## Pannes pendant la simulation
 
@@ -794,7 +859,7 @@ Il reconnaît les conflits entre sources idéales, les entrées
 avec rappel interne, la sortie numérique et une PWM échantillonnée. Le solveur nodal calcule des réseaux de résistances, des condensateurs par étapes et une chute de tension de LED selon la couleur. La limitation de courant est globale et approximative. Ce modèle ne reproduit ni tous les transitoires ni les protections matérielles. Les mesures servent à explorer un circuit virtuel.
 
 Les cartes partagent un interpréteur de broches en mode source.
-Seul le mode HEX des Uno et Nano dispose d’un cœur AVR partiel.
+Seul le mode HEX des Uno et Nano dispose d’un cœur AVR, sans les bus SPI et I²C de la puce.
 Le navigateur ne compile pas le code et n’exécute pas Linux. Le réseau est simulé, sauf par la passerelle locale si tu l’ouvres.
 Les profils matériels sont schématiques. Pour Orange Pi les
 numéros sont les identifiants GPIO du profil. Pour Raspberry Pi 4
@@ -836,6 +901,15 @@ exécuter la commande suivante si Node est déjà installé.
     node tests/badges.cjs
     node tests/fichiers.cjs
     node tests/veille.cjs
+    node tests/tactile.cjs
+    node tests/consommation.cjs
+    node tests/registres.cjs
+    node tests/linux.cjs
+    node tests/kit.cjs
+    node tests/schema.cjs
+    node tests/debogueur.cjs
+    node tests/scenarios.cjs
+    node tests/cablage.cjs
     node tests/brochages.cjs
     node tests/outils.cjs
     node tests/avr.cjs

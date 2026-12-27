@@ -19,12 +19,70 @@ function avrImage(text){
  if(!end||!used[0]||!used[1])throw Error('Image incomplète ou vecteur de démarrage absent.')
  return {flash,count}
 }
+// Registres confiés à avr-registers.js : adresse en mémoire → nom. Les noms de 16 bits occupent deux adresses.
+const avrHexNames=(()=>{const m={0x36:'TIFR1',0x37:'TIFR2',0x3b:'PCIFR',0x3c:'EIFR',0x3d:'EIMSK',0x44:'TCCR0A',0x45:'TCCR0B',0x47:'OCR0A',0x48:'OCR0B',0x53:'SMCR',0x60:'WDTCSR',0x68:'PCICR',0x69:'EICRA',0x6b:'PCMSK0',0x6c:'PCMSK1',0x6d:'PCMSK2',0x6f:'TIMSK1',0x70:'TIMSK2',0x7a:'ADCSRA',0x7b:'ADCSRB',0x7c:'ADMUX',0x80:'TCCR1A',0x81:'TCCR1B',0xb0:'TCCR2A',0xb1:'TCCR2B',0xb2:'TCNT2',0xb3:'OCR2A',0xb4:'OCR2B'};for(const [a,n] of [[0x78,'ADC'],[0x84,'TCNT1'],[0x86,'ICR1'],[0x88,'OCR1A'],[0x8a,'OCR1B']]){m[a]=n+'<';m[a+1]=n+'>'}return m})()
+// Table des vecteurs de l'ATmega328P, dans l'ordre de priorité. L'adresse, en mots, vaut deux fois le rang.
+const avrVectors='RESET INT0 INT1 PCINT0 PCINT1 PCINT2 WDT TIMER2_COMPA TIMER2_COMPB TIMER2_OVF TIMER1_CAPT TIMER1_COMPA TIMER1_COMPB TIMER1_OVF TIMER0_COMPA TIMER0_COMPB TIMER0_OVF SPI USART_RX USART_UDRE USART_TX ADC'.split(' ')
 function avrMachine(text,io,symbols=null){
  const {flash}=symbols||avrImage(text),rom=new Uint16Array(16384)
  for(let i=0;i<rom.length;i++)rom[i]=flash[2*i]|flash[2*i+1]<<8
  const m=new Uint8Array(2304),S=95,C=1,Z=2,N=4,V=8,F=16,H=32,T=64,I=128
- const vm={now:0,wake:0,port:io,vars:{},stats:new Map(),log:[],baud:9600,rx:'',avr:true,registers:m}
+ const vm={now:0,wake:0,port:io,vars:{},stats:new Map(),log:[],baud:9600,rx:'',avr:true,model:'uno',registers:m}
  let pc=0,cycles=0,ticks=0,uart='',delayIRQ=0
+ // Périphériques : prochain rendez-vous en cycles, interruptions en attente (un bit par vecteur), octet haut gardé, mode de veille.
+ let due=Infinity,pend=0,high=0,asleep=null
+ const jobs=[],watch=new Map()
+ const sync=()=>vm.now=vm.wake=cycles/16000
+ vm.peek=pin=>+(io.read(pin)>2.5);vm.watched=()=>watch
+ vm.attach=(pin,mode,handler,name)=>{watch.set(pin,{mode,handler,name,last:vm.peek(pin)});plan()};vm.detach=pin=>watch.delete(pin)
+ vm.addTimer=(period,auto,handler,first=period)=>{
+  const j={next:cycles/16000+first,period,auto,handler};jobs.push(j);plan()
+  return {stop(){const i=jobs.indexOf(j);if(i>=0)jobs.splice(i,1)},due:()=>jobs.includes(j)?j.next:null,shift:ms=>{j.next+=ms;plan()}}
+ }
+ vm.call=(name,[pin,...v])=>{
+  if(name==='pulseDuty')return serialBusCall(name,[pin,...v],vm)
+  if(io.pwm)delete io.pwm[pin];port(pin<8?2:pin<14?0:1)
+ }
+ function fresh(){vm.regs=avrStart(vm,'m328');vm.regs.reg={};vm.regs.raise=name=>{pend|=1<<avrVectors.indexOf(name)}}
+ fresh()
+ // Prochain moment à surveiller. Une broche surveillée se relit toutes les 32 µs, et dès qu'une sortie change.
+ function plan(){
+  due=Infinity;for(const j of jobs)due=Math.min(due,j.next)
+  if(vm.watch)due=Math.min(due,vm.kick+vm.watch)
+  due=due*16000-1e-3
+  if(watch.size||vm.regs?.reg.PCICR)due=Math.min(due,cycles+512)
+ }
+ function look(){
+  for(const w of watch.values()){const l=vm.peek(w.pin??=[...watch].find(x=>x[1]===w)[0]);if(w.mode===0?!l:l!==w.last&&(w.mode===1||w.mode===(l?3:2)))w.handler();w.last=l}
+  if(vm.regs.reg.PCICR)for(const g of avrChanges(vm))vm.regs.raise('PCINT'+g)
+ }
+ function events(){
+  sync()
+  for(const j of [...jobs])if(jobs.includes(j)&&j.next<=vm.now+1e-7){if(j.auto)j.next+=j.period;else jobs.splice(jobs.indexOf(j),1);j.handler()}
+  look()
+  // Chien de garde : la mémoire vive garde ses octets, tout le reste repart de zéro.
+  if(vm.watch&&vm.now>=vm.kick+vm.watch-1e-7){
+   if(uart){vm.log.push({t:vm.now,text:uart});uart=''}
+   vm.log.push({t:vm.now,text:'Redémarrage · chien de garde\n'});m.fill(0,0,256);put(93,2303);pc=0;ticks=pend=high=0;asleep=vm.sleep=null;frames.length=0
+   jobs.length=0;watch.clear();vm.watch=0;vm.born=vm.now;if(io.pwm)for(const k of Object.keys(io.pwm))delete io.pwm[k];fresh();for(const k of [0,1,2])port(k)
+  }
+  plan()
+ }
+ // Lecture et écriture d'un registre de 16 bits : l'octet haut passe par une case d'attente, comme dans la puce.
+ function regRead(name){
+  sync();const side=name.at(-1);if(side!=='<'&&side!=='>')return avrGet(vm,name)
+  if(side==='>')return high
+  const v=avrGet(vm,name.slice(0,-1));high=v>>8;return v&255
+ }
+ function regWrite(name,x){
+  sync();const side=name.at(-1);if(side==='>'){high=x;return}
+  if(side==='<'){name=name.slice(0,-1);x|=high<<8}
+  if(/^TIFR/.test(name))for(const [b,k] of ['OVF','COMPA','COMPB'].entries())if(x>>b&1)pend&=~(1<<avrVectors.indexOf('TIMER'+name[4]+'_'+k))
+  // Le compteur 0 garde son propre calcul, avec millis() : ici, seules ses sorties sont suivies.
+  if(/^(?:TCCR|OCR)0/.test(name)){vm.regs.reg[name]=x;vm.regs.sets={...vm.regs.sets,0:undefined};avrOutputs(vm,0)}
+  else avrSet(vm,name,x)
+  plan()
+ }
  // Avec les symboles : appels en cours, temps passé par fonction, ligne du croquis et points d'arrêt (point 52).
  const frames=[],marks={key:'',at:null,last:null,moved:false}
  vm.calls=[]
@@ -60,10 +118,12 @@ function avrMachine(text,io,symbols=null){
  for(let j=0;j<width[index];j++){
  const pin=base[index]+j,drive=m[a+1]&(1<<j),hi=m[a+2]&(1<<j)
  io.modes[pin]=drive?1:hi?2:0
- if(drive)io.level[pin]=hi?5:0
+ if(drive){if(!vm.regs?.outs.has('on'+pin))io.level[pin]=hi?5:0}
  else delete io.level[pin]
  }
  io.edges?.(cycles/16000)
+ if(vm.regs?.late.size){sync();avrLate(vm)}
+ if(watch.size||vm.regs?.reg.PCICR)look()
  }
  function read(a){
  if(a>=35&&a<=41&&(a-35)%3===0){
@@ -73,6 +133,7 @@ function avrMachine(text,io,symbols=null){
  return v
  }
  if(a===192)return 96|(m[a]&3)|(vm.rx.length?128:0)
+ if(avrHexNames[a]&&(a<0x44||a>0x48))return regRead(avrHexNames[a])
  if(a===198){const n=vm.rx.charCodeAt(0);vm.rx=vm.rx.slice(1);return n||0}
  if(a>=2304)throw Error('Lecture hors SRAM.')
  return m[a]
@@ -87,6 +148,9 @@ function avrMachine(text,io,symbols=null){
  port(k);return
  }
  if(a===53){m[a]&=~x;return}
+ if(a===188&&x&32)throw Error('Ce programme compilé utilise le bus I²C de la puce, que le mode .hex n’imite pas. Lance plutôt le croquis.')
+ if(a===78)throw Error('Ce programme compilé utilise le bus SPI de la puce, que le mode .hex n’imite pas. Lance plutôt le croquis.')
+ if(avrHexNames[a]){m[a]=x;return regWrite(avrHexNames[a],x)}
  if(a===95&&!(m[S]&I)&&(x&I))delayIRQ=2
  m[a]=x
  if(a===198){
@@ -96,10 +160,6 @@ function avrMachine(text,io,symbols=null){
  if(typeof serialMain==='function'){if(vm.serialMain?.baud!==speed){vm.model='uno';vm.baud=speed;vm.format=null;serialMain(vm);if(vm.serialMain)vm.serialMain.baud=speed}if(vm.serialMain)serialMainSend(vm,[x])}
  if(x!==13)uart+=String.fromCharCode(x)
  if(x===10||uart.length>=256){vm.log.push({t:cycles/16000,text:uart});if(vm.log.length>500)vm.log.shift();uart=''}
- }
- if(a===122&&(x&64)){
- const v=Math.max(0,Math.min(1023,Math.round(io.read(14+(m[124]&7))*1023/5)))
- put(120,m[124]&32?v<<6:v);m[122]=x&191|16
  }
  if(a===63){
  const addr=pair(65)&1023,cfg=io.config
@@ -198,6 +258,8 @@ function avrMachine(text,io,symbols=null){
  if(op&128)m[S]&=~f;else{m[S]|=f;if(f===I)delayIRQ=2}
  return 1
  }
+ if(op===0x9588)return sleepNow()
+ if(op===0x95a8){sync();avrDogCall(vm,'wdt_reset');plan();return 1}
  if(op===0x9508||op===0x9518){pc=(pop()<<8)|pop();if(symbols)left();if(op&16){m[S]|=I;delayIRQ=2}return 4}
  if(op===0x9409){jump(pair(30));return 2}
  if(op===0x9509){call(pair(30));return 3}
@@ -230,22 +292,54 @@ function avrMachine(text,io,symbols=null){
  }
  function unsupported(op){throw Error('Instruction AVR non prise en charge 0x'+op.toString(16)+' à 0x'+((pc-1)*2).toString(16))}
  const divisor=[0,1,8,64,256,1024,0,0]
+ // SLEEP : la puce s'arrête jusqu'à une interruption. Hors du mode idle, les compteurs s'arrêtent aussi.
+ function sleepNow(){if(m[83]&1){
+  sync();const mode=m[83]>>1&7;asleep={mode,rx:vm.rx.length};powerMark(vm)
+  if(mode)vm.sleep={name:'Veille « '+(avrModeNames[mode]||'réservée')+' »',from:vm.now,until:Infinity,power:'down',level:vm.watch||vm.regs.dog.irq?'dog':''}
+  else vm.sleep={name:'Veille « idle »',idle:true,from:vm.now,until:Infinity,power:'nap'}
+  plan()
+ }return 1}
+ function wakeUp(){
+  if(!asleep)return
+  sync();powerMark(vm);const s=vm.sleep;asleep=vm.sleep=null
+  if(!s.idle)(vm.naps??=[]).push({from:s.from,to:vm.now,name:s.name,cause:0,pins:[],said:pend&1<<6?'le chien de garde':'une broche'})
+  if(vm.naps?.length>50)vm.naps.shift()
+ }
+ function doze(){
+  const idle=!asleep.mode,period=divisor[m[69]&7]
+  let to=Math.min(due,cycles+4096);if(idle&&period&&m[110]&1)to=Math.min(to,cycles+Math.max(1,period*(256-m[70])-ticks))
+  to=Math.max(cycles+1,Math.ceil(to));const cost=to-cycles
+  if(!idle){const ms=cost/16000;for(const [n,t] of Object.entries(vm.regs.tm))if(n)t.base+=ms;for(const l of vm.regs.jobs.values())for(const j of l)j.shift(ms)}
+  if((m[S]&I)&&(pend||idle&&(vm.rx.length>asleep.rx&&m[193]&128||m[53]&m[110])))return 0
+  return cost
+ }
  function step(){
- let cost=execute()
+ let cost
+ if(asleep){cost=doze();if(!cost){if(asleep.mode===2||asleep.mode===3)cost=16384;wakeUp()}else if(asleep.mode){cycles+=cost;if(cycles>=due)events();return}}
+ else cost=execute()
  const period=divisor[m[69]&7]
  if(period&&(ticks+=cost)>=period){
- const next=m[70]+Math.floor(ticks/period);ticks%=period
- m[70]=next;if(next>255)m[53]|=1
+ const from=m[70],next=from+Math.floor(ticks/period),w=m[68]&3|m[69]>>1&4,top=w===2||w===7?m[71]:255;ticks%=period
+ if(next>top&&from<=top){m[70]=(next-top-1)%(top+1);if(w!==2)m[53]|=1}else{m[70]=next;if(next>255)m[53]|=1}
+ // Comparaisons A et B : le drapeau se lève au pas qui suit l'égalité.
+ if(from<=m[71]&&next>m[71])m[53]|=2
+ if(from<=m[72]&&next>m[72])m[53]|=4
  }
  if(delayIRQ)delayIRQ--
  if(!delayIRQ&&(m[S]&I)){
  let irq=0
- if(m[53]&m[110]&1){m[53]&=254;irq=32}
+ const t0=m[53]&m[110],first=pend?31-Math.clz32(pend&-pend):99
+ if(first<14){pend&=~(1<<first);irq=2*first}
+ else if(t0&2){m[53]&=253;irq=28}
+ else if(t0&4){m[53]&=251;irq=30}
+ else if(t0&1){m[53]&=254;irq=32}
  else if(vm.rx.length&&m[193]&128)irq=36
  else if(m[193]&32)irq=38
- if(irq){m[S]&=127;call(irq,true);cost+=4;ticks+=4}
+ else if(first<99){pend&=~(1<<first);irq=2*first}
+ if(irq){if(asleep)wakeUp();m[S]&=127;call(irq,true);cost+=4;ticks+=4}
  }
  cycles+=cost
+ if(cycles>=due)events()
  }
  function stamp(){vm.pc=pc;vm.cycles=cycles;vm.now=vm.wake=cycles/16000;if(symbols)vm.line=symbols.lineAt(pc)||frames.reduce((n,f)=>symbols.lineAt(f.from-1)||n,0)||vm.line}
  // Une erreur garde l'adresse, et dit la fonction et la ligne quand les symboles les connaissent.
@@ -278,7 +372,7 @@ function avrMachine(text,io,symbols=null){
  }
  else while(cycles<end)step()
  })
- stamp()
+ stamp();powerMark(vm)
  }
  function stopMap(){
  const key=[...breakpoints].join()

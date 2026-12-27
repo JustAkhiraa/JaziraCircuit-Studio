@@ -146,7 +146,7 @@ function bleCatch(lan,node,target,t){
   if(target.far||node.far)return bleCatch(lan,node,target,now+1)
   node.want=null;target.adv=null // Un appareil relié ne s'annonce plus.
   const link={id:++bleAir(lan).next,central:node,peer:target,t0:now,every:node.kind==='telephone'?45:bleEvery,mtu:23,up:true,subs:new Map(),seen:now,on:{}}
-  node.links.push(link);target.links.push(link);bleAir(lan).links.push(link)
+  target.heard=now;node.links.push(link);target.links.push(link);bleAir(lan).links.push(link)
   bleLog(lan,now,node,'Connexion',{dest:bleWho(target),ms:now-t,status:'établie'})
   target.hook.connect?.(link,now)
   if(node.manual)return want.done(now,link) // En MicroPython, le programme demande lui-même : gattc_exchange_mtu().
@@ -202,7 +202,7 @@ function bleFar(lan,node,far,t){
 }
 // Une demande sans réponse possible : liaison fermée, ou appareil muet jusqu'à la fin du délai.
 function bleGone(lan,link,t,done){
- if(link.up&&!link.dead)return false
+ if(link.up&&!link.dead){link.peer.heard=t;return false}
  if(!link.up)done?.(t,{error:14});else lan.at(link.dead+.01,u=>done?.(u,{error:14}))
  return true
 }
@@ -265,7 +265,7 @@ function bleSend(lan,node,c,link,bytes,confirm,t,done){
  lan.at(bleSlot(link,t),u=>{
   if(!link.up||link.dead)return
   bleLog(lan,u,node,(confirm?'Indication ':'Notification ')+bleShort(c.uuid),{dest:bleWho(link.central),status:bleShow(cut),out:cut.length})
-  link.on.notify?.(c,cut,confirm,u)
+  link.central.heard=u;link.on.notify?.(c,cut,confirm,u)
   if(confirm)lan.at(bleSlot(link,u),v=>done?.(v))
  })
  return true

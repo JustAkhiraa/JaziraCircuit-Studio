@@ -89,7 +89,7 @@ function flushPixels(pin,list,m){
  if(!todo.length)throw Error('Aucun DIN sur la broche '+pin+'.')
  const frames=new Map()
  for(const [p,offset] of todo){
- if(visited.has(p.id))throw Error('Boucle ou double commande sur DIN · '+p.id)
+ if(visited.has(p.id))throw Error('Boucle ou double commande sur DIN · '+(typeof tag==='function'?tag(p):p.id))
  visited.add(p.id)
  if(!pixelPower(p,net))throw Error(p.id+' · Vérifie l’alimentation du ruban.')
  // Sur ces deux matrices importées, le dessin par défaut est visible mais le décodeur ne démarre pas sans dimensions.

@@ -23,6 +23,7 @@ const netTexts=new Set('SSID psk BSSIDstr macAddress getHostname softAPSSID soft
 const netIps=new Set('localIP gatewayIP subnetMask dnsIP broadcastIP networkID softAPIP softAPBroadcastIP remoteIP queryHost'.split(' '))
 const netBools=new Set('isListening overflow isConnected connected hasArg hasHeader hasClient authenticate subscribe publish unsubscribe loop config softAP softAPConfig softAPdisconnect disconnect reconnect getAutoReconnect setAutoReconnect getSleep hostByName setHostname eraseAP'.split(' '))
 function netType(cls,op,args){
+ if(typeof kit!=='undefined'&&Object.hasOwn(kit,cls))return kitType(cls,op)
  if(cls==='BLEDevice'||bleTypes[cls])return bleType(cls,op,args)
  if(airIs(cls))return airType(cls,op,args)
  if(thHelpers.has(cls))return cppTypes.bool
@@ -100,6 +101,11 @@ class NetObject{
  toJSON(){return this.cls}
 }
 function netNew(cls,args=[]){
+ if(typeof kit!=='undefined'&&Object.hasOwn(kit,cls)){
+  const o=new NetObject(cls,kit[cls].make(args))
+  for(const k of kit[cls].shown||[])Object.defineProperty(o,k,{get:()=>o.s[k]})
+  return o
+ }
  cls=netAlias[cls]||cls
  if(airMissing.has(cls))throw Error(cls+' existe dans la vraie bibliothèque, mais le studio ne l’imite pas encore.')
  const port=args.find(a=>typeof a==='number')
@@ -297,6 +303,7 @@ const structuredCopy=v=>Array.isArray(v)?v.map(structuredCopy):v&&typeof v==='ob
 function* netMethod(vm,o,op,args,ts){
  if(o?.get&&!o.net)o=o.get()
  if(!o?.net)throw Error('Cet objet est vide : '+op+'() est impossible.')
+ if(typeof kit!=='undefined'&&Object.hasOwn(kit,o.cls))return yield* kitRun(vm,o,op,args,ts)
  if(o.cls==='HardwareSerial'||o.cls==='SoftwareSerial')return yield* serialMethod(vm,o.s,op,args,o)
  if(o.cls==='Servo')return servoMethod(vm,o.s,op,args)
  if(o.cls==='ESP32PWM')return pwmMethod(vm,o.s,op,args)

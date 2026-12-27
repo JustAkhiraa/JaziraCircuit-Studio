@@ -1,6 +1,6 @@
 // Interpréteur C++ du studio : lit un croquis Arduino, puis l'exécute instruction par instruction, sans eval.
 // Couvre les types (tailles et débordements), les portées, les textes, les tableaux, struct, class, enum, switch,
-// les références, les macros et les conditions du préprocesseur. Limites : pas de modèles (template) ni de STL.
+// les références, les macros et les conditions du préprocesseur. Limites : pas de fonction modèle dans une classe, STL partielle.
 // Le temps simulé avance aussi à l'intérieur des fonctions : delay() dans une fonction laisse vivre le montage.
 
 // Texte brut R"nom( … )nom", utilisé pour les pages web : il devient un texte ordinaire, sans décaler les lignes.
@@ -15,9 +15,9 @@ function cppRawText(text,keep){
 }
 // --- Préprocesseur : #define (avec ou sans paramètres), #if, #ifdef, #else. Les numéros de ligne ne bougent pas.
 // keep : garde le texte à sa place exacte (pour les blocs). Seules les lignes # et les parties inactives sont effacées.
-function cppPreprocess(text,defined={},keep=false){
+function cppPreprocess(text,defined={},keep=false,places){
  text=cppRawText(text.replace(/\r(?=\n)/g,keep?' ':''),keep) // Fins de ligne de Windows.
- const macros=new Map(Object.entries(defined).map(([k,v])=>[k,{body:String(v)}]))
+ const macros=new Map(Object.entries(defined).map(([k,v])=>{const m=k.match(/^(\w+)\((.*)\)$/);return m?[m[1],{args:m[2].split(','),body:String(v)}]:[k,{body:String(v)}]}))
  const lines=text.replace(/\\\r?\n/g,'\u0001').split('\n'),out=[],stack=[]
  const word=/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\/.*|\d[\w.]*|[A-Za-z_]\w*/g
  function expand(line,busy=new Set()){
@@ -38,8 +38,15 @@ function cppPreprocess(text,defined={},keep=false){
      if(depth===1&&c===','){list.push(part);part=''}else if(depth)part+=c
     }
     list.push(part);end=i
-    list=list.map(v=>expand(v.trim(),busy))
-    body=body.replace(/[A-Za-z_]\w*/g,w=>{const k=def.args.indexOf(w);return k<0?w:list[k]??''})
+    // « #x » donne le texte écrit, « a##b » colle deux mots ; les autres valeurs sont remplacées d'abord.
+    const raw=list.map(v=>v.trim()),at=w=>def.args.indexOf(w);list=raw.map(v=>expand(v,busy))
+    body=body.replace(/("(?:[^"\\]|\\.)*")|\s*##\s*(\w+)|(\w+)(?=\s*##)|#\s*([A-Za-z_]\w*)|([A-Za-z_]\w*)/g,(m,s,after,before,text,w)=>{
+     if(s)return s
+     if(text!=null)return at(text)<0?m:JSON.stringify(raw[at(text)]??'')
+     if(after!=null)return at(after)<0?after:raw[at(after)]??''
+     if(before!=null)return at(before)<0?before:raw[at(before)]??''
+     return at(w)<0?w:list[at(w)]??''
+    })
    }
    res+=line.slice(last,m.index)+expand(body,new Set([...busy,m[0]]))
    last=re.lastIndex=end
@@ -59,7 +66,7 @@ function cppPreprocess(text,defined={},keep=false){
   const extra='\n'.repeat((raw.match(/\u0001/g)||[]).length),line=raw.replaceAll('\u0001',' ')
   const d=asleep.has(row)?null:line.match(/^\s*#\s*(\w+)\s*(.*)$/),live=stack.every(s=>s.on)
   if(keep){const full=raw.replaceAll('\u0001',' \n');out.push(!d&&live?full:full.replace(/[^\n]/g,' '))}
-  if(!d){if(!keep)out.push((live?expand(line):'')+extra);continue}
+  if(!d){if(!keep){const at=places?.[row];macros.set('__LINE__',{body:String(at?.line||row+1)});if(at)macros.set('__FILE__',{body:'"'+at.file+'"'});out.push((live?expand(line):'')+extra)}continue}
   if(!keep)out.push(extra)
   const rest=d[2].replace(/\/\/.*$|\/\*.*?\*\//g,'').trim()
   if(d[1]==='ifdef'||d[1]==='ifndef'){const on=macros.has(rest.split(/\s/)[0])===(d[1]==='ifdef');stack.push({on,done:on})}
@@ -71,6 +78,7 @@ function cppPreprocess(text,defined={},keep=false){
    const m=rest.match(/^(\w+)(\(([^)]*)\))?\s*(.*)$/)
    if(m)macros.set(m[1],{args:m[2]?m[3].split(',').map(s=>s.trim()).filter(Boolean):null,body:m[4]})
   }else if(live&&d[1]==='undef')macros.delete(rest)
+  else if(live&&d[1]==='include'&&rest[0]==='"'&&!keep)throw Object.assign(Error('Fichier introuvable : '+rest.split('"')[1]),{line:out.join('\n').split('\n').length})
   else if(live&&d[1]==='error'&&!keep)throw Object.assign(Error('#error : '+rest),{line:out.join('\n').split('\n').length})
  }
  return out.join('\n')
@@ -92,19 +100,34 @@ const cppInts={char:[8,0],bool:[1,1],boolean:[1,1],byte:[8,1],word:[16,1],short:
 const cppWords=new Set([...Object.keys(cppInts),...(typeof rtcWords==='undefined'?[]:Object.keys(rtcWords)),'float','double','void','auto','String','File','unsigned','signed','const','static','volatile','extern','inline','constexpr','register','hw_timer_t','portMUX_TYPE','__FlashStringHelper','Preferences','mutable','virtual','explicit',...(typeof netClasses==='undefined'?[]:['IPAddress',...netClasses,...Object.keys(netAlias),...netInts,...netStructs]),...(typeof timeStructs==='undefined'?[]:Object.keys(timeStructs)),...(typeof panelStructs==='undefined'?[]:Object.keys(panelStructs)),...(typeof jsonClasses==='undefined'?[]:jsonClasses.keys())])
 // Fiche d'une carte destinataire, pour ESP-NOW.
 const cppPeer=name=>({name,fields:[['peer_addr',6],['lmk',16],['channel'],['ifidx'],['encrypt']].map(([n,size])=>({name:n,type:size?{k:'arr',of:{k:'int',bits:8,un:1},size}:{k:'int',bits:8,un:1}})),methods:new Map(),ctors:[]})
+// Nom court d'un type : il distingue deux fonctions de même nom.
+const cppTag=t=>!t?'':t.k==='int'?t.bool?'bool':t.ch?'char':(t.un?'u':'')+(t.bits?'int'+t.bits:'int'):t.k==='float'?t.f32?'float':'double':t.k==='string'?t.ip?'IPAddress':t.lit?'char*':'String':t.k==='obj'?t.name:t.k==='net'||t.k==='json'?t.cls:t.k==='ptr'||t.k==='arr'&&!t.list?t.of?.ch?'char*':cppTag(t.of)+'*':t.k==='arr'?'liste·'+cppTag(t.of):t.tpl||t.k
+const cppSig=args=>args.map(a=>cppTag(a.type)).join()
+const cppChain=f=>{const list=[];for(;f;f=f.also)list.push(f);return list}
+// Range une fonction. Mêmes types : elle complète l'annonce. Types différents : les deux existent.
+function cppOverload(map,fn,fresh){
+ const list=fresh?[]:cppChain(map.get(fn.name)),k=list.findIndex(f=>cppSig(f.args)===cppSig(fn.args))
+ if(k>=0){
+  const old=list[k];if(fn.proto&&old.body){old.virtual||=fn.virtual;return old}
+  fn.args.forEach((a,j)=>{a.init??=old.args[j].init});fn.virtual||=old.virtual;fn.stat||=old.stat;list[k]=fn
+ }else list.push(fn)
+ list.forEach((f,j)=>{f.also=list[j+1]||null});map.set(fn.name,list[0]);return fn
+}
 // lenient : lecture pour les blocs. Un type inconnu est accepté, setup() et loop() ne sont pas obligatoires.
 function cppParse(source,lenient=false){
- const clean=source.replace(/\bfs\s*::\s*(FS|File)\b/g,(m,k)=>(k==='FS'?'JzFS':k).padEnd(m.length)).replace(/\bstd\s*::\s*string\b/g,m=>'String'.padEnd(m.length)).replace(/\bBLECharacteristicCallbacks\s*::\s*Status(?=\s+\w)/g,m=>'Status'.padEnd(m.length)).replace(/\b(?:IRAM_ATTR|ARDUINO_ISR_ATTR|ICACHE_RAM_ATTR|DRAM_ATTR|RTC_IRAM_ATTR|RTC_RODATA_ATTR|PROGMEM|override|noexcept)\b/g,m=>' '.repeat(m.length))
+ const kitNow=typeof kitOf==='function'?kitOf(source):null
+ const clean=(kitNow?kitWords(source,kitNow):source).replace(/\bfs\s*::\s*(FS|File)\b/g,(m,k)=>(k==='FS'?'JzFS':k).padEnd(m.length)).replace(/\bstd\s*::\s*string\b/g,m=>'String'.padEnd(m.length)).replace(/\bBLECharacteristicCallbacks\s*::\s*Status(?=\s+\w)/g,m=>'Status'.padEnd(m.length)).replace(/\b(?:IRAM_ATTR|ARDUINO_ISR_ATTR|ICACHE_RAM_ATTR|DRAM_ATTR|RTC_IRAM_ATTR|RTC_RODATA_ATTR|PROGMEM|override|noexcept)\b/g,m=>' '.repeat(m.length))
   .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,m=>m[0]==='/'?m.replace(/[^\n]/g,' '):m)
  const re=/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[A-Za-z_]\w*|0[xX][\da-fA-F]+[uUlL]*|0[bB][01]+[uUlL]*|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[uUlLfF]*|<<=|>>=|\.\.\.|->|::|\+\+|--|<<|>>|[-+*/%&|^=!<>]=|&&|\|\||\S/g
- const tokens=[],rows=[],starts=[],ends=[];let m,row=1,at=0
+ let tokens=[],rows=[],starts=[],ends=[],m,row=1,at=0
  while((m=re.exec(clean))){
   for(;at<m.index;at++)if(clean.charCodeAt(at)===10)row++
   tokens.push(m[0]);rows.push(row);starts.push(m.index);ends.push(m.index+m[0].length)
  }
  if(typeof bleOld==='function'&&!lenient)bleOld(source)
  let i=0
- const structs=new Map(typeof netClasses==='undefined'?[]:['esp_now_peer_info_t','esp_now_peer_info'].map(name=>[name,cppPeer(name)]).concat([['TS_Point',tftPoint()],['MIFARE_Key',rfidKey()],['MFRC522_Uid',rfidUid()]],Object.keys(timeStructs).map(name=>[name,timeStruct(name)]),Object.keys(panelStructs).map(name=>[name,panelStruct(name)]),/\bBLE/.test(source)?bleParents.map(name=>[name,{name,fields:[],methods:new Map(),ctors:[]}]):[],/\besp_zb_cfg_t\b|\bZIGBEE_DEFAULT_\w+_CONFIG\b/.test(source)?zbConfigs():[],/\bot\w*LinkMode/.test(source)?thConfigs():[])),enums=new Map(),types=new Map(/\bonStatus\s*\(/.test(source)&&!/\benum\s+(?:class\s+)?Status\b/.test(source)?[['Status',{k:'int',bits:0,un:0}]]:[]),funcs=new Map(),globals=[],lambdas=[]
+ const structs=new Map(typeof netClasses==='undefined'?[]:['esp_now_peer_info_t','esp_now_peer_info'].map(name=>[name,cppPeer(name)]).concat([['TS_Point',tftPoint()],['MIFARE_Key',rfidKey()],['MFRC522_Uid',rfidUid()]],Object.keys(timeStructs).map(name=>[name,timeStruct(name)]),Object.keys(panelStructs).map(name=>[name,panelStruct(name)]),/\bBLE/.test(source)?bleParents.map(name=>[name,{name,fields:[],methods:new Map(),ctors:[]}]):[],/\besp_zb_cfg_t\b|\bZIGBEE_DEFAULT_\w+_CONFIG\b/.test(source)?zbConfigs():[],/\bot\w*LinkMode/.test(source)?thConfigs():[],/\besp_pm_config/.test(source)?pmConfigs():[])),enums=new Map(),types=new Map(/\bonStatus\s*\(/.test(source)&&!/\benum\s+(?:class\s+)?Status\b/.test(source)?[['Status',{k:'int',bits:0,un:0}]]:[]),funcs=new Map(),globals=[],lambdas=[]
+ if(kitNow){for(const [n,make] of kitNow.structs)structs.set(n,make())}
  const peek=(k=0)=>tokens[i+k],line=()=>rows[i]??rows.at(-1)??1
  const fail=(text,l=line())=>{throw Object.assign(Error(text),{line:l})}
  function take(want){
@@ -120,18 +143,112 @@ function cppParse(source,lenient=false){
  const eat=t=>peek()===t&&(i++,true)
  // Place de chaque instruction et de chaque valeur dans le texte d'origine.
  const placed=(from,n)=>{if(n&&i>from){n.from=starts[from];n.to=ends[i-1]}return n}
- const isName=t=>/^[A-Za-z_]\w*$/.test(t||'')
+ const isName=t=>/^[A-Za-z_][\w‹›·]*$/.test(t||'')
+ if(kitNow){for(const [n,cls] of kitNow.names)types.set(n,{k:'net',cls});for(const [n,t] of kitNow.types)types.set(n,t)}
+ // Classe d'une bibliothèque du registre (kit-lib.js), d'après le nom écrit.
+ const kitClass=t=>{const cls=types.get(t)?.k==='net'&&types.get(t).cls;return cls&&typeof kit!=='undefined'&&Object.hasOwn(kit,cls)?cls:null}
  const isTypeWord=t=>cppWords.has(t)||structs.has(t)||enums.has(t)||types.has(t)
+ // Espaces de noms : leur contenu rejoint le programme, « capteur::lire() » devient « lire() ».
+ for(let k=0;k<tokens.length;k++)if(tokens[k]==='namespace'&&isName(tokens[k+1])&&tokens[k+2]==='{'&&tokens[k-1]!=='using'){
+  const name=tokens[k+1];for(let j=tokens.length-2;j>=0;j--)if(tokens[j]===name&&tokens[j+1]==='::')for(const a of [tokens,rows,starts,ends])a.splice(j,2)
+ }
+ // Modèles (template) : une classe est relue avec ses vraies valeurs, une fonction avec les types qu'on lui donne.
+ const models=new Map()
+ const modelClass=(k=0)=>models.get(peek(k))?.kind==='class'&&peek(k+1)==='<'
+ function replay(part,run){
+  const keep=[tokens,rows,starts,ends,i];[tokens,rows,starts,ends]=part;i=0
+  try{return run()}finally{[tokens,rows,starts,ends,i]=keep}
+ }
+ // Copie d'un passage du programme, avec des mots remplacés.
+ function passage(from,to,words=new Map()){
+  const out=[[],[],[],[]]
+  for(let k=from;k<to;k++)for(const w of words.get(tokens[k])||[tokens[k]]){out[0].push(w);out[1].push(rows[k]);out[2].push(starts[k]);out[3].push(ends[k])}
+  return out
+ }
+ // Valeurs entre < et > : des morceaux de texte, séparés par des virgules.
+ function angles(){
+  take('<');const list=[];let part=[],deep=0
+  while(true){
+   if(peek()==='>>'&&deep<2){for(const [a,v] of [[tokens,'>'],[rows,rows[i]],[starts,starts[i]],[ends,ends[i]]])a.splice(i,1,v,v)}
+   const t=peek();if(t===undefined||t===';')fail('Il manque > après les valeurs du modèle.')
+   if(t==='>'&&!deep){i++;break}
+   if(t===','&&!deep){i++;list.push(part);part=[];continue}
+   deep+=t==='<'||t==='('?1:t==='>'||t===')'?-1:t==='>>'?-2:0;part.push(take())
+  }
+  if(part.length)list.push(part);return list
+ }
+ function skipBraces(){let deep=0;do{const t=take();deep+=t==='{'?1:t==='}'?-1:0}while(deep)}
+ const lined=words=>[words,words.map(()=>line()),words.map(()=>starts[i]??0),words.map(()=>ends[i]??0)]
+ // Noms donnés aux valeurs d'un modèle : un type (class T) ou un nombre (int N).
+ function modelNames(){
+  if(tokens.slice(i,i+40).join(' ').split('>')[0].includes('...'))fail('Ce modèle prend un nombre variable de valeurs : le studio ne sait pas encore le lire.')
+  take('template');return angles().map(p=>{const k=p.indexOf('='),head=k<0?p:p.slice(0,k);return {type:['class','typename'].includes(head[0]),name:head.at(-1),def:k<0?null:p.slice(k+1)}})
+ }
+ function bindModel(m,given,run){
+  const words=new Map(),kept=[]
+  m.names.forEach((n,k)=>{
+   const v=given[k]||n.def;if(!v)fail('Le modèle '+m.name+' attend '+m.names.length+' valeur'+(m.names.length>1?'s':'')+' entre < et >.')
+   if(!n.type)return words.set(n.name,v.length>1?['(',...v,')']:v)
+   const type=v.k?v:replay(lined(v),()=>{const b=baseType();return sizes(pointer(b.type).type)});kept.push([n.name,types.get(n.name)]);types.set(n.name,type)
+  })
+  try{return run(words)}finally{for(const [n,old] of kept)if(old)types.set(n,old);else types.delete(n)}
+ }
+ function instance(name){
+  const m=models.get(name),given=angles().map((v,k)=>m.names[k]?.type&&v.length===1&&types.has(v[0])?types.get(v[0]):v)
+  const key=name+'‹'+given.map(v=>v.k?cppTag(v):v.join('')).join('·').replace(/[^\w‹›·]/g,'')+'›'
+  if(!structs.has(key)){m.made.push([key,given]);bindModel(m,given,words=>{words.set(name,[key]);replay(modelPart(m,words),()=>structDef());for(const x of m.extra)extraMember(x,key,given)})}
+  return key
+ }
+ // Le passage gardé se relit avec d'autres mots, sans toucher à l'original.
+ function modelPart(m,words){const keep=[tokens,rows,starts,ends];[tokens,rows,starts,ends]=m.part;try{return passage(0,tokens.length,words)}finally{[tokens,rows,starts,ends]=keep}}
+ function extraMember(x,key,given){bindModel(x,given,words=>{words.set(x.name,[key]);replay(modelPart(x,words),()=>outsideMember())})}
+ function model(){
+  const names=modelNames(),from=i
+  if(peek()==='template')return model()
+  if(['struct','class'].includes(peek())){
+   const name=peek(1);while(peek()!=='{'&&peek()!==';')take();if(peek()==='{')skipBraces()
+   if(!models.get(name)?.part?.[0].includes('{'))models.set(name,{kind:'class',name,names,part:passage(from,i),extra:[],made:[]});eat(';');return
+  }
+  // Méthode d'une classe modèle, écrite après elle : Truc<T>::faire()
+  for(let k=i;tokens[k]&&tokens[k]!=='{'&&tokens[k]!=='('&&tokens[k]!==';';k++)if(models.get(tokens[k])?.kind==='class'&&tokens[k+1]==='<'){
+   let e=k+2;while(tokens[e]!=='>'&&tokens[e])e++
+   if(tokens[e+1]!=='::')continue
+   for(const a of [tokens,rows,starts,ends])a.splice(k+1,e-k)
+   while(peek()!=='{')take();skipBraces();const x={name:tokens[k],names,part:passage(from,i)},m=models.get(tokens[k]);m.extra.push(x)
+   for(const [key,given] of m.made)extraMember(x,key,given)
+   return
+  }
+  // Fonction : lue une fois pour connaître la place de chaque type, puis refaite pour chaque appel.
+  const kept=names.filter(n=>n.type).map(n=>[n.name,types.get(n.name)]);for(const n of names)if(n.type)types.set(n.name,{k:'tpl',tpl:n.name})
+  const b=baseType(),p=pointer(b.type),name=take();take('(');const args=params()
+  for(const [n,old] of kept)if(old)types.set(n,old);else types.delete(n)
+  if(eat(';'))return
+  while(peek()!=='{')take();skipBraces()
+  models.set(name,{kind:'fn',name,names,args,part:passage(from,i),made:new Map()})
+ }
+ // Fonction prête pour ces types. Le nom écrit ses types : maxi‹int›.
+ function makeModel(name,given){
+  const m=models.get(name),key=name+'‹'+m.names.map((n,k)=>given[k]?given[k].k?cppTag(given[k]):given[k].join(''):n.def?.join('')||'?').join('·')+'›'
+  if(!m.made.has(key))bindModel(m,given,words=>replay(modelPart(m,words),()=>{const b=baseType(),p=pointer(b.type);take();take('(');const args=params();eat('const');const l=line();m.made.set(key,null);m.made.set(key,{name:key,args,type:p.type,refs:p.ref,body:block(),l})}))
+  return m.made.get(key)
+ }
  // Un type commence-t-il ici ? « Truc machin » annonce aussi un type, inconnu du studio.
- const stdList=(k=0)=>peek(k)==='std'&&peek(k+1)==='::'&&['vector','list','deque'].includes(peek(k+2))
+ const stdBoxes=new Set(['vector','list','deque','array','map','unordered_map','multimap','set','unordered_set','pair','queue','stack','initializer_list','unique_ptr','shared_ptr'])
+ const stdList=(k=0)=>peek(k)==='std'&&peek(k+1)==='::'&&stdBoxes.has(peek(k+2))
  const stdCall=(k=0)=>peek(k)==='std'&&peek(k+1)==='::'&&peek(k+2)==='function' // std::function<…> : le nom d'une fonction.
- const typeHere=()=>stdList()||stdCall()||stdCall(1)&&peek()==='const'||stdList(1)&&peek()==='const'||isTypeWord(peek())&&!(peek(1)==='('&&!['void','auto'].includes(peek()))&&peek(1)!=='::'&&peek(1)!=='.'||['struct','class','enum'].includes(peek())&&isName(peek(1))
+ const inner=(k=0)=>structs.has(peek(k))&&peek(k+1)==='::'&&isTypeWord(peek(k+2))&&!structs.get(peek(k)).statics?.has(peek(k+2))&&peek(k+2)!==peek(k)&&(isName(peek(k+3))||['*','&'].includes(peek(k+3)))
+ const kitInner=(k=0)=>kitClass(peek(k))&&peek(k+1)==='::'&&isName(peek(k+2))&&(isName(peek(k+3))||peek(k+3)==='*'&&kitNow.types.has(peek(k+2)))
+ const typeHere=()=>inner()||kitInner()||peek()==='const'&&kitInner(1)||peek()==='const'&&inner(1)||modelClass()||peek()==='const'&&modelClass(1)||peek()==='typename'||stdList()||stdCall()||stdCall(1)&&peek()==='const'||stdList(1)&&peek()==='const'||isTypeWord(peek())&&!(peek(1)==='('&&!['void','auto'].includes(peek())&&!(peek(2)==='*'&&peek(4)===')'&&peek(5)==='('))&&peek(1)!=='::'&&peek(1)!=='.'||['struct','class','enum'].includes(peek())&&isName(peek(1))
  function baseType(){
   const q={},words=[]
   while(true){
    const t=peek()
+   if(!words.length&&structs.has(t)&&peek(1)==='::'&&isTypeWord(peek(2))&&peek(2)!==t&&peek(3)!=='('){i+=2;continue}
+   if(!words.length&&modelClass()){i++;words.push(instance(tokens[i-1]));continue}
+   if(t==='typename'){i++;continue}
+   if(!words.length&&kitInner()){const own=peek(2);i+=3;words.push(kitNow.types.has(own)?own:'int');break}
    if(!words.length&&stdCall()){i+=3;take('<');for(let deep=1;deep;){const x=take();deep+=x==='<'?1:x==='>'?-1:x==='>>'?-2:0}return Object.assign(q,{type:{k:'dyn'}})}
-   if(!words.length&&stdList()){i+=3;take('<');const b=baseType();q.list=pointer(b.type).type;take('>');words.push('std')}
+   if(!words.length&&stdList()){i+=2;const w=take();q.list=stdType(w,angles().map((v,k)=>k&&w==='array'?v:v.length===1&&types.has(v[0])?types.get(v[0]):replay(lined(v),()=>sizes(pointer(baseType().type).type))));words.push('std')}
    else if(['const','constexpr'].includes(t)){q.fixed=true;i++}
    else if(t==='static'){q.static=true;i++}
    else if(typeof rtcWords!=='undefined'&&Object.hasOwn(rtcWords,t)){q.rtc=rtcWords[t];i++}
@@ -147,7 +264,7 @@ function cppParse(source,lenient=false){
   }
   if(!w.length&&!words.length)fail('Un type est attendu avant « '+(peek()||'fin')+' ».')
   let type
-  if(q.list){type={k:'arr',of:q.list,list:true};delete q.list}
+  if(q.list){type=q.list;delete q.list}
   else if(w.includes('double')||w[0]==='float')type={k:'float',f32:w[0]==='float'}
   else if(w[0]==='void')type={k:'void'}
   else if(w[0]==='auto')type={k:'auto'}
@@ -168,6 +285,16 @@ function cppParse(source,lenient=false){
    if(w[0]==='bool'||w[0]==='boolean')type={k:'int',bits:1,un:1,bool:true}
   }
   return {type,...q}
+ }
+ // Conteneurs de la bibliothèque standard. Une table (map) est une liste de paires rangées par clé.
+ function stdType(w,v){
+  const pair=(a,b)=>{const name='pair‹'+cppTag(a)+'·'+cppTag(b)+'›';if(!structs.has(name))structs.set(name,{name,fields:[{name:'first',type:a},{name:'second',type:b}],methods:new Map(),ctors:[]});return {k:'obj',name}}
+  if(!v[0])fail('std::'+w+' attend un type entre < et >.')
+  if(w==='pair')return pair(v[0],v[1])
+  if(w.endsWith('_ptr'))return {k:'ptr',of:v[0]}
+  if(w==='array')return {k:'arr',of:v[0],list:true,box:w,n:replay(lined(v[1]||['0']),()=>expr())}
+  if(w.endsWith('map'))return {k:'arr',of:pair(v[0],v[1]),list:true,box:'map',key:v[0],val:v[1]}
+  return {k:'arr',of:v[0],list:true,box:w.endsWith('set')?'set':w,...(w.endsWith('set')&&{key:v[0]})}
  }
  // Étoiles et esperluette après le type : const char* est un texte, int* un pointeur, int& une référence.
  function pointer(type){
@@ -193,12 +320,16 @@ function cppParse(source,lenient=false){
  }
  function list(end){
   const items=[]
-  while(peek()!==end){items.push(peek()==='{'?braces():expr());if(!eat(','))break}
+  while(peek()!==end){
+   // « .champ = valeur » : le champ est nommé, dans l'ordre de la structure.
+   let field=null;if(end==='}'&&peek()==='.'&&isName(peek(1))){take();field=take();if(peek()!=='{')take('=')}
+   const x=peek()==='{'?braces():expr();items.push(field?{...x,field}:x);if(!eat(','))break
+  }
   take(end);return items
  }
  function braces(){const l=line();take('{');return {k:'list',items:list('}'),l}}
  function primary(){
-  const l=line(),t=take()
+  const l=line();let t=take()
   if(t==='('){
    if(typeHere()){
     const start=i,{type}=baseType(),p=pointer(type)
@@ -234,12 +365,30 @@ function cppParse(source,lenient=false){
    if(peek()==='('&&(i++,typeHere()?true:(i--,false))){const {type}=baseType(),p=pointer(type);take(')');return {k:'sizeof',type:p.type,l}}
    return {k:'sizeof',a:unary(),l}
   }
-  if(t==='new'){const b=baseType();const args=eat('(')?list(')'):[];return {k:'new',type:b.type,args,l}}
+  if(t==='new'){
+   const b=baseType(),p=pointer(b.type);if(eat('[')){const n=expr();take(']');return {k:'new',type:{k:'arr',of:p.type},n,args:[],l}}
+   const args=eat('(')?list(')'):peek()==='{'?braces().items:[];return {k:'new',type:p.type,args,l}
+  }
   if(t==='::')return primary()
+  if(t==='std'&&peek()==='::'&&/^make_(?:pair|unique|shared)$/.test(peek(1)||'')){
+   take();if(take()==='make_pair'){take('(');return {k:'list',items:list(')'),l}}
+   take('<');const b=baseType();take('>');take('(');return {k:'new',type:b.type,args:list(')'),l}
+  }
+  if(t==='std'&&peek()==='::'&&stdBoxes.has(peek(1))){i--;const b=baseType();if(peek()==='{')return {k:'cast',type:b.type,a:braces(),l};take('(');return {k:'new',type:b.type,args:list(')'),value:true,l}}
   if(/^(?:static|reinterpret|const)_cast$/.test(t)&&eat('<')){const b=baseType(),p=pointer(b.type);take('>');take('(');const a=expr();take(')');return {k:'cast',type:p.type,a,l}}
   if(isName(t)){
+   if(models.has(t)&&peek()==='<'){
+    const m=models.get(t)
+    if(m.kind==='class')t=instance(t)
+    else return {k:'name',v:t,given:angles().map((v,k)=>m.names[k]?.type?replay(lined(v),()=>sizes(pointer(baseType().type).type)):v),l}
+   }
    if(peek()==='::'){
-    take();const v=take()
+    take();let v=peek()==='operator'?memberName():take()
+    while(!t.startsWith('BLE')&&peek()==='::'&&(enums.has(v)||structs.has(v)||types.has(v))){t=v;take();v=take()}
+    if(enums.get(t)==='class')return {k:'name',v:t+'::'+v,l}
+    const box=kitClass(t);if(box&&Object.hasOwn(kit[box].enums||{},v))return {k:'num',v:kit[box].enums[v],type:{k:'int',bits:0,un:0},l}
+    if(box&&Object.hasOwn(kit[box].statics||{},v))return {k:'name',v:box+'.'+v,l}
+    if(structs.has(t)&&!/^BLE/.test(t))return {k:'name',v,cls:t,l}
     if(typeof airGlobals!=='undefined'&&/^(?:OpenThread|OThreadCoAP|ZigbeeCore)$/.test(t))return {k:'member',a:{k:'name',v:t==='OpenThread'?'OThread':t==='ZigbeeCore'?'Zigbee':t,l},v,l}
     if(t==='DeserializationError'&&jsonErrors.includes(v))return {k:'num',v:jsonErrors.indexOf(v),type:{k:'int',bits:0,un:0},l}
     if(typeof bleStatic==='function'&&t.startsWith('BLE')){
@@ -256,10 +405,12 @@ function cppParse(source,lenient=false){
     take('(');const args=list(')')
     if(t==='word'&&args.length===2)return {k:'call',fn:{k:'name',v:'makeWord',l},args,l}
     if(structs.has(t))return {k:'new',type:{k:'obj',name:t},args,value:true,l}
+    if(['obj','net'].includes(types.get(t)?.k))return {k:'new',type:types.get(t),args,value:true,l}
     if(t==='String')return {k:'call',fn:{k:'name',v:'String',l},args,l}
     i-- ;i++
     return {k:'cast',type:types.get(t)||(t==='float'||t==='double'?{k:'float',f32:t==='float'}:typeOfWord(t)),a:args[0]||{k:'num',v:0,type:{k:'int',bits:0,un:0},l},l}
    }
+   if(structs.has(t)&&peek()==='{')return {k:'cast',type:{k:'obj',name:t},a:braces(),l}
    return {k:'name',v:t,l}
   }
   fail('Vérifie « '+t+' ». Une valeur est attendue ici.',l)
@@ -271,7 +422,7 @@ function cppParse(source,lenient=false){
    const l=line(),t=peek()
    if(t==='('){take();a={k:'call',fn:a,args:list(')'),l}}
    else if(t==='['){take();a={k:'index',a,i:expr(),l};take(']')}
-   else if(t==='.'||t==='->'){take();const v=take();if(!isName(v))fail('Un nom est attendu après « '+t+' ».',l);a={k:'member',a,v,l};if(peek()==='<'&&['as','is','to','add'].includes(v)){const back=i++;if(typeHere()){const b=baseType();a.tpl=pointer(b.type).type;take('>')}else i=back}}
+   else if(t==='.'||t==='->'){take();const v=take();if(!isName(v))fail('Un nom est attendu après « '+t+' ».',l);a={k:'member',a,v,l};if(v==='addLeds'&&peek()==='<'&&kitNow?.names.has('CLEDController')){const own=angles().map((p,k)=>p.length===1&&(!k||/^[RGB]{3}$/.test(p[0]))?{k:'str',v:p[0],l}:replay(lined(p),()=>expr()));take('(');a={k:'call',fn:a,args:[...own,...list(')')],l};continue}if(peek()==='<'&&['as','is','to','add'].includes(v)){const back=i++;if(typeHere()){const b=baseType();a.tpl=pointer(b.type).type;take('>')}else i=back}}
    else if(t==='++'||t==='--'){take();a={k:'step',a,by:t==='++'?1:-1,post:true,l}}
    else return a
   }
@@ -316,12 +467,26 @@ function cppParse(source,lenient=false){
   }
   take(')');return args
  }
+ // Pointeur de fonction : void (*rappel)(int), ou un tableau de rappels.
+ function pointed(){
+  take('(');take('*');const name=isName(peek())?take():'',type=sizes({k:'dyn'});take(')');take('(');params();return {name,type}
+ }
+ // using Nom = type;   using namespace std;
+ function using(){
+  take('using');if(eat('namespace')||peek(1)!=='='){while(peek()&&!eat(';'))i++;return}
+  const n=take();take('=');const b=baseType(),p=pointer(b.type)
+  if(peek()==='('){let deep=0;do{const x=take();deep+=x==='('?1:x===')'?-1:0}while(deep||peek()==='(');types.set(n,{k:'dyn'})}
+  else types.set(n,sizes(p.type))
+  take(';')
+ }
  // Déclarations : int a = 1, b[3], *c;   Truc t(1, 2);
  function declaration(end=true){
   const l=line(),b=baseType(),vars=[]
   if(peek()===';'){take();return {k:'block',items:[],l,flat:true}}
   while(true){
-   const p=pointer(b.type),nl=line(),name=take()
+   const p=pointer(b.type),nl=line()
+   if(peek()==='('&&peek(1)==='*'){vars.push({...pointed(),static:b.static,fixed:false,l:nl});if(eat('='))vars.at(-1).init=peek()==='{'?braces():expr();if(!eat(','))break;continue}
+   const name=take()
    if(!isName(name))fail('Un nom de variable est attendu, pas « '+name+' ».',nl)
    const v={name,type:sizes(p.type),ref:p.ref,static:b.static,fixed:p.star?p.fixed:b.fixed,extern:b.extern,...(b.rtc&&{rtc:b.rtc}),l:nl}
    if(eat('='))v.init=peek()==='{'?braces():expr()
@@ -350,6 +515,11 @@ function cppParse(source,lenient=false){
   const l=line(),t=peek()
   if(t==='{')return block()
   if(eat(';'))return {k:'empty',l}
+  if(kitNow&&/^EVERY_N_(?:MILLIS(?:ECONDS)?|SECONDS?|MINUTES?|HOURS?)(?:_I)?$/.test(t)&&peek(1)==='('){ // FastLED : bloc exécuté toutes les n millisecondes.
+   take();take('(');if(t.endsWith('_I')){take();take(',')}
+   const n=expr(),num=v=>({k:'num',v,type:{k:'int',bits:32,un:0},l});take(')')
+   return {k:'if',a:{k:'call',fn:{k:'name',v:'jzEvery',l},args:[num(starts[i]),n,num(t.includes('HOUR')?4:t.includes('MINUTE')?3:t.includes('MILLI')?1:2)],l},yes:statement(),no:null,every:n,unit:t.includes('HOUR')?'heures':t.includes('MINUTE')?'minutes':t.includes('MILLI')?'millisecondes':'secondes',l}
+  }
   if(t==='if'){take();eat('constexpr');take('(');const a=condition();take(')');const yes=statement();return {k:'if',a,yes,no:eat('else')?statement():null,l}}
   if(t==='while'){take();take('(');const a=condition();take(')');return {k:'while',a,body:statement(),l}}
   if(t==='do'){take();const body=statement();take('while');take('(');const a=comma();take(')');take(';');return {k:'do',a,body,l}}
@@ -359,6 +529,11 @@ function cppParse(source,lenient=false){
    if(peek()!==';'){
     if(typeHere()){
      const start=i,b=baseType(),p=pointer(b.type)
+     if(peek()==='['){
+      take('[');const names=[];while(peek()!==']'){names.push(take());eat(',')}take(']');take(':')
+      const src=expr();take(')');const tmp='paire'+l,vars=names.map((name,k)=>({name,type:{k:'auto'},ref:true,l,init:{k:'member',a:{k:'name',v:tmp,l},v:'#'+k,l}}))
+      return {k:'each',v:{name:tmp,type:p.type,ref:p.ref,l},src,body:{k:'block',items:[{k:'decl',vars,l},statement()],l},l}
+     }
      if(isName(peek())&&peek(1)===':'){const name=take();take(':');const src=peek()==='{'?braces():expr();take(')');return {k:'each',v:{name,type:p.type,ref:p.ref,l},src,body:statement(),l}}
      i=start;init=declaration(false)
     }else init={k:'expr',a:comma(),l}
@@ -370,7 +545,7 @@ function cppParse(source,lenient=false){
    take();take('(');const a=comma();take(')');take('{');const items=[]
    while(peek()!=='}'){
     const cl=line()
-    if(eat('case')){items.push({k:'case',a:binary(1),l:cl});take(':')}
+    if(eat('case')){const a=binary(1),to=eat('...')?binary(1):null;items.push({k:'case',a,to,l:cl});take(':')}
     else if(peek()==='default'){take();take(':');items.push({k:'case',l:cl})}
     else items.push(statement())
    }
@@ -378,58 +553,130 @@ function cppParse(source,lenient=false){
   }
   if(t==='break'||t==='continue'){take();take(';');return {k:t,l}}
   if(t==='return'){take();const a=peek()===';'?null:peek()==='{'?braces():comma();take(';');return {k:'return',a,l}}
+  if(t==='using'){using();return {k:'empty',l}}
   if(t==='struct'||t==='class'||t==='enum'||t==='typedef'){const d=typeDef();return d||{k:'empty',l}}
+  const kept=wordsThenType();if(kept!==undefined)return kept||{k:'empty',l}
   if(typeHere()||unknownType())return declaration()
   const a=comma();take(';');return {k:'expr',a,l}
  }
  function enumDef(){
-  take('enum');if(!eat('class'))eat('struct')
-  const name=isName(peek())?take():''
+  take('enum');const own=eat('class')||eat('struct')
+  const name=isName(peek())?take():'',full=n=>own?name+'::'+n:n
+  if(name)enums.set(name,own?'class':true)
   if(eat(':'))baseType()
   take('{');let prev=null;const l=line()
   while(peek()!=='}'){
    const n=take(),nl=line(),init=eat('=')?expr():prev?{k:'bin',op:'+',a:{k:'name',v:prev,l:nl},b:{k:'num',v:1,type:{k:'int',bits:0,un:0},l:nl},l:nl}:{k:'num',v:0,type:{k:'int',bits:0,un:0},l:nl}
-   globals.push({k:'decl',vars:[{name:n,type:{k:'int',bits:0,un:0},init,fixed:true,l:nl}],l:nl});prev=n
+   const large=init.k==='num'&&init.v>32767;globals.push({k:'decl',vars:[{name:full(n),type:{k:'int',bits:large?32:0,un:+(large&&init.v>2147483647)},init,fixed:true,l:nl}],l:nl});prev=full(n)
    if(!eat(','))break
   }
-  take('}');if(name)enums.set(name,true)
+  take('}')
   return {type:{k:'int',bits:0,un:0},name,l}
  }
+// Nom d'une fonction membre, opérateurs compris : operator+, operator[], operator().
+ function memberName(){
+  if(!eat('operator'))return take()
+  let op=take();if(op==='('||op==='[')op+=take(op==='('?')':']')
+  return 'operator'+op
+ }
+ // Fin d'une fonction membre : mots finaux, puis « ; », « = 0; » ou son contenu.
+ function ending(m){
+  while(['const','override','final','noexcept','volatile','&'].includes(peek()))i++
+  if(eat('->'))m.type=pointer(baseType().type).type
+  if(eat('=')){const w=take();take(';');m.proto=true;if(w==='0')m.pure=m.virtual=true;return m}
+  if(eat(';'))m.proto=true;else m.body=block()
+  return m
+ }
+ // Constructeur, après son nom : valeurs reçues, puis « : champ(valeur), Base(valeur) ».
+ function maker(name,l){
+  take('(');const c={name,args:params(),inits:[],ctor:true,cls:name,l};eat('noexcept')
+  if(eat(':'))do{const f=modelClass()?(i++,instance(tokens[i-1])):take(),end=peek()==='{'?'}':')';take(end==='}'?'{':'(');c.inits.push([f,list(end)])}while(eat(','))
+  if(eat('=')){if(take()==='delete')c.gone=true;take(';');c.body={k:'block',items:[],l};return c}
+  if(eat(';'))c.proto=true;else c.body=block()
+  return c
+ }
+ function addMaker(s,c){
+  if(c.gone)return
+  const k=s.ctors.findIndex(x=>cppSig(x.args)===cppSig(c.args));if(k<0){s.ctors.push(c);return}
+  if(!c.proto){c.args.forEach((a,j)=>{a.init??=s.ctors[k].args[j].init});s.ctors[k]=c}
+ }
+ const bodyAhead=()=>{for(let k=1;k<6;k++){if(peek(k)==='{')return true;if([';','(','=',undefined].includes(peek(k)))return false}return false}
  function structDef(){
   const l=line();take();const name=isName(peek())?take():'?'+structs.size
-  const s={name,fields:[],methods:new Map(),ctors:[]}
+  const s={name,fields:[],methods:new Map(),ctors:[],bases:[],statics:new Map()}
+  if(kitNow?.names.has(name))types.delete(name)
   if(peek()===';'){structs.set(name,structs.get(name)||s);return {type:{k:'obj',name},name,l}}
-  if(eat(':'))do{eat('public');eat('private');const base=structs.get(peek());if(!base)fail('Classe de base inconnue : '+peek()+'.');take();s.fields.push(...base.fields);for(const [k,m] of base.methods)s.methods.set(k,m)}while(eat(','))
+  eat('final')
+  if(eat(':'))do{
+   while(['public','private','protected','virtual'].includes(peek()))i++
+   const base=modelClass()?(i++,structs.get(instance(tokens[i-1]))):structs.get(peek())&&structs.get(take())
+   if(!base)fail('Classe de base inconnue : '+peek()+'.')
+   s.fields.push(...base.fields);s.bases.push(base.name);for(const [k,m] of base.methods)s.methods.set(k,m);for(const [k,v] of base.statics||[])s.statics.set(k,v)
+  }while(eat(','))
   const bases=new Set(s.methods.values())
   structs.set(name,s);take('{')
   while(peek()!=='}'){
    if(['public','private','protected'].includes(peek())&&peek(1)===':'){i+=2;continue}
-   if(peek()==='~'){take();take();take('(');take(')');block();continue}
-   if(peek()===name&&peek(1)==='('){
-    const nl=line();take();take('(');const args=params(),inits=[]
-    if(eat(':'))do{const f=take();take('(');inits.push([f,list(')')])}while(eat(','))
-    if(eat(';'))s.ctors.push({name,args,proto:true});else s.ctors.push({name,args,inits,body:block(),l:nl});continue
+   if(eat(';'))continue
+   if(peek()==='using'){using();continue}
+   if(peek()==='template')fail('Une fonction modèle à l’intérieur d’une classe n’est pas lue par le studio. Écris une fonction par type.')
+   if(eat('friend')){if(['class','struct'].includes(peek())||isName(peek())&&peek(1)===';'){while(!eat(';'))i++}else globalFunction();continue}
+   let k=0;while(['virtual','explicit','inline','constexpr'].includes(peek(k)))k++
+   const nl=line(),virtual=peek()==='virtual'
+   if(peek(k)==='~'){i+=k+2;take('(');eat('void');take(')');ending({});continue}
+   if(peek(k)===name&&peek(k+1)==='('){i+=k+1;addMaker(s,maker(name,nl));continue}
+   if(peek(k)==='operator'){i+=k+1;const type=pointer(baseType().type).type;take('(');take(')');cppOverload(s.methods,ending({name:'operator '+cppTag(type),args:[],type,cls:name,virtual,l:nl}));continue}
+   if(peek()==='typedef'||['struct','class','enum'].includes(peek())&&bodyAhead()){const d=typeDef();if(d?.vars)s.fields.push(...d.vars);continue}
+   const start=i;unknownType();const b=baseType(),p=pointer(b.type)
+   if(peek()==='operator'||isName(peek())&&peek(1)==='('){
+    const fn=memberName();take('(')
+    const m=ending({name:fn,args:params(),type:p.type,refs:p.ref,cls:name,virtual,stat:b.static,l:nl}),old=s.methods.get(fn),above=bases.has(old)
+    if(above)m.virtual||=cppChain(old).some(f=>f.virtual&&cppSig(f.args)===cppSig(m.args))
+    cppOverload(s.methods,m,above);continue
    }
-   if(['struct','enum','typedef'].includes(peek())&&(peek(1)==='{'||peek(2)==='{')){typeDef();continue}
-   const start=i,nl=line();unknownType();const b=baseType(),p=pointer(b.type)
-   if(isName(peek())&&peek(1)==='('){
-    const fn=take();take('(');const args=params();eat('const')
-    if(eat(';')){s.methods.set(fn,{name:fn,args,type:p.type,proto:true});continue}
-    const twin=s.methods.get(fn) // Même nom, autre nombre de valeurs : les deux existent.
-    s.methods.set(fn,{name:fn,args,type:p.type,body:block(),l:nl,also:twin?.body&&!bases.has(twin)&&twin.args.length!==args.length?twin:null});continue
+   i=start
+   for(const v of declaration(false).vars){
+    if(eat(':'))binary(8)
+    if(!v.static){s.fields.push(v);continue}
+    const full=name+'::'+v.name;s.statics.set(v.name,full);globals.push({k:'decl',vars:[{...v,name:full,static:false}],l:v.l})
    }
-   i=start;s.fields.push(...declaration().vars)
+   take(';')
   }
   take('}');return {type:{k:'obj',name},name,l}
+ }
+ // Membre écrit hors de sa classe : void Truc::faire() { … }, Truc::Truc() { … }, int Truc::total = 0;
+ function outsideMember(){
+  const l=line(),own=()=>structs.get(peek())||fail('Classe inconnue : '+peek()+'.',l)
+  if(structs.has(peek())&&peek(1)==='::'&&(peek(2)===peek()||['~','operator'].includes(peek(2)))){
+   const s=own();i+=2
+   if(eat('~')){take();take('(');eat('void');take(')');ending({});return}
+   if(eat('operator')){const type=pointer(baseType().type).type;take('(');take(')');cppOverload(s.methods,ending({name:'operator '+cppTag(type),args:[],type,cls:s.name,l}));return}
+   take();addMaker(s,maker(s.name,l));return
+  }
+  const b=baseType(),p=pointer(b.type),s=own();i++;take('::');const fn=memberName()
+  if(eat('(')){const m=ending({name:fn,args:params(),type:p.type,refs:p.ref,cls:s.name,l});cppOverload(s.methods,m,s.bases.some(b=>structs.get(b).methods.get(fn)===s.methods.get(fn)));return}
+  const v={name:s.statics.get(fn)||fail(s.name+' n’a pas de champ static '+fn+'.',l),type:sizes(p.type),fixed:b.fixed,l}
+  if(eat('='))v.init=peek()==='{'?braces():expr();else if(peek()==='{')v.init=braces();else if(eat('('))v.args=list(')')
+  take(';')
+  const g=globals.find(g=>g.vars?.[0].name===v.name);if(g)globals.splice(globals.indexOf(g),1);globals.push({k:'decl',vars:[v],l})
+ }
+ // Fonction du croquis : annonce ou contenu.
+ function globalFunction(){
+  const l=line(),b=baseType(),p=pointer(b.type),name=memberName();take('(');const fn={name,args:params(),type:p.type,refs:p.ref,l}
+  if(eat(';'))fn.proto=true
+  else{if(peek()!=='{')fail('Il manque l’accolade { de la fonction '+name+'.');fn.body=block()}
+  cppOverload(funcs,fn)
  }
  // struct, class, enum ou typedef, suivis éventuellement de variables.
  function typeDef(){
   if(peek()==='typedef'){
    take()
-   if(['struct','enum','class'].includes(peek())&&(peek(1)==='{'||peek(2)==='{')){const d=peek()==='enum'?enumDef():structDef(),n=take();take(';');types.set(n,d.type);return null}
-   const b=baseType(),p=pointer(b.type),n=take();types.set(n,sizes(p.type));take(';');return null
+   if(['struct','enum','class'].includes(peek())&&(peek(1)==='{'||peek(2)==='{'||peek()==='enum'&&[peek(1),peek(2),peek(3)].includes(':'))){const d=peek()==='enum'?enumDef():structDef(),n=take();take(';');types.set(n,d.type);return null}
+   const b=baseType(),p=pointer(b.type)
+   if(peek()==='('&&peek(1)==='*'){const v=pointed();types.set(v.name,v.type);take(';');return null}
+   const n=take();if(eat('(')){params();types.set(n,{k:'dyn'})}else types.set(n,sizes(p.type));take(';');return null
   }
-  const kind=peek(),body=peek(1)==='{'||peek(2)==='{'||peek(2)===':'||peek(3)==='{'||peek(2)===';'
+  const kind=peek(),body=peek(1)==='{'||peek(2)==='{'||peek(2)===':'||peek(2)==='final'||peek(3)==='{'||peek(3)===':'&&kind==='enum'||peek(2)===';'
   if(!body)return declaration()
   const d=kind==='enum'?enumDef():structDef()
   if(eat(';'))return null
@@ -437,47 +684,47 @@ function cppParse(source,lenient=false){
   do{const nl=line(),p=pointer(d.type),n=take(),v={name:n,type:sizes(p.type),l:nl};if(eat('='))v.init=peek()==='{'?braces():expr();vars.push(v)}while(eat(','))
   take(';');return {k:'decl',vars,l:d.l}
  }
- while(i<tokens.length){
-  if(eat(';'))continue
-  if(peek()==='using'||peek()==='#'){while(peek()&&!eat(';'))i++;continue}
-  // « static const struct { … } x; » : les mots placés devant s'appliquent à la variable.
+ // « static const struct { … } x; », « static enum { … } etat; » : les mots placés devant s'appliquent à la variable.
+ function wordsThenType(){
   let ahead=0;const isRtc=w=>typeof rtcWords!=='undefined'&&Object.hasOwn(rtcWords,w)
   while(['static','const','constexpr','volatile'].includes(peek(ahead))||isRtc(peek(ahead)))ahead++
-  if(ahead&&['struct','class','enum'].includes(peek(ahead))&&(peek(ahead+1)==='{'||peek(ahead+2)==='{')){
-   const words=Array.from({length:ahead},(_,k)=>peek(k)),rtc=words.find(isRtc);i+=ahead
-   const d=typeDef();if(d){for(const v of d.vars||[])Object.assign(v,{fixed:words.includes('const')||words.includes('constexpr'),...(rtc&&{rtc:rtcWords[rtc]})});globals.push(d)}continue
-  }
+  if(!ahead||!['struct','class','enum'].includes(peek(ahead))||![peek(ahead+1),peek(ahead+2),peek(ahead)==='enum'&&peek(ahead+3)].includes('{'))return undefined
+  const words=Array.from({length:ahead},(_,k)=>peek(k)),rtc=words.find(isRtc);i+=ahead
+  const d=typeDef();if(d)for(const v of d.vars||[])Object.assign(v,{static:words.includes('static'),fixed:words.includes('const')||words.includes('constexpr'),...(rtc&&{rtc:rtcWords[rtc]})})
+  return d||null
+ }
+ let spaces=0
+ while(i<tokens.length){
+  if(eat(';'))continue
+  if(peek()==='using'){using();continue}
+  if(peek()==='#'){while(peek()&&!eat(';'))i++;continue}
+  if(peek()==='template'){model();continue}
+  if(peek()==='namespace'){take();if(isName(peek()))take();take('{');spaces++;continue}
+  if(spaces&&eat('}')){spaces--;continue}
+  const kept=wordsThenType();if(kept!==undefined){if(kept)globals.push(kept);continue}
   if(['struct','class','enum','typedef'].includes(peek())){const d=typeDef();if(d)globals.push(d);continue}
-  // Méthode ou constructeur écrits hors de la classe : void Truc::faire() { … }
-  const start=i,l=line()
-  if(structs.has(peek())&&peek(1)==='::'){
-   const s=structs.get(take());take('::');take();take('(');const args=params(),inits=[]
-   if(eat(':'))do{const f=take();take('(');inits.push([f,list(')')])}while(eat(','))
-   s.ctors=s.ctors.filter(c=>!(c.proto&&c.args.length===args.length));s.ctors.push({name:s.name,args,inits,body:block(),l});continue
+  const start=i
+  if(structs.has(peek())&&peek(1)==='::'&&(peek(2)===peek()||['~','operator'].includes(peek(2)))){outsideMember();continue}
+  // ISR(TIMER1_COMPA_vect) { … } : une fonction que la puce appelle seule.
+  if(['ISR','SIGNAL'].includes(peek())&&peek(1)==='('&&isName(peek(2))){
+   const l=line();i+=2;const fn={name:take(),args:[],type:{k:'void'},l};while(peek()!==')')take();take(')');fn.body=block();if(funcs.has(fn.name))fail('Deux fonctions ISR('+fn.name+') dans le programme.',l);funcs.set(fn.name,placed(start,fn));continue
   }
+  if(['EMPTY_INTERRUPT'].includes(peek())&&peek(1)==='('){const l=line();i+=2;const name=take();take(')');eat(';');funcs.set(name,{name,args:[],type:{k:'void'},body:{k:'block',items:[],l},l});continue}
   if(!typeHere()&&!unknownType()){
    if(isName(peek())&&peek(1)==='(')fail('Écris le type avant « '+peek()+' », par exemple void '+peek()+'().')
    fail('Vérifie « '+peek()+' ». Cette ligne doit être dans une fonction.')
   }
   const b=baseType(),p=pointer(b.type),name=peek()
-  if(isName(name)&&peek(1)==='::'){
-   take();take('::');const s=structs.get(name),fn=take();if(!s)fail('Classe inconnue : '+name+'.',l)
-   take('(');const args=params();eat('const');s.methods.set(fn,{name:fn,args,type:p.type,body:block(),l});continue
-  }
+  if(name==='operator'){i=start;globalFunction();continue}
+  if(isName(name)&&peek(1)==='::'){i=start;outsideMember();continue}
   if(isName(name)&&peek(1)==='('){
-   const after=peek(2),call=after===')'||(i+=2,typeHere())
-   i=call&&after!==')'?i-2:after===')'?i:i-2
-   if(call){
-    take();take('(');const args=params()
-    if(eat(';')){if(!funcs.has(name))funcs.set(name,{name,args,type:p.type,proto:true,l});continue}
-    if(peek()!=='{')fail('Il manque l’accolade { de la fonction '+name+'.')
-    funcs.set(name,{name,args,type:p.type,body:block(),l});continue
-   }
+   i+=2;const call=peek()===')'||typeHere();i=start
+   if(call){globalFunction();continue}
   }
   i=start;globals.push(placed(start,declaration()))
  }
  if(!lenient)if(!funcs.get('setup')?.body||!funcs.get('loop')?.body)throw Error('Ajoute setup() et loop() dans le programme.')
- return {structs,funcs,globals,async:tokens.includes('AsyncWebServer')}
+ return {structs,funcs,globals,models,makeModel,kit:kitNow,async:tokens.includes('AsyncWebServer')}
 }
 
 // --- Valeurs : conversions, texte et mise en forme.
@@ -645,7 +892,7 @@ function cppRun(tree,vm,funcs){
  function scope(parent,owner=parent?.owner,cls=parent?.cls){return {names:new Map(),parent,owner,cls}}
  function declare(sc,v,t){
   const sym={name:v.name,t,ref:v.ref,fixed:v.fixed}
-  if(!sc.owner){sym.global=true;globals.set(v.name,sym)}
+  sym.l=v.l;if(!sc.owner){sym.global=true;globals.set(v.name,sym)}
   else{
    if(v.static){sym.box={v:undefined}}else sym.slot=sc.owner.slots++
    sc.names.set(v.name,sym)
@@ -667,7 +914,14 @@ function cppRun(tree,vm,funcs){
   else if(old&&now&&typeof old==='object'&&typeof now==='object')Object.assign(now,old)
   else item.set(old)
  }
- function find(sc,name){for(let s=sc;s;s=s.parent){if(s.names.has(name))return s.names.get(name);if(s.caught){const sym=s.caught(name);if(sym)return sym}}return globals.get(name)}
+ function find(sc,name){for(let s=sc;s;s=s.parent){if(s.names.has(name))return s.names.get(name);if(s.caught){const sym=s.caught(name);if(sym)return sym}}if(sc?.cls&&(fieldOf(sc.cls,name)||sc.cls.statics?.has(name)))return;return globals.get(name)}
+ // Nom écrit avec sa classe, Truc::total, ou champ static vu depuis la classe.
+ const full=(n,sc)=>{
+  const s=n.cls?tree.structs.get(n.cls):sc.cls,name=s?.statics?.get(n.v)
+  if(name)return {k:'name',v:name,l:n.l}
+  if(n.cls&&s?.consts&&Object.hasOwn(s.consts,n.v))return {k:'num',v:s.consts[n.v],type:T.ulong,l:n.l}
+  return n.cls?{k:'name',v:n.v,l:n.l}:null
+ }
  // Variable de la fonction qui entoure, vue depuis une fonction anonyme : emportée, constante, ou absente.
  function outside(fn,r,outer){
   const local=name=>{const sym=find(outer,name);return sym&&!sym.global?sym:null}
@@ -786,24 +1040,32 @@ function cppRun(tree,vm,funcs){
  const airValue=name=>({t:{k:'net',cls:airGlobals[name]},f:()=>airObject(vm,name)})
  // Wire, Wire1 et SPI, quand ils sont passés à une fonction ou rangés dans une variable.
  const isFs=name=>typeof fsNames!=='undefined'&&Object.hasOwn(fsNames,name)
- const isBus=name=>typeof busNames!=='undefined'&&Object.hasOwn(busNames,name)||isFs(name)
+ // Objets que déclarent les bibliothèques du registre : FastLED, IrReceiver.
+ const isGift=name=>!!tree.kit?.globals.has(name)
+ const giftValue=name=>({t:{k:'net',cls:tree.kit.globals.get(name)},f:()=>{const all=vm.kitObjects??={};return all[name]??=netBorn(tree.kit.globals.get(name))}})
+ const isBus=name=>typeof busNames!=='undefined'&&Object.hasOwn(busNames,name)||isFs(name)||isGift(name)
  // LittleFS, SPIFFS et SD suivent la même règle : ce sont des objets que la bibliothèque déclare.
- const busValue=name=>isFs(name)?{t:{k:'net',cls:fsNames[name]},f:()=>fsObject(vm,name)}:{t:{k:'net',cls:busNames[name]},f:()=>busObject(vm,name)}
+ const busValue=name=>isGift(name)?giftValue(name):isFs(name)?{t:{k:'net',cls:fsNames[name]},f:()=>fsObject(vm,name)}:{t:{k:'net',cls:busNames[name]},f:()=>busObject(vm,name)}
  const serialValue=name=>({t:{k:'net',cls:'HardwareSerial'},f:()=>serialGlobal(vm,name)})
  // Emplacement modifiable : { get, set } calculé une seule fois, même avec un indice qui change.
  function place(n,sc){
   if(n.k==='name'){
+   if(n.cls)return place(full(n,sc),sc)
    const sym=find(sc,n.v)
    if(sym){const get=read(sym);return {t:sym.t,sym,f:fr=>({get:()=>get(fr),set:v=>store(sym,fr,v)})}}
    if(sc.cls&&fieldOf(sc.cls,n.v))return place({k:'member',a:{k:'this'},v:n.v,l:n.l},sc)
+   if(full(n,sc))return place(full(n,sc),sc)
    if(n.v==='Serial'||isSerial(n.v)){const e=serialValue(n.v);return {t:e.t,f:()=>({get:e.f,set:()=>bad(n.v+' ne se remplace pas.',n.l)})}}
    if(isAir(n.v)||isBus(n.v)){const e=isBus(n.v)?busValue(n.v):airValue(n.v);return {t:e.t,f:()=>({get:e.f,set:()=>bad(n.v+' ne se remplace pas.',n.l)})}}
    if(n.v in vars)return {t:T.dyn,f:()=>({get:()=>vars[n.v],set:v=>{vars[n.v]=v}})}
-   bad(/^P[A-K]\d{1,2}$/.test(n.v)?'La broche '+n.v+' n’est pas sur les connecteurs de cette carte.':'Déclare la variable '+n.v+' avant son utilisation.',n.l)
+   unknown(n)
   }
   if(n.k==='index'){
    const base=E(n.a,sc)
    if(base.t.k==='json')return make(jsonType('JsonVariant'),[base,plain(n.i,sc)],(r,i)=>{const x=unbox(r).at(typeof i==='number'?i:cppText(i));return {get:()=>x,set:v=>x.set(v)}})
+   if(base.t.k==='obj')return cellOf(custom('[]',base,[n.i],n,sc)||bad(base.t.name+' n’a pas d’opérateur [].',n.l),n)
+   if(base.t.k==='net'&&isKit(base.t.cls))return cellOf(netCalled(base,base.t.cls,'[]',{args:[n.i],l:n.l},sc),n)
+   if(base.t.box==='map'){const bt=base.t,k=initial(n.i,bt.key,sc);return make(bt.val,[base,k],(a,key)=>{a=a?.get?a.get():a;const at=boxSeek(a,key,true);if(!at.found)a.splice(at.k,0,{$:bt.of.name,first:key,second:blank(bt.val)});const o=a[at.k];return {get:()=>o.second,set:v=>o.second=v}})}
    const k=E(n.i,sc),el=base.t.k==='arr'||base.t.k==='ptr'?base.t.of:base.t.k==='string'?T.char:T.dyn
    if(base.t.k==='string'){
     const host=place(n.a,sc)
@@ -827,20 +1089,76 @@ function cppRun(tree,vm,funcs){
   }
   if(n.k==='member'){
    const base=n.a.k==='this'?{t:{k:'obj',name:sc.cls.name},f:fr=>fr[0]}:E(n.a,sc),bt=base.t.k==='ptr'?base.t.of:base.t
-   const fd=bt.k==='obj'?fieldOf(tree.structs.get(bt.name),n.v):null
+   const st=bt.k==='obj'?tree.structs.get(bt.name):null
+   if(st?.alias&&Object.hasOwn(st.alias,n.v))n={...n,v:st.alias[n.v]}
+   if(n.v[0]==='#'&&st)n={...n,v:st.fields[+n.v.slice(1)]?.name||bad('Ces crochets demandent trop de noms.',n.l)}
+   const fd=st&&fieldOf(st,n.v)
+   if(st&&!fd&&st.statics?.has(n.v))return place({k:'name',v:st.statics.get(n.v),l:n.l},sc)
    if(bt.k==='obj'&&!fd)bad(bt.name+' n’a pas de champ '+n.v+'.',n.l)
    return make(fd?typed(fd.type):T.dyn,[base],o=>{
     if(o?.get&&!o.$)o=o.get()
+    if(Array.isArray(o)&&st){if(!o.length)bad('Le pointeur est sorti du tableau.',n.l);o=o[0]}
     if(!o||typeof o!=='object')bad('Cet objet est vide : '+n.v+' est introuvable.',n.l)
     return {get:()=>o[n.v],set:v=>{o[n.v]=v;return v}}
    })
   }
   if(n.k==='unary'&&n.op==='*'){
-   const p=E(n.a,sc)
+   const p=E(n.a,sc);if(p.t.k==='obj')return cellOf(custom('*',p,[],n,sc)||bad(p.t.name+' n’a pas d’opérateur *.',n.l),n)
    return make(p.t.k==='ptr'||p.t.k==='arr'?p.t.of:p.t.k==='string'?T.char:T.dyn,[p],v=>Array.isArray(v)?v.length?{get:()=>v[0],set:x=>v[0]=x,arr:cppSpot(v).base,at:cppSpot(v).at}:bad('Le pointeur est sorti du tableau.',n.l):v?.net?{get:()=>v,set(){}}:v?.get?v:typeof v==='string'?{get:()=>v.charCodeAt(0)||0,set(){}}:v?.$?{get:()=>v,set:x=>{for(const k of Object.keys(v))if(k!=='$')v[k]=structuredClone(x[k])}}:bad('Pointeur vide.',n.l))
   }
-  if(n.k==='call'||n.k==='new'||n.k==='str'||n.k==='cond'||n.k==='bin'||n.k==='cast'){const e=E(n,sc);return make(e.t,[e],v=>{let x=v;return {get:()=>x,set:y=>x=y}})}
+  if(n.k==='cond'){const a=B(n.a,sc),b=place(n.yes,sc),c=place(n.no,sc);if(b.t.k===c.t.k)return {t:b.t,g:function*(fr){const p=(a.g?yield* a.g(fr):a.f(fr))?b:c;return p.g?yield* p.g(fr):p.f(fr)}}}
+  if(['call','new','str','cond','bin','cast','num','unary','assign','step','this','list'].includes(n.k)){const e=E(n,sc);if(e.cell)return cellOf(e,n);return make(e.t,[e],v=>{let x=v;return {get:()=>x,set:y=>x=y}})}
   bad('On ne peut pas modifier cette valeur.',n.l)
+ }
+ // Valeur rendue par référence (T&) : { get, set } vers l'original.
+ const cellOf=(e,n)=>e.cell?make(e.t,[e.cell],v=>v?.get?v:{get:()=>v,set:()=>bad('Cette valeur ne se modifie pas.',n.l)}):make(e.t,[e],v=>({get:()=>v,set:x=>isObj(v)?settle(v,x):bad('Cette valeur ne se modifie pas.',n.l)}))
+ // Un objet garde sa place : on recopie les champs, les pointeurs vers lui restent bons.
+ const settle=(o,x)=>{for(const k in o)if(k!=='$'&&k in x)o[k]=x[k];return o}
+ // Opérateur écrit par le programme (operator+) ou fourni par une bibliothèque.
+ function custom(op,a,rest,n,sc,an){
+  const s=a.t.k==='obj'?tree.structs.get(a.t.name):null,m=s?.methods.get('operator'+op),args={args:rest,l:n.l}
+  if(m&&pick(cppChain(m),rest,sc))return method(a,m,s,args,sc)
+  const free=tree.funcs.get('operator'+op),both=an?[an,...rest]:null
+  if(free&&both){const fn=pick(cppChain(free),both,sc);if(fn)return userCall(fn,both,sc,n.l)}
+  const own=s?.native||(rest[0]&&(t=>t.k==='obj'&&tree.structs.get(t.name).native)(typeOf(rest[0],sc)))
+  if(own?.ops&&Object.hasOwn(own.ops,op)){const kids=rest.map(x=>E(x,sc)),f=own.ops[op];return make(typeof f.t==='function'?f.t(a.t,...kids.map(k=>k.t)):f.t||{k:'obj',name:own.name},[a,...kids],(...v)=>f.f(...v))}
+  return null
+ }
+ const typeOf=(n,sc)=>n.lambda||n.k==='list'?T.dyn:E(n,sc).t
+ // À quel point une valeur convient à un paramètre : 0 pour le même type, null si c'est impossible.
+ function fits(p,a){
+  if(p.k==='dyn'||a.k==='dyn'||p.k==='auto'||a.k==='json')return 1
+  const num=t=>t.k==='int'||t.k==='float',text=t=>t.k==='string'||t.k==='arr'&&t.of?.ch||t.k==='ptr'&&t.of?.ch
+  if(p.k==='int'&&a.k==='int')return +!!p.ch!==+!!a.ch||+!!p.bool!==+!!a.bool?1.5:bitsOf(p)===bitsOf(a)?p.un===a.un||a.lit?0:.5:a.lit&&!a.bits?1:bitsOf(p)>=bitsOf(a)?1:1.2
+  if(num(p)&&num(a))return p.k===a.k?p.f32===a.f32?0:.5:2
+  if(text(p)&&text(a))return p.k==='string'&&!p.lit&&!(a.k==='string'&&!a.lit)?1:0
+  if(p.k==='obj'){
+   if(a.k==='ptr')return null
+   if(a.k==='obj')return a.name===p.name?0:heir(a.name,p.name)?1:null
+   const s=tree.structs.get(p.name);return s.native?s.native.from?3:null:s.ctors.some(c=>c.args.length&&c.args.slice(1).every(x=>x.init)&&c.args[0].type.k!=='obj'&&fits(c.args[0].type,a)!=null)?3:null
+  }
+  if(a.k==='obj')return num(p)&&[...tree.structs.get(a.name).methods.keys()].some(k=>k.startsWith('operator ')&&!k.includes('*'))?3:null
+  const aims=t=>t.k==='ptr'||t.k==='arr'
+  if(aims(p)&&aims(a))return !p.of||!a.of||p.of.k==='void'||p.of.k!==a.of.k&&!num(p.of)?2:p.of.k==='obj'?p.of.name===a.of.name?0:heir(a.of.name,p.of.name)?1:null:cppTag(p.of)===cppTag(a.of)?0:2
+  if(p.k==='net'||a.k==='net'){const c=t=>t.k==='net'?t.cls:t.k==='ptr'&&t.of?.k==='net'?t.of.cls:'';return c(p)===c(a)?0:c(p)&&c(a)?1:null}
+  if(aims(p)&&a.k==='int')return a.lit||a.ch==null?2:null
+  if(text(p)&&a.k==='int')return p.lit?a.lit?2.5:null:null
+  return p.k===a.k?0:null
+ }
+ const heir=(name,base)=>{const s=tree.structs.get(name);return !!s?.bases?.some(b=>b===base||heir(b,base))}
+ // Plusieurs fonctions du même nom : celle qui convient le mieux aux valeurs données.
+ function pick(list,args,sc){
+  list=list.filter(f=>(f.body||f.pure||f.native)&&args.length<=f.args.length&&f.args.slice(args.length).every(a=>a.init))
+  if(list.length<2&&!/^operator/.test(list[0]?.name||''))return list[0]
+  const types=args.map(a=>typeOf(a,sc));let best=null,low=Infinity
+  for(const f of list){let sum=0;for(let k=0;k<types.length&&sum!=null;k++){const v=fits(typed(f.args[k].type),types[k]);sum=v==null?null:sum+v}if(sum!=null&&sum<low){low=sum;best=f}}
+  return best||(/^operator/.test(list[0]?.name||'')?null:list[0])
+ }
+ // Appel d'une fonction du croquis déjà choisie. Une fonction qui rend une référence donne aussi accès à l'original.
+ const result=(r,g)=>r.refs==='cell'?{t:r.t,cell:{t:r.t,g},g:function*(fr){const v=yield* g(fr);return v?.get?v.get():v}}:{t:r.t.k==='auto'?T.dyn:r.t,g}
+ function userCall(user,args,sc,l){
+  const r=ready(user),kids=args.map((a,k)=>argument(a,r.sig[k],sc))
+  return result(r,function*(fr){const v=[];for(const k of kids)v.push(k.g?yield* k.g(fr):k.f(fr));return yield* invoke(r,v)})
  }
  const fieldOf=(s,name)=>s?.fields.find(f=>f.name===name)
  // Taille de tableau fixée à la lecture : const int N = 4; int t[N];
@@ -848,33 +1166,49 @@ function cppRun(tree,vm,funcs){
   if(t.k!=='arr'||typeof t.size==='number'||t.n==null)return t.k==='arr'?{...t,of:typed(t.of,sc)}:t
   const size=Number(sync(E(t.n,sc),[]))
   if(!Number.isInteger(size)||size<0||size>65536)bad('Taille de tableau incorrecte.')
-  return {k:'arr',of:typed(t.of,sc),size}
+  return {k:'arr',of:typed(t.of,sc),size,...(t.list&&{list:true,box:t.box})}
  }
- function blank(t){
+ // Un objet de bibliothèque peut agir dès sa création : régler ses broches, par exemple.
+ const isKit=cls=>typeof kit!=='undefined'&&Object.hasOwn(kit,cls)
+ const netBorn=(cls,v)=>{const o=netNew(cls,v);if(isKit(cls))kit[cls].born?.(vm,o.s);return o}
+ // bare : sans les valeurs écrites dans la classe, que le constructeur posera lui-même.
+ function blank(t,bare){
   switch(t.k){
    case 'arr':return Array.from({length:t.size||0},()=>blank(t.of))
    case 'string':return t.ip?'0.0.0.0':''
-   case 'net':return netNew(t.cls)
+   case 'net':return netBorn(t.cls)
    case 'json':return jsonNew(t.cls)
    case 'obj':{
     const s=tree.structs.get(t.name),o={$:t.name}
-    for(const f of s.fields){const ft=typed(f.type);o[f.name]=f.init?sync(initial(f.init,ft,scope(null)),[]):blank(ft)}
+    for(const f of s.fields){const ft=typed(f.type);o[f.name]=f.init&&!bare?sync(initial(f.init,ft,scope(null)),[]):blank(ft)}
     return o
    }
    case 'prefs':return {prefs:true,space:''}
    default:return 0
   }
  }
+ // Nom inconnu : broche absente, registre d'une autre carte, ou variable oubliée.
+ function unknown(n){
+  const reg=typeof avrOther==='function'?avrOther(n.v,vm.model):''
+  bad(reg||(/^P[A-K]\d{1,2}$/.test(n.v)?'La broche '+n.v+' n’est pas sur les connecteurs de cette carte.':'Déclare la variable '+n.v+' avant son utilisation.'),n.l)
+ }
  // Valeur de départ : liste { … }, texte vers tableau de caractères, ou expression convertie.
  function initial(n,t,sc){
   if(n.k==='list'){
    if(t.k==='arr'){
     const items=n.items.map(x=>initial(x,t.of,sc))
+    if(t.key)return make(t,items,(...v)=>{const a=[],pairs=t.box==='map';for(const x of v){const at=boxSeek(a,pairs?x.first:x,pairs);if(!at.found)a.splice(at.k,0,x)}return a})
     return make(t,items,(...v)=>{const size=t.size??v.length;if(v.length>size)bad('Trop de valeurs pour ce tableau de '+size+' cases.',n.l);while(v.length<size)v.push(blank(t.of));return v})
    }
    if(t.k==='obj'){
-    const s=tree.structs.get(t.name),ctor=s.ctors.find(c=>c.args.length===n.items.length&&c.body)
-    if(ctor)return construct(t,n.items,sc,n.l)
+    const s=tree.structs.get(t.name)
+    if(s.native||!n.items.length||pick(s.ctors,n.items,sc))return construct(t,n.items,sc,n.l)
+    if(n.items.some(x=>x.field)){
+     const at=n.items.map(x=>s.fields.findIndex(f=>f.name===x.field)),lost=n.items.find((x,k)=>at[k]<0)
+     if(lost)bad(lost.field?t.name+' n’a pas de champ « '+lost.field+' ».':'Nomme tous les champs, ou aucun.',n.l)
+     if(at.some((v,k)=>k&&v<=at[k-1]))bad('Range les champs de '+t.name+' dans l’ordre de sa définition : '+s.fields.map(f=>f.name).join(', ')+'.',n.l)
+     n={...n,items:s.fields.slice(0,at.at(-1)+1).map((f,k)=>at.includes(k)?n.items[at.indexOf(k)]:f.init||{k:'list',items:[],l:n.l})}
+    }
     if(n.items.length>s.fields.length)bad('Trop de valeurs pour '+t.name+'.',n.l)
     const items=n.items.map((x,k)=>initial(x,typed(s.fields[k].type),sc))
     return make(t,items,(...v)=>{const o=blank(t);v.forEach((x,k)=>o[s.fields[k].name]=x);return o})
@@ -883,31 +1217,85 @@ function cppRun(tree,vm,funcs){
   }
   if(t.k==='arr'&&t.of.ch&&n.k==='str')return {t,f:()=>{const v=[...n.v].map(c=>c.charCodeAt(0)),size=t.size??v.length+1;if(v.length+1>size)bad('Texte trop long pour ce tableau de '+size+' caractères. Il faut aussi une case pour la fin.',n.l);while(v.length<size)v.push(0);return v}}
   const e=E(n,sc)
+  // Conversions écrites par le programme : constructeur à une valeur, ou operator int().
+  if(t.k==='obj'&&(e.t.k!=='dyn'||tree.structs.get(t.name)?.native)&&!(e.t.k==='obj'&&(e.t.name===t.name||heir(e.t.name,t.name)))&&!(e.t.k==='ptr'&&e.t.of?.k==='obj'))return construct(t,[n],sc,n.l)
+  if(e.t.k==='obj'&&['int','float','string'].includes(t.k)&&!t.ip){const x=turned(e,t,sc,n);if(x)return make(t,[x],v=>convert(v,t))}
   if(t.k==='json')return make(t,[e],v=>{v=unbox(v);if(t.cls!=='JsonDocument')return v instanceof JsonRef?v.to(t):v;const d=jsonNew(t.cls);d.set(jsonWrap(v,e.t));return d})
   if(e.t.k==='json'&&t.k!=='auto')return make(t,[e],v=>convert(unbox(v),t))
   if(t.k==='string'&&!t.lit&&e.t.k!=='string')return make(t,[e],v=>cppFormat(v,e.t))
   if(t.list)return make(t,[e],v=>Array.isArray(v)?[...v]:v)
   return t.k==='auto'?e:make(t,[e],v=>convert(v,t))
  }
+ // operator bool(), operator int()… : la conversion la plus proche du type voulu.
+ function turned(e,t,sc,n){
+  const s=tree.structs.get(e.t.name),list=[...s.methods.values()].filter(m=>m.name.startsWith('operator ')&&(m.type.k===t.k||t.k==='int'&&m.type.k==='float'||t.k==='float'&&m.type.k==='int'))
+  const m=list.find(m=>cppTag(m.type)===cppTag(t))||list[0]
+  if(m)return method(e,m,s,{args:[],l:n?.l},sc)
+  const f=s.native?.ops?.[t.bool?'bool':'int'];return f?make(t,[e],v=>f.f(v)):null
+ }
+ // Objet déclaré sans valeur : son constructeur sans paramètre, ceux de ses champs et de ses bases.
+ const needy=new Map()
+ function needs(t){
+  if(t.k==='arr'&&!t.list)return needs(t.of)
+  if(t.k!=='obj')return false
+  if(needy.has(t.name))return needy.get(t.name)
+  needy.set(t.name,false);const s=tree.structs.get(t.name)
+  const yes=!s.native&&(s.ctors.some(c=>c.body&&c.args.every(a=>a.init))||(s.bases||[]).some(b=>needs({k:'obj',name:b}))||s.fields.some(f=>!f.init&&(f.args||needs(f.type))))
+  needy.set(t.name,yes);return yes
+ }
+ function birth(t,sc,l){
+  if(t.k==='arr'&&!t.list&&t.size&&needs(t.of)){const e=birth(t.of,sc,l);return {t,g:function*(fr){const v=[];for(let k=0;k<t.size;k++)v.push(e.g?yield* e.g(fr):e.f(fr));return v}}}
+  return t.k==='obj'&&needs(t)?construct(t,[],sc,l):{t,f:()=>blank(t)}
+ }
  function construct(t,args,sc,l){
   if(t.ip)return make(t,args.map(a=>E(a,sc)),(...v)=>ipText(v))
-  if(t.k==='net')return make(t,args.map(a=>E(a,sc)),(...v)=>netNew(t.cls,v))
+  if(t.k==='net')return make(t,args.map(a=>E(a,sc)),(...v)=>netBorn(t.cls,v))
   if(t.k==='json')return {t,f:()=>blank(t)}
-  if(t.list&&args.length)return make(t,args.map((a,k)=>initial(a,k?t.of:T.int,sc)),(n,v)=>Array.from({length:Math.min(65535,Math.max(0,n))},()=>v===undefined?blank(t.of):v))
+  if(t.list&&args.length)return make(t,args.map((a,k)=>initial(a,k?t.of:T.int,sc)),(n,v)=>Array.from({length:Math.min(65535,Math.max(0,n))},()=>v===undefined?blank(t.of):clone(v)))
   if(t.list)return {t,f:()=>[]}
   if(t.k!=='obj')return constant(blank(t),t)
-  const s=tree.structs.get(t.name),ctor=s.ctors.find(c=>c.body&&c.args.length>=args.length&&c.args.slice(args.length).every(a=>a.init))
-  if(!ctor){if(args.length)bad('Aucun constructeur de '+t.name+' ne prend '+args.length+' valeur'+(args.length>1?'s':'')+'.',l);return {t,f:()=>blank(t)}}
+  const s=tree.structs.get(t.name)
+  if(s.native){const kids=args.map(a=>E(a,sc)),ts=kids.map(k=>k.t);return make(t,kids,(...v)=>s.native.make(v,ts,vm))}
+  // Copie d'un objet de même type.
+  if(args.length===1&&args[0].k!=='list'){const at=typeOf(args[0],sc);if(at.k==='obj'&&(at.name===t.name||heir(at.name,t.name))&&!s.ctors.some(c=>c.body&&c.args.length===1&&c.args[0].type.name===at.name))return make(t,[E(args[0],sc)],clone)}
+  let ctor=pick(s.ctors,args,sc)
+  if(!ctor){
+   if(args.length)bad('Aucun constructeur de '+t.name+' ne prend '+args.length+' valeur'+(args.length>1?'s':'')+'.',l)
+   if(!needs(t))return {t,f:()=>blank(t)}
+   ctor=s.auto??={name:s.name,args:[],inits:[],body:{k:'block',items:[],l},ctor:true,cls:s.name,l}
+  }
   const fn=ready(ctor,s),kids=fn.sig.map((a,k)=>args[k]?argument(args[k],a,sc):null)
   return {t,g:function*(fr){
-   const o=blank(t),v=[]
+   const o=blank(t,true),v=[]
    for(const k of kids)v.push(k?k.g?yield* k.g(fr):k.f(fr):undefined)
    yield* invoke(fn,v,o);return o
   }}
  }
+ // Avant le corps d'un constructeur : les bases, puis les champs qui en ont besoin.
+ function starts(fn,cls,sc){
+  const list=[],given=new Map(fn.inits||[])
+  for(const name of cls.bases||[]){
+   const s=tree.structs.get(name),args=given.get(name)||[];given.delete(name)
+   if(!args.length&&!needs({k:'obj',name})){if(s.fields.some(f=>f.init))list.push({copy:()=>blank({k:'obj',name})});continue}
+   const ctor=pick(s.ctors,args,sc)||!args.length&&(s.auto??={name:s.name,args:[],inits:[],body:{k:'block',items:[],l:fn.l},ctor:true,cls:s.name,l:fn.l})
+   if(!ctor)bad('Aucun constructeur de '+name+' ne prend '+args.length+' valeur'+(args.length>1?'s':'')+'.',fn.l)
+   const r=ready(ctor,s),kids=args.map((a,k)=>argument(a,r.sig[k],sc));list.push({base:r,kids})
+  }
+  const above=new Set((cls.bases||[]).flatMap(b=>tree.structs.get(b).fields))
+  for(const f of cls.fields){
+   if(above.has(f))continue
+   const args=given.get(f.name),has=given.delete(f.name),ft=typed(f.type)
+   const e=has?['obj','net','json'].includes(ft.k)?construct(ft,args,sc,fn.l):args[0]?initial(args[0],ft,sc):{t:ft,f:()=>blank(ft)}:f.init?initial(f.init,ft,sc):f.args?construct(ft,f.args,sc,fn.l):needs(ft)?birth(ft,sc,fn.l):null
+   if(e)list.push({f:f.name,e})
+  }
+  for(const f of given.keys())bad(cls.name+' n’a pas de champ '+f+'.',fn.l)
+  return list
+ }
  // Valeur passée à une fonction : copie, ou lien vers la variable si le paramètre est une référence.
  function argument(n,a,sc){
   if(a.ref)return place(n,sc)
+  if(a.t.k==='obj'&&(n.k==='list'||(b=>b.k!=='dyn'&&b.k!=='obj'&&!(b.k==='ptr'&&b.of?.k==='obj')||b.k==='obj'&&b.name!==a.t.name&&!heir(b.name,a.t.name))(typeOf(n,sc))))return initial(n,a.t,sc)
+  if(a.t.k==='arr'&&a.t.list&&n.k==='list')return initial(n,a.t,sc)
   if(a.t.k==='obj'||a.t.k==='dyn'||a.t.k==='ptr'||a.t.k==='arr'){const e=E(n,sc);if(hasJson&&a.t.k==='ptr'&&e.t.k==='json')return e;return a.t.k==='obj'&&!a.shared?make(a.t,[e],clone):e}
   return initial(n,a.t,sc)
  }
@@ -915,14 +1303,16 @@ function cppRun(tree,vm,funcs){
  const readyFns=new Map()
  function ready(fn,cls,outer){
   if(readyFns.has(fn))return readyFns.get(fn)
+  if(fn.cls)cls=tree.structs.get(fn.cls)
   const r={name:cls?cls.name+(fn.name===cls.name?'':'.'+fn.name):fn.name,t:fn.type?typed(fn.type):T.void,owner:{slots:cls?1:0},cls,l:fn.l}
+  r.refs=!fn.refs?'':['obj','arr','net','dyn','json'].includes(r.t.k)?'same':'cell';r.owner.fn=r
   readyFns.set(fn,r)
   const sc=scope(null,r.owner,cls)
   if(outer){r.taken=new Map();r.outside=outside(fn,r,outer);sc.caught=r.outside}
   r.sig=fn.args.map(a=>{const t=typed(a.type);return {t,ref:a.ref&&t.k!=='arr'&&t.k!=='obj',shared:a.ref,init:a.init,sym:a.name?declare(sc,{name:a.name,ref:a.ref&&t.k!=='arr'&&t.k!=='obj'},t):null}})
   for(const a of r.sig)if(a.init)a.value=initial(a.init,a.t,scope(null))
-  r.inits=(fn.inits||[]).map(([f,list])=>{const fd=fieldOf(cls,f);if(!fd)bad(cls.name+' n’a pas de champ '+f+'.',fn.l);return [f,initial(list[0]||{k:'num',v:0,type:T.int},typed(fd.type),sc)]})
-  r.body=S(fn.body,sc)
+  r.sc=sc;r.starts=fn.ctor?starts(fn,cls,sc):null
+  r.body=S(fn.body||{k:'block',items:[],l:fn.l},sc)
   return r
  }
  vm.flow=function*(name,values){return yield* launch(name,values,'Fonction '+name+'() introuvable.')}
@@ -930,7 +1320,7 @@ function cppRun(tree,vm,funcs){
  function* invoke(fn,values,self,env){
   if(++depth>200){depth=0;bad('Trop d’appels imbriqués dans '+fn.name+'. Vérifie la condition d’arrêt.',fn.l)}
   const mark=vm.enter(fn.name,fn.l)
-  const fr=new Array(fn.owner.slots)
+  const fr=new Array(fn.owner.slots);mark.fr=fr;mark.sc=fn.sc
   if(fn.cls)fr[0]=self
   if(env){let k=0;for(const c of fn.taken.values())fr[c.sym.slot]=env[k++]}
   try{
@@ -940,15 +1330,19 @@ function cppRun(tree,vm,funcs){
     if(a.ref&&typeof v?.get!=='function'){let x=v;v={get:()=>x,set:y=>x=y}} // Valeur donnée par une bibliothèque.
     if(a.sym){fr[a.sym.slot]=v;if(a.sym.show&&!a.ref)vars[a.sym.name]=v}
    }
-   for(const [f,e] of fn.inits)self[f]=e.g?yield* e.g(fr):e.f(fr)
+   if(fn.starts)for(const s of fn.starts){
+    if(s.copy){const b=s.copy();for(const k in b)if(k!=='$')self[k]=b[k]}
+    else if(s.base){const v=[];for(const k of s.kids)v.push(k.g?yield* k.g(fr):k.f(fr));yield* invoke(s.base,v,self)}
+    else self[s.f]=s.e.g?yield* s.e.g(fr):s.e.f(fr)
+   }
    const r=yield* fn.body(fr)
-   return r?.k==='return'?r.v===undefined||fn.t.k==='void'?r.v:convert(r.v,fn.t):fn.t.k==='void'?undefined:0
+   return r?.k==='return'?r.v===undefined||fn.t.k==='void'||fn.refs?r.v:convert(r.v,fn.t):fn.t.k==='void'?undefined:0
   }finally{if(vm.fsOpen?.size)filesLeft(vm,fr);depth--;vm.leave(mark)}
  }
  // Fonction d'un objet du programme, appelée par une bibliothèque : onConnect(), onWrite()…
  vm.flowOn=function*(o,name,values){
   const s=isObj(o)&&tree.structs.get(o.$),list=[],was=vm.inEvent
-  for(let m=s?.methods.get(name);m;m=m.also)if(m.body)list.unshift(ready(m,s))
+  for(const m of cppChain(s?.methods.get(name)))if(m.body&&!list.some(r=>r.sig.length===m.args.length))list.unshift(ready(m,s))
   vm.inEvent=true
   try{for(const fn of list)yield* invoke(fn,values,o)}finally{vm.inEvent=was}
  }
@@ -962,23 +1356,40 @@ function cppRun(tree,vm,funcs){
  for(const [name,fn] of tree.funcs)if(fn.body)funcs.set(name,runner(name,()=>ready(fn),fn.l))
  // Appel d'une fonction rangée dans une variable, un champ ou un tableau.
  function indirect(fn,n,sc,missing){
-  const target=E(fn,sc),kids=n.args.map(a=>E(a,sc))
+  const target=E(fn,sc)
+  if(target.t.k==='obj')return custom('()',target,n.args,n,sc)||bad(target.t.name+' ne s’appelle pas comme une fonction.',n.l)
+  const kids=n.args.map(a=>E(a,sc))
   return {t:T.dyn,g:function*(fr){const id=target.g?yield* target.g(fr):target.f(fr),v=[];for(const k of kids)v.push(k.g?yield* k.g(fr):k.f(fr));return yield* launch(id,v,missing,n.l)}}
  }
+ // Type retenu pour un modèle : sans marque de constante, un tableau devient un pointeur.
+ const loose=t=>t.k==='int'?t.lit?{k:'int',bits:t.bits,un:t.un}:t:t.k==='arr'&&!t.list?t.of.ch?T.chars:{k:'ptr',of:t.of}:t
+ const local=(sc,name)=>{for(let s=sc;s;s=s.parent)if(s.names.has(name))return true;return false}
  function call(n,sc){
   const l=n.l,fn=n.fn
   if(fn.k==='name'){
    if(fn.lambda)return indirect(fn,n,sc,'Cette valeur ne contient pas de fonction.')
-   const name=fn.v,own=sc.cls?.methods.get(name)
-   if(own?.body)return method({t:{k:'obj',name:sc.cls.name},f:fr=>fr[0]},own,sc.cls,n,sc)
+   // Les fonctions en _P lisent la mémoire programme de l'AVR : ici, la même mémoire.
+   const name=!tree.funcs.has(fn.v)&&/^(?:mem(?:cpy|cmp|move)|str(?:n?cpy|n?cat|n?cmp|casecmp|str|chr)|sn?printf)_P$/.test(fn.v)?fn.v.slice(0,-2):fn.v,home=fn.cls?tree.structs.get(fn.cls):sc.cls,own=home?.methods.get(name)
+   // Base::faire() garde la version de cette classe ; une fonction static n'a pas d'objet.
+   if(own&&!(sc.names&&!fn.cls&&local(sc,name)))return method({t:{k:'obj',name:home.name},f:sc.cls?fr=>fr[0]:()=>null},own,home,n,sc,!!fn.cls)
+   const model=tree.models?.get(name)
+   if(model?.kind==='fn'&&!tree.funcs.has(name)){
+    const given=model.names.map((x,k)=>fn.given?.[k]||null),seek=(p,t)=>{if(p.k==='tpl'){const k=model.names.findIndex(x=>x.name===p.tpl);given[k]??=loose(t)}else if(p.of&&t.of)seek(p.of,t.of)}
+    model.args.forEach((a,k)=>{if(n.args[k])seek(a.type,typeOf(n.args[k],sc))})
+    const made=tree.makeModel(name,given);if(!made)bad('Ce modèle s’appelle lui-même sans fin.',l)
+    if(!pick([made],n.args,sc))bad(name+'() attend '+made.args.length+' valeur'+(made.args.length>1?'s':'')+', pas '+n.args.length+'.',l)
+    return userCall(made,n.args,sc,l)
+   }
    const user=tree.funcs.get(name)
    if(user&&!find(sc,name)){
-    if(!user.body)bad('La fonction '+name+' est annoncée, mais son contenu manque.',l)
-    const r=ready(user)
-    if(n.args.length>r.sig.length||r.sig.slice(n.args.length).some(a=>!a.init))bad(name+'() attend '+r.sig.length+' valeur'+(r.sig.length>1?'s':'')+', pas '+n.args.length+'.',l)
-    const kids=n.args.map((a,k)=>argument(a,r.sig[k],sc))
-    return {t:r.t.k==='auto'?T.dyn:r.t,g:function*(fr){const v=[];for(const k of kids)v.push(k.g?yield* k.g(fr):k.f(fr));return yield* invoke(r,v)}}
+    const fn=pick(cppChain(user),n.args,sc)
+    if(!fn){
+     if(!cppChain(user).some(f=>f.body))bad('La fonction '+name+' est annoncée, mais son contenu manque.',l)
+     bad(name+'() attend '+user.args.length+' valeur'+(user.args.length>1?'s':'')+', pas '+n.args.length+'.',l)
+    }
+    return userCall(fn,n.args,sc,l)
    }
+   const row=find(sc,name);if(row&&isLeds(row.t)&&n.args.length===2){const args=n.args.map(a=>plain(a,sc));return make(row.t,[E(fn,sc),...args],(l,from,to)=>ledRange(l,from,to))}
    if(find(sc,name)){ // Variable qui contient une fonction.
     return indirect(fn,n,sc,name+' ne contient pas de fonction.')
    }
@@ -991,15 +1402,16 @@ function cppRun(tree,vm,funcs){
     if(fn.a.v==='Serial')return serial(fn.v,n,sc)
     if(isSerial(fn.a.v))return netCalled(serialValue(fn.a.v),'HardwareSerial',fn.v,n,sc)
     if(isAir(fn.a.v))return netCalled(airValue(fn.a.v),airGlobals[fn.a.v],fn.v,n,sc)
+    if(isGift(fn.a.v))return netCalled(giftValue(fn.a.v),tree.kit.globals.get(fn.a.v),fn.v,n,sc)
     if(isFs(fn.a.v))return netCalled(busValue(fn.a.v),fsNames[fn.a.v],fn.v,n,sc)
     if(fn.a.v==='Wire1')return netCalled(busValue('Wire1'),'TwoWire',fn.v,n,sc)
     return native(fn.a.v+'.'+fn.v,n,sc)
    }
-   const base=E(fn.a,sc),bt=base.t.k==='ptr'?base.t.of:base.t
+   const base=E(fn.a,sc),bt=base.t.k==='ptr'&&!base.t.set?base.t.of:base.t
    if(bt.k==='obj'){
     const s=tree.structs.get(bt.name),m=s.methods.get(fn.v)
     if(!m&&fieldOf(s,fn.v))return indirect(fn,n,sc,fn.v+' ne contient pas de fonction.')
-    if(!m?.body)bad(bt.name+' n’a pas de fonction '+fn.v+'().',l)
+    if(!m)bad(bt.name+' n’a pas de fonction '+fn.v+'().',l)
     return method(base,m,s,n,sc)
    }
    if(bt.k==='prefs')return preferences(base,fn.v,n,sc)
@@ -1010,6 +1422,7 @@ function cppRun(tree,vm,funcs){
    }
    if(bt.ip)return address(fn,base,n,sc)
    if(bt.k==='arr'&&bt.list)return listCall(fn,base,bt,n,sc)
+   if(isLeds(bt)&&(fn.v==='size'||tree.kit.calls.has(fn.v))){const args=n.args.map(a=>plain(a,sc));return make(fn.v==='size'?T.int:bt,[base,...args],(l,...v)=>ledSuite(vm,l,fn.v,v))}
    if(bt.k==='string'||bt.k==='arr'&&bt.of.ch||bt.k==='dyn'&&(cppStringRead[fn.v]||cppStringWrite[fn.v]))return stringCall(fn,base,n,sc)
    if(fn.a.k!=='name')bad('Fonction '+fn.v+'() inconnue pour cette valeur.',l)
    // Objet d'une bibliothèque, rangé dans une variable (fichier de carte SD, par exemple).
@@ -1019,17 +1432,27 @@ function cppRun(tree,vm,funcs){
   if(fn.k==='index'||fn.k==='call')return indirect(fn,n,sc,'Cette valeur ne contient pas de fonction.')
   bad('Cet appel n’est pas reconnu.',l)
  }
- function method(base,m,s,n,sc){
-  for(let k=m;k;k=k.also)if(k.args.length===n.args.length)m=k
-  const r=ready(m,s)
-  if(n.args.length>r.sig.length||r.sig.slice(n.args.length).some(a=>!a.init))bad(m.name+'() attend '+r.sig.length+' valeur'+(r.sig.length>1?'s':'')+', pas '+n.args.length+'.',n.l)
-  const kids=n.args.map((a,k)=>argument(a,r.sig[k],sc))
-  return {t:r.t,g:function*(fr){
+ // fixed : appel écrit avec la classe, Base::faire(). Sinon une fonction virtuelle suit la vraie classe de l'objet.
+ function method(base,m,s,n,sc,fixed){
+  const list=cppChain(m),l=n.l,name=m.name
+  if(m.native){const kids=n.args.map(a=>E(a,sc)),ts=kids.map(k=>k.t);return make(typeof m.type==='function'?m.type(...ts):m.type,[base,...kids],(o,...v)=>{if(o?.get&&!o.$)o=o.get();try{return m.native(o,v,ts,vm)}catch(e){e.line??=l;throw e}})}
+  m=pick(list,n.args,sc)
+  if(!m){
+   if(!list.some(f=>f.body||f.pure))bad('La fonction '+s.name+'::'+name+' est annoncée, mais son contenu manque.',l)
+   bad(name+'() attend '+list[0].args.length+' valeur'+(list[0].args.length>1?'s':'')+', pas '+n.args.length+'.',l)
+  }
+  const r=ready(m,s),kids=n.args.map((a,k)=>argument(a,r.sig[k],sc)),known=new Map()
+  const real=kind=>{if(!known.has(kind))known.set(kind,ready(cppChain(tree.structs.get(kind).methods.get(name)).find(f=>cppSig(f.args)===cppSig(m.args))||m));return known.get(kind)}
+  return result(r,function*(fr){
    let o=base.g?yield* base.g(fr):base.f(fr);const v=[]
    if(o?.get&&!o.$)o=o.get()
+   if(Array.isArray(o)&&base.t.k==='ptr')o=o[0]
    for(const k of kids)v.push(k.g?yield* k.g(fr):k.f(fr))
-   return yield* invoke(r,v,o)
-  }}
+   if(!m.stat&&!isObj(o))bad('Cet objet est vide : '+name+'() est impossible.',l)
+   const to=m.virtual&&!fixed&&o.$!==m.cls?real(o.$):r
+   if(!to.body||m.pure&&to===r)bad(name+'() n’a pas de contenu dans '+o.$+'.',l)
+   return yield* invoke(to,v,o)
+  })
  }
  function stringCall(fn,base,n,sc){
   const args=n.args.map(a=>plain(a,sc)),name=fn.v
@@ -1046,13 +1469,68 @@ function cppRun(tree,vm,funcs){
   const t=({charAt:T.char,substring:T.string,c_str:T.string,toFloat:T.float,toDouble:T.float,toInt:T.long,startsWith:T.bool,endsWith:T.bool,equals:T.bool,equalsIgnoreCase:T.bool,isEmpty:T.bool})[name]||T.int
   return make(t,[base,...args],(s,...v)=>f(cppText(s),...v))
  }
- // std::vector et std::list : les fonctions courantes. Pas d'itérateurs : « for (auto &x : liste) » parcourt la liste.
+ // Place d'une clé dans une table ou un ensemble, rangés par ordre croissant.
+ function boxSeek(a,key,pairs){
+  if(Array.isArray(key))key=cppText(key)
+  let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1,x=pairs?a[m].first:a[m];if(x<key)lo=m+1;else hi=m}
+  return {k:lo,found:lo<a.length&&(pairs?a[lo].first:a[lo])===key}
+ }
+ // Conteneurs : fonctions courantes. begin(), end() et find() rendent un pointeur qui avance dans la liste.
+ // FastLED : une suite de LED est un tableau de CRGB. leds(0,9) en désigne une partie.
+ const isLeds=t=>!!tree.kit?.globals.has('FastLED')&&(t?.k==='arr'||t?.set)&&t.of?.k==='obj'&&t.of.name==='CRGB'
  function listCall(fn,base,bt,n,sc){
-  const op=fn.v,args=n.args.map(a=>initial(a,op==='at'||op==='resize'||op==='reserve'?T.int:bt.of,sc)),some=(a,k)=>{if(!a.length)bad(op+'() sur une liste vide.',n.l);return a.at(k)}
-  const run={size:a=>a.length,empty:a=>+!a.length,front:a=>some(a,0),back:a=>some(a,-1),at:(a,i)=>i<a.length?a[i]:bad('Élément '+i+' introuvable : la liste en a '+a.length+'.',n.l),clear:a=>{a.length=0},push_back:(a,v)=>{if(a.length>65535)bad('Liste trop longue.',n.l);a.push(v)},push_front:(a,v)=>{a.unshift(v)},pop_back:a=>{some(a,-1);a.pop()},pop_front:a=>{some(a,0);a.shift()},reserve:()=>0}
-  run.emplace_back=run.push_back
-  if(!Object.hasOwn(run,op))bad('La liste n’a pas de fonction '+op+'() dans le studio. Fonctions connues : '+Object.keys(run).join(', ')+'.',n.l)
-  return make(op==='empty'?T.bool:op==='size'?T.ulong:['front','back','at'].includes(op)?bt.of:T.void,[base,...args],(a,...v)=>run[op](a?.get?a.get():a,...v))
+  const op=fn.v,box=bt.box||'vector',keyed=!!bt.key,pairs=box==='map',it={k:'ptr',of:bt.of},l=n.l
+  const some=(a,k)=>{if(!a.length)bad(op+'() sur une liste vide.',l);return a.at(k)}
+  const full=a=>{if(a.length>65535)bad('Liste trop longue.',l)},spot=(a,p)=>{const s=cppSpot(p);if(s?.base!==a)bad('Cet itérateur vient d’une autre liste.',l);return s.at}
+  const seek=(a,key)=>boxSeek(a,key,pairs),add=(a,v)=>{const at=seek(a,pairs?v.first:v);if(!at.found){full(a);a.splice(at.k,0,v)}return cppMove(a,at.k)}
+  const T_={i:T.int,of:bt.of,it,key:bt.key}
+  const table={size:['','ulong',a=>a.length],empty:['','bool',a=>+!a.length],clear:['','void',a=>{a.length=0}],begin:['','it',a=>cppMove(a,0)],end:['','it',a=>cppMove(a,a.length)],
+   ...keyed?{count:['key','int',(a,k)=>+seek(a,k).found],contains:['key','bool',(a,k)=>+seek(a,k).found],find:['key','it',(a,k)=>{const at=seek(a,k);return cppMove(a,at.found?at.k:a.length)}],insert:['of','it',add],
+    erase:['*','it',(a,x)=>{if(cppSpot(x)?.base===a){a.splice(cppSpot(x).at,1);return x}const at=seek(a,x);if(at.found)a.splice(at.k,1);return cppMove(a,at.k)}],...pairs&&{at:['key','val',(a,k)=>{const at=seek(a,k);return at.found?a[at.k].second:bad('Cette clé n’est pas dans la table.',l)}]}}:
+   {front:['','of',a=>some(a,0)],back:['','of',a=>some(a,-1)],at:['i','of',(a,i)=>i<a.length?a[i]:bad('Élément '+i+' introuvable : la liste en a '+a.length+'.',l)],push_back:['of','void',(a,v)=>{full(a);a.push(v)}],pop_back:['','void',a=>{some(a,-1);a.length--}],push_front:['of','void',(a,v)=>{full(a);a.unshift(v)}],pop_front:['','void',a=>{some(a,0);a.shift()}],
+    resize:['i of','void',(a,k,v)=>{k=Math.min(65535,Math.max(0,k));while(a.length<k)a.push(v===undefined?blank(bt.of):v);a.length=k}],reserve:['i','void',()=>{}],capacity:['','ulong',a=>a.length],data:['','it',a=>a],fill:['of','void',(a,v)=>{for(let k=0;k<a.length;k++)a[k]=clone(v)}],
+    insert:['* of','it',(a,p,v)=>{full(a);const k=spot(a,p);a.splice(k,0,v);return cppMove(a,k)}],erase:['* *','it',(a,p,e)=>{const k=spot(a,p);if(k>=a.length)bad('erase() après la fin de la liste.',l);a.splice(k,e===undefined?1:spot(a,e)-k);return p}],
+    push:['of','void',(a,v)=>{full(a);a.push(v)}],pop:['','void',a=>{some(a,0);if(box==='stack')a.pop();else a.shift()}],top:['','of',a=>some(a,-1)]}}
+  if(box==='array')for(const k of ['push_back','pop_back','push_front','pop_front','resize','reserve','insert','erase','clear','push','pop'])delete table[k]
+  if(!['queue','stack'].includes(box))for(const k of ['push','pop','top'])delete table[k]
+  if(box!=='array')delete table.fill
+  if(table.push_back)table.emplace_back=table.push_back;if(table.push)table.emplace=table.push
+  if(!Object.hasOwn(table,op))bad('La liste n’a pas de fonction '+op+'() dans le studio. Fonctions connues : '+Object.keys(table).join(', ')+'.',l)
+  const [wants,back,run]=table[op],kinds=wants.split(' ').filter(Boolean)
+  // emplace_back(a, b) construit l'élément sur place.
+  const args=op.startsWith('emplace')&&bt.of.k==='obj'&&n.args.length!==1?[construct(bt.of,n.args,sc,l)]:n.args.slice(0,kinds.length).map((a,k)=>kinds[k]==='*'?E(a,sc):initial(a,T_[kinds[k]],sc))
+  const t=({ulong:T.ulong,bool:T.bool,void:T.void,int:T.int,it,of:bt.of,val:bt.val})[back],e=make(t,[base,...args],(a,...v)=>run(a?.get?a.get():a,...v))
+  if(back!=='of'&&back!=='val')return e
+  // front(), back() et at() donnent accès à l'élément : liste.back() = 3.
+  const at=make(t,[base,...args],(a,k)=>{a=a?.get?a.get():a;run(a,k);const j=op==='front'?0:op==='at'?pairs?boxSeek(a,k,true).k:k:a.length-1;return pairs?{get:()=>a[j].second,set:v=>a[j].second=v}:{get:()=>a[j],set:v=>a[j]=v}})
+  return {...e,cell:at}
+ }
+ // Algorithmes : std::sort(debut, fin), std::find(…)…
+ const stdWork=new Set('sort stable_sort reverse fill find count accumulate max_element min_element begin end move to_string clamp size'.split(' '))
+ function algorithm(name,n,sc){
+  const l=n.l,args=n.args.map(a=>E(a,sc)),t0=args[0]?.t,of=t0?.of||T.dyn,it={k:'ptr',of}
+  if(name==='move')return args[0]
+  if(name==='to_string')return make(T.string,[args[0]],v=>t0.k==='float'?v.toFixed(6):String(v))
+  if(name==='begin'||name==='end'||name==='size')return make(name==='size'?T.ulong:it,[args[0]],a=>name==='size'?a.length:cppMove(a,name==='end'?a.length:0))
+  if(name==='clamp')return make(t0,args,(x,a,b)=>x<a?a:x>b?b:x)
+  const span=(a,b)=>{const x=cppSpot(a),y=cppSpot(b);if(!x||x.base!==y?.base)bad(name+'() attend le début et la fin d’une même liste.',l);return [x.base,x.at,y.at]}
+  const less=of.k==='obj'&&tree.structs.get(of.name).methods.get('operator<')
+  return {t:name==='accumulate'?joint(args[2].t,of.k==='obj'?T.dyn:of):name==='count'?T.int:/^(?:find|m.._element)$/.test(name)?it:T.void,g:function*(fr){
+   const v=[];for(const a of args)v.push(a.g?yield* a.g(fr):a.f(fr))
+   const [a,from,to]=span(v[0],v[1]),part=a.slice(from,to),same=x=>x===v[2],own=args[2]?.t.k==='dyn'?v[2]:null
+   const before=function*(x,y){return own?+(yield* launch(own,[x,y],'Cette comparaison n’est pas une fonction.',l)):less?+(yield* invoke(ready(less),[y],x)):x<y}
+   if(name.endsWith('sort')){
+    const merge=function*(p){if(p.length<2)return p;const m=p.length>>1,x=yield* merge(p.slice(0,m)),y=yield* merge(p.slice(m)),out=[];while(x.length&&y.length)out.push((yield* before(y[0],x[0]))?y.shift():x.shift());return out.concat(x,y)}
+    const done=yield* merge(part);done.forEach((x,k)=>{a[from+k]=x});return
+   }
+   if(name==='reverse'){part.reverse().forEach((x,k)=>{a[from+k]=x});return}
+   if(name==='fill'){for(let k=from;k<to;k++)a[k]=clone(v[2]);return}
+   if(name==='find'){const k=part.findIndex(same);return cppMove(a,k<0?to:from+k)}
+   if(name==='count')return part.filter(same).length
+   if(name==='accumulate')return part.reduce((x,y)=>x+y,v[2])
+   let best=0;for(let k=1;k<part.length;k++)if(name==='max_element'?yield* before(part[best],part[k]):yield* before(part[k],part[best]))best=k
+   return cppMove(a,from+best)
+  }}
  }
  // Adresse IP : un texte « a.b.c.d » qui se lit aussi case par case.
  function address(fn,base,n,sc){
@@ -1063,7 +1541,7 @@ function cppRun(tree,vm,funcs){
  }
  // Appel réseau : il peut durer. Le programme reprend quand la réponse est là, et le reste du montage vit pendant ce temps.
  function netCalled(base,cls,op,n,sc){
-  const radio=/^BLE|^BluetoothSerial|^Zigbee|^OThread/.test(cls),args=n.args.map(a=>radio&&a.k==='cast'&&a.type.k==='ptr'&&narrow(a.type.of)?memory(E(a.a,sc)):radio?memory(plain(a,sc),true):plain(a,sc)),ts=args.map(a=>a.t),word=(v,k)=>Array.isArray(v)&&!/^read(?:Bytes|BytesUntil|Payload)?$/.test(op)&&cls!=='otGetRespCmd'&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
+  const radio=/^BLE|^BluetoothSerial|^Zigbee|^OThread/.test(cls),args=n.args.map(a=>radio&&a.k==='cast'&&a.type.k==='ptr'&&narrow(a.type.of)?memory(E(a.a,sc)):radio?memory(plain(a,sc),true):plain(a,sc)),ts=args.map(a=>a.t),own=isKit(cls),word=(v,k)=>!own&&Array.isArray(v)&&!/^read(?:Bytes|BytesUntil|Payload)?$/.test(op)&&cls!=='otGetRespCmd'&&(ts[k].k==='string'||ts[k].k==='arr'&&ts[k].of.ch)?cppText(v):v
   const name=base?cls+'.'+op:cls
   return {t:base?netType(cls,op,n.args):netType(cls.split(/[._]/)[0],cls.split('.')[1]||cls),g:function*(fr){
    const o=base?base.g?yield* base.g(fr):base.f(fr):null;let v=[],call=op
@@ -1082,7 +1560,7 @@ function cppRun(tree,vm,funcs){
    }catch(e){if(e instanceof Error)e.line??=n.l;throw e}
   }}
  }
- const truth=e=>e.t.k==='json'?make(T.bool,[e],v=>{v=unbox(v);return +(v instanceof JsonFail?v.code!==0:v instanceof JsonRef?jsonTrue(v.value):!!v)}):e.t.k==='net'||e.t.k==='ptr'&&e.t.of?.k==='net'?make(T.bool,[e],v=>+netTruth(vm,v)):e
+ const truth=e=>e.t.k==='obj'?(turned(e,T.bool,null,{})||constant(1,T.bool)):e.t.k==='json'?make(T.bool,[e],v=>{v=unbox(v);return +(v instanceof JsonFail?v.code!==0:v instanceof JsonRef?jsonTrue(v.value):!!v)}):e.t.k==='net'||e.t.k==='ptr'&&e.t.of?.k==='net'?make(T.bool,[e],v=>+netTruth(vm,v)):e
  const B=(n,sc)=>truth(E(n,sc))
  // Condition d'un if ou d'un while. Une variable déclarée là reçoit sa valeur, puis on la teste.
  function asked(n,sc){
@@ -1213,6 +1691,8 @@ function cppRun(tree,vm,funcs){
   const l=n.l,raw=n.args
   if(typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name))return timed(name,n,sc)
   if(hasJson&&jsonGlobals.has(name))return jsonCalled(name,n,sc)
+  const gift=tree.kit&&kitCall(name,tree.kit)
+  if(gift){const kids=raw.map(a=>plain(a,sc)),ts=kids.map(k=>k.t);return make(kitSort(gift[0]),kids,(...v)=>{try{return gift[1](vm,v,ts)??0}catch(e){e.line??=l;throw e}})}
   if(typeof netCall==='function'){
    if(/^esp_now_(?:recv|send)_cb_t$/.test(name))return E(raw[0],sc)
    if(netGlobal(name))return netCalled(null,name,'',n,sc)
@@ -1227,6 +1707,7 @@ function cppRun(tree,vm,funcs){
   if(name==='swap'){const a=place(raw[0],sc),b=place(raw[1],sc);return make(T.void,[a,b],(x,y)=>{const v=x.get();x.set(y.get());y.set(v)})}
   if(name==='String'&&raw.length===1){const e=E(raw[0],sc);if(e.t.k==='json')return make(T.string,[e],v=>unbox(v).to(T.string))}
   if(name==='JSON_OBJECT_SIZE'||name==='JSON_ARRAY_SIZE')return make(T.int,raw.map(a=>E(a,sc)),n=>n*16)
+  if(stdWork.has(name)&&!(name==='size'&&raw.length!==1))return algorithm(name,n,sc)
   const args=raw.map(a=>plain(a,sc)),ts=args.map(a=>a.t)
   if(name==='String'){
    if(!args.length)return constant('',T.string)
@@ -1267,14 +1748,25 @@ function cppRun(tree,vm,funcs){
   if(name==='assert'&&!tree.funcs.has('assert'))return make(T.void,args,v=>{if(!v)bad('assert() : la condition est fausse. Une vraie carte redémarre ici.',l)})
   if(name==='memset')return make(T.void,args,(a,v,size)=>{for(let k=0;k<a.length;k++)a[k]=typeof a[k]==='number'?wrap(v,T.char):a[k]})
   // Une structure reçue par radio se recopie champ par champ.
-  if(name==='memcpy')return make(T.void,args,(a,b,count)=>{const ta=args[0].t.of,tb=args[1].t.of;if(narrow(ta)&&Array.isArray(a)&&tb&&!narrow(tb)&&(b?.get||isObj(b)||Array.isArray(b)&&b.length))b=toBytes(b.get&&!b.$?b.get():b,Array.isArray(b)?{k:'arr',of:tb}:tb).slice(0,count);if(a?.set&&!Array.isArray(a)){a.set(isBytes(b)&&scalar(ta)?fromBytes(b,ta):b?.get?b.get():b);return}if(isObj(a)&&isBytes(b)){Object.assign(a,fromBytes(b,{k:'obj',name:a.$}));return}if(isObj(a)){if(!isObj(b)||a.$!==b.$)bad('memcpy() recopie entre deux structures du même type.',l);Object.assign(a,clone(b));return}for(let k=0;k<Math.min(a.length,b.length);k++)a[k]=b[k]})
+  if(name==='memcpy'||name==='memmove')return make(T.void,args,(a,b,count)=>{const ta=args[0].t.of,tb=args[1].t.of;if(narrow(ta)&&Array.isArray(a)&&tb&&!narrow(tb)&&(b?.get||isObj(b)||Array.isArray(b)&&b.length))b=toBytes(b.get&&!b.$?b.get():b,Array.isArray(b)?{k:'arr',of:tb}:tb).slice(0,count);if(a?.set&&!Array.isArray(a)){a.set(isBytes(b)&&scalar(ta)?fromBytes(b,ta):b?.get?b.get():b);return}if(isObj(a)&&isBytes(b)){Object.assign(a,fromBytes(b,{k:'obj',name:a.$}));return}if(isObj(a)){if(!isObj(b)||a.$!==b.$)bad('memcpy() recopie entre deux structures du même type.',l);Object.assign(a,clone(b));return}
+   // Tableaux : seulement le nombre d'octets demandé. La copie passe par un relais, pour memmove() sur un seul tableau.
+   const n=Math.floor(count/(size(ta)||1)),from=typeof b==='string'?[...Array.from(b,c=>c.charCodeAt(0)),0]:b,kept=[]
+   if(n>a.length)bad(name+'() dépasse le tableau de '+a.length+' cases.',l)
+   for(let k=0;k<n&&k<from.length;k++)kept.push(isObj(from[k])?clone(from[k]):from[k])
+   kept.forEach((v,k)=>{a[k]=v})})
+  // memcmp() compare octet par octet.
+  if(name==='memcmp')return make(T.int,args,(a,b,count)=>{
+   const list=(v,t)=>typeof v==='string'?[...Array.from(v,c=>c.charCodeAt(0)),0]:v?.get&&!Array.isArray(v)?toBytes(v.get(),t):Array.isArray(v)&&narrow(t)?Array.from({length:Math.min(count,v.length)},(_,k)=>v[k]&255):toBytes(v,Array.isArray(v)?{k:'arr',of:t}:t)
+   const x=list(a,args[0].t.of||args[0].t),y=list(b,args[1].t.of||args[1].t)
+   for(let k=0;k<count;k++)if((x[k]||0)!==(y[k]||0))return (x[k]||0)<(y[k]||0)?-1:1
+   return 0})
   if(name==='vTaskDelay')return make(T.void,args,ms=>vm.call('delay',[ms]))
   if(name==='portTICK_PERIOD_MS')return constant(1,T.int)
   const zbRole=/^ZIGBEE_DEFAULT_(COORDINATOR|ROUTER|ED)_CONFIG$/.exec(name)
   if(zbRole)return make({k:'obj',name:'esp_zb_cfg_t'},[],()=>zbConfigNew(['COORDINATOR','ROUTER','ED'].indexOf(zbRole[1])))
   if(name==='ESP.restart')return {t:T.void,f:()=>{vm.restart='ESP.restart()';vm.wake+=1}}
   if(typeof sleepNames!=='undefined'){
-   if(sleepMissing.test(name))bad(name+'() n’est pas imitée. Le studio connaît le réveil par la minuterie, par une broche et par la liaison série.',l)
+   if(sleepMissing.test(name))bad(name+'() n’est pas imitée. Le studio connaît le réveil par la minuterie, une broche, une touche tactile, la liaison série, le Wi-Fi et le Bluetooth.',l)
    if(Object.hasOwn(sleepNames,name)){
     const [kind,run,stop]=sleepNames[name],t=kind==='u64'?{k:'int',bits:64,un:1}:kind==='i64'?{k:'int',bits:64}:kind?.k?kind:T[kind]
     if(!stop)return make(t,args,(...v)=>run(vm,...v))
@@ -1298,6 +1790,7 @@ function cppRun(tree,vm,funcs){
     if(t.k==='arr')v.forEach((x,k)=>{old[k]=x});else if(t.k==='obj')Object.assign(old,v);else ref.set(v)
    })
   }
+  if(typeof avrChip==='function'&&avrChip(vm.model)&&['noInterrupts','interrupts','cli','sei'].includes(name))return make(T.void,args,()=>{vm.irqOff=name==='cli'||name==='noInterrupts'})
   if(['noInterrupts','interrupts','cli','sei','portENTER_CRITICAL','portEXIT_CRITICAL','portENTER_CRITICAL_ISR','portEXIT_CRITICAL_ISR','portYIELD_FROM_ISR'].includes(name))return make(T.void,args,()=>0)
   if(cppMath[name]){
    if(!args.length&&name!=='yield')bad(name+'() attend une valeur.',l)
@@ -1361,12 +1854,14 @@ function cppRun(tree,vm,funcs){
    case 'str':return constant(n.v,{k:'string',lit:true})
    case 'this':return {t:{k:'ptr',of:{k:'obj',name:sc.cls.name}},f:fr=>fr[0]}
    case 'name':{
-    if(n.lambda)return closure(n,sc)
+    if(n.lambda){if(!funcs.has(n.v))funcs.set(n.v,runner(n.v,()=>ready(tree.funcs.get(n.v)),n.l));return closure(n,sc)}
     if(n.v==='this')return E({k:'this'},sc)
+    if(n.cls)return E(full(n,sc),sc)
     const sym=find(sc,n.v)
     if(sym?.v!==undefined)return constant(sym.v,sym.t)
     if(sym){const f=read(sym);return {t:sym.t,f}}
     if(sc.cls&&fieldOf(sc.cls,n.v)){const p=place(n,sc);return make(p.t,[p],r=>r.get())}
+    if(full(n,sc))return E(full(n,sc),sc)
     if(tree.funcs.has(n.v))return constant(n.v,T.dyn)
     if(n.v==='true'||n.v==='false')return constant(+(n.v==='true'),T.bool)
     if(/^B[01]{1,8}$/.test(n.v))return constant(parseInt(n.v.slice(1),2),T.int)
@@ -1375,12 +1870,12 @@ function cppRun(tree,vm,funcs){
     if(n.v==='Serial'||isSerial(n.v))return serialValue(n.v)
     if(isAir(n.v))return airValue(n.v)
     if(isBus(n.v))return busValue(n.v)
-    bad(/^P[A-K]\d{1,2}$/.test(n.v)?'La broche '+n.v+' n’est pas sur les connecteurs de cette carte.':'Déclare la variable '+n.v+' avant son utilisation.',n.l)
+    unknown(n)
    }
    case 'index':case 'member':{const p=place(n,sc);return make(p.t,[p],r=>r.get())}
    case 'call':return call(n,sc)
-   case 'new':{const o=construct(n.type,n.args,sc,n.l);return n.value?o:{...o,t:{k:'ptr',of:n.type}}}
-   case 'cast':{const e=E(n.a,sc),t=n.type;return t.k==='string'&&!t.lit?make(t,[e],v=>cppFormat(v,e.t)):t.k==='void'?e:
+   case 'new':{if(n.n){const of=typed(n.type.of),e=E(n.n,sc);return make({k:'ptr',of},[e],k=>{if(!(k>=0&&k<=65536))bad('Taille de tableau incorrecte.',n.l);return Array.from({length:k},()=>blank(of))})}const o=['obj','net','json'].includes(n.type.k)||n.type.ip||n.type.list?construct(n.type,n.args,sc,n.l):n.args[0]?make(n.type,[initial(n.args[0],n.type,sc)],v=>[v]):{t:n.type,f:()=>[blank(n.type)]};return n.value?o:{...o,t:{k:'ptr',of:n.type}}}
+   case 'cast':{const e=E(n.a,sc),t=n.type;if(e.t.k==='obj'&&['int','float','string'].includes(t.k)||t.k==='obj')return initial(n.a,t,sc);if(e.t.k==='arr'&&e.t.of?.k==='arr'&&(t.k==='ptr'||t.k==='string'))return make(t,[e],v=>v.flat(9));return t.k==='string'&&!t.lit?make(t,[e],v=>cppFormat(v,e.t)):t.k==='void'?e:
     // (float*)octets : la mémoire se relit avec le nouveau type.
     t.k==='ptr'&&(scalar(t.of)&&!narrow(t.of)||t.of?.k==='obj')&&(e.t.k==='ptr'||e.t.k==='arr')&&narrow(e.t.of)?make(t,[e],v=>!isBytes(v)?v:t.of.k==='obj'?fromBytes(v,t.of):Array.from({length:Math.floor(v.length/size(t.of))},(_,k)=>fromBytes(v,t.of,k*size(t.of)))):
     t.k==='int'&&(e.t.k==='ptr'||e.t.k==='arr')?make(t,[e],v=>v==null||v===0?0:typeof v==='object'?cppAddress(v,e.t.of&&scalar(e.t.of)?size(e.t.of):1):convert(v,t)):
@@ -1401,7 +1896,8 @@ function cppRun(tree,vm,funcs){
      const p=place(n.a,sc);return p.t.k==='arr'||p.t.k==='obj'?make({k:'ptr',of:p.t},[p],r=>r.get()):{...p,t:{k:'ptr',of:p.t}}
     }
     if(n.op==='*'){const p=place(n,sc);return make(p.t,[p],r=>r.get())}
-    const e=E(n.a,sc)
+    let e=E(n.a,sc)
+    if(e.t.k==='obj'){const own=custom(n.op,e,[],n,sc,n.a);if(own)return own;if(n.op!=='!')e=turned(e,T.int,sc,n)||bad(e.t.name+' n’a pas d’opérateur '+n.op+'.',n.l)}
     if(n.op==='!')return make(T.bool,[truth(e)],v=>+!v)
     const t=joint(e.t,T.int)
     return make(t,[e],n.op==='-'?t.k==='int'?v=>wrap(-v,t):v=>-v:n.op==='~'?t.k==='int'?t.bits===64?v=>-Math.trunc(v)-1:v=>wrap(~v,t):v=>~v:v=>+v)
@@ -1412,6 +1908,11 @@ function cppRun(tree,vm,funcs){
      const and=n.op==='&&';a=truth(a);b=truth(b)
      if(!a.g&&!b.g)return {t:T.bool,f:and?fr=>+(!!a.f(fr)&&!!b.f(fr)):fr=>+(!!a.f(fr)||!!b.f(fr))}
      return {t:T.bool,g:function*(fr){const v=!!(a.g?yield* a.g(fr):a.f(fr));if(v!==and)return +v;return +!!(b.g?yield* b.g(fr):b.f(fr))}}
+    }
+    if(a.t.k==='obj'||b.t.k==='obj'||a.t.k==='net'&&tree.funcs.has('operator'+n.op)){
+     const own=custom(n.op,a,[n.b],n,sc,n.a);if(own)return own
+     const x=a.t.k==='obj'&&turned(a,T.int,sc,n),y=b.t.k==='obj'&&turned(b,T.int,sc,n);if(x)a=x;if(y)b=y
+     if([a,b].some(e=>e.t.k==='obj'))bad((a.t.k==='obj'?a:b).t.name+' n’a pas d’opérateur '+n.op+'.',n.l)
     }
     if(a.t.k==='json'||b.t.k==='json'){
      const ta=n.a.v==='nullptr'?{k:'string'}:a.t,tb=n.b.v==='nullptr'?{k:'string'}:b.t
@@ -1424,6 +1925,7 @@ function cppRun(tree,vm,funcs){
     const [t,f]=operator(n.op,a.t,b.t,n.l);return make(t,[a,b],f)
    }
    case 'step':{
+    const eo=E(n.a,sc);if(eo.t.k==='obj'){const zero={k:'num',v:0,type:T.int,l:n.l},op=n.by>0?'++':'--';return custom(op,eo,n.post?[zero]:[],n,sc)||custom(op,eo,n.post?[]:[zero],n,sc)||bad(eo.t.name+' n’a pas d’opérateur '+op+'.',n.l)}
     const p=place(n.a,sc),t=p.t
      const moves=t.k==='ptr'||t.k==='arr'||t.k==='string'&&t.lit,next=v=>moves?cppMove(v,n.by):t.k==='int'?wrap(v+n.by,t):v+n.by
     if(p.sym?.fixed)bad(n.a.v+' est une constante : sa valeur ne peut pas changer.',n.l)
@@ -1431,6 +1933,7 @@ function cppRun(tree,vm,funcs){
     return make(t,[p],r=>{const old=r.get(),v=next(old);r.set(v);return n.post?old:v})
    }
    case 'assign':{
+    if(n.a.k==='call'&&n.op==='='){const to=E(n.a,sc);if(isLeds(to.t)){const from=E(n.b,sc);return make(to.t,[to,from],(l,v)=>ledFill(l,v))}}
     const p=place(n.a,sc),t=p.t
     if(p.sym?.fixed&&!(t.k==='string'&&t.lit))bad(p.sym.copied?n.a.v+' est emportée par copie : sa valeur ne peut pas changer. Écris [&'+n.a.v+'] pour garder un lien.':n.a.v+' est une constante : sa valeur ne peut pas changer.',n.l)
     if(t.k==='json'){
@@ -1440,6 +1943,13 @@ function cppRun(tree,vm,funcs){
       x=unbox(x);if(named&&(x instanceof JsonRef||t.cls==='DeserializationError')){ref.set(x instanceof JsonRef?x.to(t):x);return x}
       const goal=ref.get();goal.set(empty?null:jsonWrap(x,v.t));return goal
      })
+    }
+    if(t.k==='obj'){
+     const s=tree.structs.get(t.name),target=E(n.a,sc)
+     const same=n.op==='='&&n.b.k!=='list'&&s.methods.has('operator=')&&(b=>b.k==='obj'&&(b.name===t.name||heir(b.name,t.name)))(typeOf(n.b,sc))&&!cppChain(s.methods.get('operator=')).some(f=>f.args[0]?.type.name===t.name)
+     if(n.op!=='='||n.b.k!=='list'&&s.methods.has('operator=')&&!same){const own=custom(n.op,target,[n.b],n,sc,n.a);if(own)return own}
+     if(n.op!=='=')bad(t.name+' n’a pas d’opérateur '+n.op+'.',n.l)
+     return make(t,[p,initial(n.b,t,sc)],(r,x)=>{const o=r.get();if(!isObj(o)||!isObj(x)){r.set(x);return x}return settle(o,isObj(x)?clone(x):x)})
     }
     if(n.op==='='){
      const v=t.k==='dyn'||t.k==='ptr'?E(n.b,sc):initial(n.b,t,sc)
@@ -1458,21 +1968,33 @@ function cppRun(tree,vm,funcs){
  let spins=0,spinAt=-1
  const turn=()=>{if(vm.wake!==spinAt){spinAt=vm.wake;spins=0}if(++spins>200){vm.wake=Math.max(vm.wake,vm.now)+.01;spinAt=vm.wake}}
  // Instruction → générateur. Un « yield » par instruction : c'est là que le temps et les entrées avancent.
+ // Chaque instruction garde sa ligne et sa portée : le débogueur s'arrête juste avant elle (debugger.js).
  function S(n,sc){
+  // La première instruction d'une ligne compte pour toute la ligne, fonction par fonction.
+  const line=n.k==='block'||n.k==='empty'?0:n.l,rows=(sc.owner||{}).rows??=new Set(),first=!rows.has(line);if(line){codeLines.add(line);rows.add(line)}
+  const run=statementOf(n,sc)
+  if(run.line===undefined||!line)run.line=line
+  run.sc??=sc;run.first??=first
+  return run
+ }
+ const codeLines=vm.codeLines=new Set()
+ // Une instruction seule, sans accolades, s'arrête comme les autres.
+ const alone=it=>it.line?function*(fr){fr.at=it;if(vm.dbg&&vm.dbg(it.line,fr,it.sc))yield;if(it.simple){vm.line=it.line;it.simple(fr);yield;return}return yield* it(fr)}:it
+ function statementOf(n,sc){
   const l=n.l
   switch(n.k){
    case 'empty':return function*(){}
    case 'block':{
     const inner=n.flat?sc:scope(sc),items=n.items.map(x=>S(x,inner))
-    if(items.length===1)return items[0]
-    return function*(fr){for(const it of items){if(it.simple){vm.line=it.line;it.simple(fr);yield;continue}const r=yield* it(fr);if(r)return r}}
+    if(items.length===1)return alone(items[0])
+    return function*(fr){for(const it of items){if(it.line){fr.at=it;if(vm.dbg&&vm.dbg(it.line,fr,it.sc))yield}if(it.simple){vm.line=it.line;it.simple(fr);yield;continue}const r=yield* it(fr);if(r)return r}}
    }
    case 'expr':{const e=E(n.a,sc);if(e.g)return function*(fr){vm.line=l;yield* e.g(fr);yield};const s=function*(fr){vm.line=l;e.f(fr);yield};s.simple=e.f;s.line=l;return s}
    case 'decl':{
     const list=n.vars.map(v=>{
      let t=typed(v.type,sc)
      if(t.k==='arr'&&!t.list&&t.size==null&&!v.init)bad('Donne une taille au tableau '+v.name+'.',v.l)
-     const e=v.args?construct(t,v.args,sc,v.l):v.init?v.ref?place(v.init,sc):initial(v.init,t,sc):t.k==='obj'?construct(t,[],sc,v.l):null
+     const e=v.args?construct(t,v.args,sc,v.l):v.init?v.ref?place(v.init,sc):initial(v.init,t,sc):t.k==='obj'?construct(t,[],sc,v.l):t.k==='arr'&&needs(t)?birth(t,sc,v.l):null
      if(t.k==='auto')t=e?e.t.lit&&e.t.k==='int'?T.int:e.t:bad('auto demande une valeur de départ.',v.l)
      if(t.k==='arr'&&!t.list&&t.size==null&&v.init)t={...t,size:v.init.k==='list'?v.init.items.length:v.init.k==='str'?v.init.v.length+1:0}
      const sym=declare(sc,v,t);if(sym.show)shown.add(sym.name)
@@ -1492,9 +2014,9 @@ function cppRun(tree,vm,funcs){
      yield
     }
    }
-   case 'if':{const own=n.a.k==='given'?scope(sc):sc,a=asked(n.a,own),yes=S(n.yes,scope(own)),no=n.no&&S(n.no,scope(own));return function*(fr){vm.line=l;const v=a.g?yield* a.g(fr):a.f(fr);yield;return v?yield* yes(fr):no?yield* no(fr):undefined}}
+   case 'if':{const own=n.a.k==='given'?scope(sc):sc,a=asked(n.a,own),yes=alone(S(n.yes,scope(own))),no=n.no&&alone(S(n.no,scope(own)));return function*(fr){vm.line=l;const v=a.g?yield* a.g(fr):a.f(fr);yield;return v?yield* yes(fr):no?yield* no(fr):undefined}}
    case 'while':case 'do':case 'for':{
-    const inner=scope(sc),init=n.init&&S(n.init,inner),a=n.a&&asked(n.a,inner),inc=n.inc&&E(n.inc,inner),body=S(n.body,scope(inner))
+    const inner=scope(sc),init=n.init&&S(n.init,inner),a=n.a&&asked(n.a,inner),inc=n.inc&&E(n.inc,inner),body=alone(S(n.body,scope(inner))),head={line:l,sc:inner,first:true}
     return function*(fr){
      if(init)yield* init(fr)
      for(let first=n.k==='do';;first=false){
@@ -1503,12 +2025,13 @@ function cppRun(tree,vm,funcs){
       const r=yield* body(fr)
       if(r===cppBreak)return
       if(r&&r!==cppContinue)return r
+      if(vm.dbg&&(fr.at=head,vm.dbg(l,fr,inner)))yield
       if(inc){vm.line=l;if(inc.g)yield* inc.g(fr);else inc.f(fr)}
      }
     }
    }
    case 'each':{
-    const inner=scope(sc),src=E(n.src,sc),el=src.t.k==='json'?jsonType(src.t.cls==='JsonObject'?'JsonPair':'JsonVariant'):src.t.k==='arr'?src.t.of:src.t.k==='string'?T.char:T.dyn,t=n.v.type.k==='auto'?el:typed(n.v.type),sym=declare(inner,n.v,t),body=S(n.body,scope(inner))
+    const inner=scope(sc),src=E(n.src,sc),el=src.t.k==='json'?jsonType(src.t.cls==='JsonObject'?'JsonPair':'JsonVariant'):src.t.k==='arr'?src.t.of:src.t.k==='string'?T.char:T.dyn,t=n.v.type.k==='auto'?el:typed(n.v.type),sym=declare(inner,n.v,t),body=alone(S(n.body,scope(inner)))
     return function*(fr){
      const arr=src.g?yield* src.g(fr):src.f(fr),list=src.t.k==='json'?jsonItems(arr):typeof arr==='string'?[...arr].map(c=>c.charCodeAt(0)):arr
      for(let k=0;k<list.length;k++){
@@ -1518,16 +2041,16 @@ function cppRun(tree,vm,funcs){
     }
    }
    case 'switch':{
-    const inner=scope(sc),a=E(n.a,sc),items=n.items.map(x=>x.k==='case'?{mark:x.a?E(x.a,sc):null}:{run:S(x,inner)}),other=items.findIndex(x=>x.mark===null)
+    const inner=scope(sc),a=E(n.a,sc),items=n.items.map(x=>x.k==='case'?{mark:x.a?E(x.a,sc):null,to:x.to&&E(x.to,sc)}:{run:S(x,inner)}),other=items.findIndex(x=>x.mark===null)
     return function*(fr){
      vm.line=l;const v=a.g?yield* a.g(fr):a.f(fr);yield
-     let k=items.findIndex(x=>x.mark&&sync(x.mark,fr)===v);if(k<0)k=other;if(k<0)return
+     let k=items.findIndex(x=>{if(!x.mark)return false;const a=sync(x.mark,fr);return x.to?v>=a&&v<=sync(x.to,fr):a===v});if(k<0)k=other;if(k<0)return
      for(;k<items.length;k++)if(items[k].run){const r=yield* items[k].run(fr);if(r===cppBreak)return;if(r)return r}
     }
    }
    case 'break':return function*(){vm.line=l;yield;return cppBreak}
    case 'continue':return function*(){vm.line=l;yield;return cppContinue}
-   case 'return':{const e=n.a&&(n.a.k==='list'?null:E(n.a,sc));if(n.a?.k==='list')bad('Range d’abord ces valeurs dans une variable, puis retourne-la.',l);return function*(fr){vm.line=l;const v=e?e.g?yield* e.g(fr):e.f(fr):undefined;yield;return {k:'return',v}}}
+   case 'return':{const r=sc.owner.fn,e=n.a&&(n.a.k==='list'?r?.t.k==='obj'||r?.t.k==='arr'?initial(n.a,r.t,sc):bad('Range d’abord ces valeurs dans une variable, puis retourne-la.',l):r?.refs==='cell'?place(n.a,sc):r&&!r.refs&&['obj','int','float','string'].includes(r.t.k)&&!r.t.ip?(e=>e.t.k==='obj'||r.t.k==='obj'?initial(n.a,r.t,sc):e)(E(n.a,sc)):E(n.a,sc));return function*(fr){vm.line=l;const v=e?e.g?yield* e.g(fr):e.f(fr):undefined;yield;return {k:'return',v}}}
   }
   bad('Instruction non reconnue.',l)
  }
@@ -1539,16 +2062,58 @@ function cppRun(tree,vm,funcs){
  }
  for(const r of [...rtcVars])if(r.sym.global)rtcLoad(r.sym)
  const setup=ready(tree.funcs.get('setup')),loop=ready(tree.funcs.get('loop'))
- for(const fn of tree.funcs.values())if(fn.body&&!fn.caps)ready(fn)
- for(const s of tree.structs.values())for(const m of [...s.methods.values(),...s.ctors])if(m.body)ready(m,s)
+ for(const first of tree.funcs.values())for(const fn of cppChain(first))if(fn.body&&!fn.caps)ready(fn)
+ for(const s of tree.structs.values())if(!s.native)for(const m of [...[...s.methods.values()].flatMap(cppChain),...s.ctors])if(m.body)ready(m,s)
+ // Lecture d'une expression pendant un arrêt. at = {fr,sc} ; sans lui, seules les variables globales sont vues.
+ vm.evaluate=(text,at,write)=>{
+  const n=cppExpression(text),sc=scope(at?.sc||top);if(!write)cppOnlyReads(n)
+  const e=E(n,sc),was=[vm.dbg,vm.line,vm.wake];vm.dbg=null
+  try{const v=sync(e,at?.fr||[]);return {v:unbox(v),t:e.t}}finally{[vm.dbg,vm.line,vm.wake]=was}
+ }
+ vm.structOf=name=>tree.structs.get(name)
+ // Variables visibles depuis un appel, de la portée la plus proche à la plus large, sans les globales.
+ vm.localsOf=(fr,sc,line=Infinity)=>{
+  const out=[],seen=new Set()
+  for(let s=sc;s;s=s.parent)for(const sym of s.names.values()){
+   if(seen.has(sym.name)||sym.l>line)continue
+   const raw=sym.box?sym.box.v:fr[sym.slot];if(raw===undefined)continue
+   seen.add(sym.name);out.push({name:sym.name,v:sym.ref&&raw?.get?raw.get():raw,t:sym.t,kept:!!sym.box})
+  }
+  if(sc?.cls&&fr[0]&&typeof fr[0]==='object')out.push({name:'this',v:fr[0],t:{k:'obj',name:sc.cls.name}})
+  return out
+ }
+ vm.globalsOf=()=>[...globals.values()].filter(s=>own.has(s.name)).map(s=>({name:s.name,v:vars[s.name],t:s.t,fixed:!!s.fixed}))
+ const own=new Set(tree.globals.flatMap(g=>g.vars.map(v=>v.name)).filter(n=>!n.includes('::')||!/^[A-Z]\w*::[A-Z_\d]+$/.test(n)))
  function* program(){
   yield* invoke(setup,[])
   // Un tour de loop() dure au moins 1 ms, comptée depuis sa dernière instruction : un delay() final suffit.
-  while(true){yield* invoke(loop,[]);vm.wake=Math.max(vm.wake,last+1);spins=0;yield}
+  while(true){yield* invoke(loop,[]);
+   // Un tour dure au moins 1 ms, sauf s'il s'est endormi : la puce repart alors aussitôt.
+   vm.wake=Math.max(vm.wake,vm.napped?vm.now+.01:last+1);vm.napped=false;spins=0;yield}
  }
  let last=vm.now,stepAt=vm.now
  const flow=program()
  return ()=>{last=stepAt;stepAt=vm.now;try{flow.next()}catch(e){if(e instanceof Error)e.line??=vm.line;depth=0;throw e}}
+}
+// Une expression écrite dans le débogueur : « x », « t[2]*3 », « p.nom ».
+const cppExpressions=new Map()
+function cppExpression(text){
+ const s=String(text).trim();if(!s)throw Error('Écris une expression, par exemple compteur ou t[2].')
+ if(!cppExpressions.has(s)){
+  let n;try{n=cppParse('void jzLire(){return ('+s+');}',true).funcs.get('jzLire').body.items[0]?.a}catch{}
+  if(!n)throw Error('Expression non comprise : '+s)
+  if(cppExpressions.size>200)cppExpressions.clear();cppExpressions.set(s,n)
+ }
+ return cppExpressions.get(s)
+}
+// Surveiller ne doit rien changer : ni affectation, ni fonction qui agit.
+const cppReaders=new Set('digitalRead analogRead analogReadMilliVolts millis micros map constrain min max abs sqrt pow round floor ceil sin cos atan2 strlen strcmp isnan isDigit isAlpha sizeof String int float long bitRead lowByte highByte length size indexOf lastIndexOf charAt equals equalsIgnoreCase startsWith endsWith substring toInt toFloat c_str empty front back count red green blue'.split(' '))
+function cppOnlyReads(n){
+ if(!n||typeof n!=='object')return
+ if(Array.isArray(n))return n.forEach(cppOnlyReads)
+ if(n.k==='assign'||n.k==='step'||n.k==='new'||n.k==='delete')throw Error('Une surveillance lit seulement : retire l’affectation.')
+ if(n.k==='call'){const name=n.fn.k==='member'||n.fn.k==='name'?n.fn.v:'';if(!cppReaders.has(name))throw Error((name||'Cette fonction')+'() pourrait agir sur le programme. Surveille plutôt une variable.')}
+ for(const k in n)if(k!=='type')cppOnlyReads(n[k])
 }
 // D'où vient l'erreur : une bibliothèque absente, une carte incompatible ou le programme lui-même.
 function cppOrigin(error){
@@ -1559,6 +2124,7 @@ function cppOrigin(error){
 }
 // Relecture pendant la frappe, sans exécuter : première erreur d'écriture du croquis, ou null.
 function cppProblem(){
- try{cppParse(executable());return null}
- catch(e){return e.line?{line:e.line,text:cppOrigin(e)+' · '+e.message}:null}
+ let source=''
+ try{source=executable();cppParse(source);return null}
+ catch(e){return e.line?{...(e.place||(typeof placeOf==='function'?placeOf(source,e.line):{line:e.line})),text:cppOrigin(e)+' · '+e.message}:null}
 }

@@ -21,7 +21,7 @@ const blockPalette=[
 ]
 // Lecture du programme : fonctions, variables du haut et constantes #define.
 function blockTree(text){
- let tree;try{tree=cppParse(cppPreprocess(text,{...typeof cppDefines==='function'?cppDefines():{},...typeof airDefines==='function'?airDefines(text):{}},true),true)}catch(e){return {error:(e.line?'Ligne '+e.line+' · ':'')+e.message,line:e.line,functions:[],globals:[],texts:[]}}
+ let tree;try{tree=cppParse(cppPreprocess(text,{...typeof cppDefines==='function'?cppDefines():{},...typeof airDefines==='function'?airDefines(text):{}},true)+(typeof kitNote==='function'?kitNote(text):''),true)}catch(e){return {error:(e.line?'Ligne '+e.line+' · ':'')+e.message,line:e.line,functions:[],globals:[],texts:[]}}
  const lineOf=at=>text.slice(0,at).split('\n').length,texts=[]
  const field=(label,n,options)=>({label,from:n.from,to:n.to,value:text.slice(n.from,n.to),options:options||null})
  const nameOf=f=>f.k==='name'?f.v:f.k==='member'&&f.a.k==='name'?f.a.v+'.'+f.v:null
@@ -59,6 +59,7 @@ function blockTree(text){
     return Object.assign(b,{kind:'variable',title:(v.type.k==='arr'?'Créer un tableau ':'Créer une variable ')+type,fields:f})
    }
    case 'if':{
+    if(n.every)return Object.assign(b,{kind:'temps',title:'Répéter à intervalle régulier',fields:[field('Toutes les ('+n.unit+')',n.every)],bodies:[body('Faire',n.yes)]})
     b.kind='logique';b.title='Si';b.fields=[field('Condition',n.a)];b.bodies=[body('Alors',n.yes)]
     if(n.no)b.bodies.push(body('Sinon',n.no))
     return b
@@ -79,7 +80,8 @@ function blockTree(text){
   }
   return fail(({switch:'Choix multiple (switch) à écrire en texte',do:'Boucle do… while à écrire en texte',each:'Boucle sur un tableau à écrire en texte'})[n.k])
  }
- const functions=[...tree.funcs.values()].filter(f=>f.body&&!f.name.startsWith('λ')).sort((a,b)=>a.body.from-b.body.from).map(f=>({name:f.name,title:f.name==='setup'?'Au démarrage · setup()':f.name==='loop'?'En boucle · loop()':'Fonction '+f.name+'()',line:lineOf(f.body.from),body:body('',f.body)}))
+ // Deux fonctions de même nom restent deux blocs.
+ const functions=[...tree.funcs.values()].flatMap(cppChain).filter(f=>f.body&&!f.name.startsWith('λ')).sort((a,b)=>a.body.from-b.body.from).map(f=>({name:f.name,title:f.name==='setup'?'Au démarrage · setup()':f.name==='loop'?'En boucle · loop()':'Fonction '+f.name+'()',line:lineOf(f.body.from),body:body('',f.body)}))
  const defines=[...text.matchAll(/^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+([^\n]+?)[ \t]*(?=\/\/|$)/gm)].map(m=>{const from=m.index+m[0].indexOf(m[2],m[0].indexOf(m[1])+m[1].length);return {from:m.index,to:m.index+m[0].length,line:lineOf(m.index),kind:'variable',title:'Constante '+m[1],fields:[words(from,from+m[2].length,'Valeur')],bodies:[],fixed:true}})
  const globals=[...defines,...tree.globals.filter(g=>g.k==='decl'&&g.from!=null).map(g=>({...make(g),fixed:true}))].sort((a,b)=>a.from-b.from)
  return {error:null,functions,globals,texts,structs:tree.structs.size}

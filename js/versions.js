@@ -5,9 +5,9 @@ function cleanTags(list){
 }
 // Champs enregistrés avec une pièce, valeurs de travail de la simulation (jamais gardées), réglages et champs du projet.
 // Tout autre champ vient d'une version plus récente ou d'un autre outil : il est mis de côté dans « garde » et revient à sa place à l'export.
-const partFields='cards disk id type x y rot color value distance temperature humidity angle cx cy rows columns position lux tolerance bounces currentMax supply limit capacitance inductance ohms kind turns frequency xAxis yAxis address threshold sheet note uid active locked enabled light activeLow explicitOnly splitRails joined channel demoKey rssi logic rawType rawId like ports wasm chipLabel controls attrs display serpentine sizeMissing pixels anodeRight rowContacts common source python garde'.split(' ')
+const partFields='plan cards disk id type x y rot color value distance temperature humidity angle cx cy rows columns position lux tolerance bounces currentMax supply limit capacitance inductance ohms kind turns frequency xAxis yAxis address threshold sheet note uid active locked enabled light activeLow explicitOnly splitRails joined channel demoKey rssi logic rawType rawId like ports wasm chipLabel controls attrs display serpentine sizeMissing pixels anodeRight rowContacts common source python garde'.split(' ')
 const partRuntime='badgeHeld cardSeen down closed stalled speed seen prevStep moving lost key commanded phase lastTime lastStep stepTime short axes out unplugged badge mode'.split(' ')
-const labFields='eeprom lockRes wrap schmitt datasheet inertia stepMax adcReal chipSteps chipPages busTime internalR watts load ppm bitsDS warm tare noise stall watch origin libraries annexes exercise notes observed expected bits reference pwmHz bounce variation limit supply tolerance deadline task events assertions nvs contacts names scope faults curve net params schemaRef autoReplay predict exo steps build garde'.split(' ')
+const labFields='eeprom lockRes wrap schmitt datasheet inertia stepMax adcReal chipSteps chipPages busTime internalR watts load ppm bitsDS warm tare noise stall watch origin libraries annexes exercise notes observed expected bits reference pwmHz bounce variation limit supply tolerance deadline task events assertions nvs contacts names scope faults curve net params schemaRef autoReplay predict exo steps build debug scenarios power garde'.split(' ')
 const projectFields='lab profiles name parts wires files activeFile enabledLibs code tags status savedAt params format modeles garde vue'.split(' ')
 // Copie d'une valeur JSON inconnue, bornée en taille et en profondeur. Rend undefined si elle ne peut pas être gardée.
 function keepValue(v,depth=0){
@@ -57,6 +57,8 @@ function validateProject(data){
  const q={id:p.id,type:p.type,x:p.x,y:p.y,rot:[0,90,180,270].includes(p.rot)?p.rot:0,color:typeof p.color==='string'&&/^#[a-f0-9]{6}$/i.test(p.color)?p.color:'#f3262c',value:220}
  for(const field of ['value','distance','temperature','humidity','angle','cx','cy','rows','columns','position','lux','tolerance','bounces','currentMax','supply','limit','capacitance','inductance','ohms','turns','frequency','xAxis','yAxis','address','threshold'])if(Number.isFinite(p[field]))q[field]=Math.min(1e8,Math.max(-1e8,p[field]))
  for(const field of ['sheet','note','uid'])q[field]=string(p[field])
+ // Place de la pièce sur le schéma : x, y, rotation du symbole.
+ if(Array.isArray(p.plan)&&p.plan.length===3&&p.plan.every(coord)&&[0,90,180,270].includes(p.plan[2]))q.plan=[...p.plan]
  for(const field of ['active','locked','enabled','activeLow','explicitOnly'])q[field]=!!p[field]
  if(p.type==='rfid'){const cards=cleanCards(p.cards);if(cards)q.cards=cards}
  // Fichiers de la mémoire flash d'une carte, ou d'une carte microSD.
@@ -125,6 +127,8 @@ function validateProject(data){
  for(const field of ['observed','expected'])if(data.lab[field])config[field]=Array.from({length:5},(_,i)=>['Allumée','Éteinte'].includes(data.lab[field][i])?data.lab[field][i]:'')
  }
  for(const k of ['bits','reference','pwmHz','bounce','variation','limit','supply','tolerance','deadline'])if(Number.isFinite(data.lab[k]))config[k]=data.lab[k]
+ // Essais automatiques : gestes et vérifications.
+ if(Array.isArray(data.lab.scenarios)&&typeof cleanScenarios==='function')config.scenarios=cleanScenarios(data.lab.scenarios)
  for(const k of ['task','events','assertions'])if(validCode(data.lab[k]))config[k]=data.lab[k]
  // Preferences : espaces et valeurs simples seulement.
  if(data.lab.nvs&&typeof data.lab.nvs==='object')config.nvs=Object.fromEntries(Object.entries(data.lab.nvs).slice(0,16).filter(([k,v])=>k.length<=15&&v&&typeof v==='object').map(([k,v])=>[k,Object.fromEntries(Object.entries(v).slice(0,64).filter(([n,x])=>n.length<=15&&(Number.isFinite(x)||typeof x==='string'&&x.length<=4000)))]))
@@ -142,11 +146,16 @@ function validateProject(data){
  // Points 91 à 94 : exercice en cours et points de contrôle écrits pour ce montage.
  const exo=typeof cleanExo==='function'?cleanExo(data.lab.exo):null
  if(exo)config.exo=exo
+ // Points d'arrêt et surveillances du débogueur.
+ const debug=typeof cleanDebug==='function'?cleanDebug(data.lab.debug):null
+ if(debug&&(debug.stops.length||debug.watch.length))config.debug=debug
  const steps=typeof cleanSteps==='function'?cleanSteps(data.lab.steps):[]
  if(steps.length)config.steps=steps
  // Points 54 et 55 : versions utilisées par la dernière compilation.
  const build=typeof cleanBuild==='function'?cleanBuild(data.lab.build):null
  if(build)config.build=build
+ const power=typeof cleanPower==='function'?cleanPower(data.lab.power):null
+ if(power)config.power=power
  if(Array.isArray(data.lab.schemaRef))config.schemaRef=data.lab.schemaRef.filter(s=>typeof s==='string'&&s.length<200).slice(0,2000)
  }
  if(typeof cleanParams==='function'&&Array.isArray(data.params))config.params=cleanParams(data.params)
@@ -195,7 +204,7 @@ function importDialog(){
  }
  const m=migrateProject(raw),d=validateProject(m.data),audit=auditProject(m.data,d)
  const need=typeof neededValues==='function'?neededValues(d):[],moved=typeof revisionChanges==='function'?revisionChanges(d.modeles):[]
- $('preview').innerHTML=note(d.name+' · '+d.parts.length+' composants · '+d.wires.length+' fils')+projectPreview(d,d.name)+(d.lab.task?note(d.lab.task):'')+inventoryHtml(m,audit,moved)+(need.length?'<h3>Valeurs à renseigner</h3>'+note('Ce projet a été partagé sans ses clés. Écris les tiennes, ou laisse vide pour le faire plus tard.')+valueFields(need,d.lab.params||[]):'')+
+ $('preview').innerHTML=note(d.name+' · '+countText(d.parts.length,'composant')+' · '+countText(d.wires.length,'fil'))+projectPreview(d,d.name)+(d.lab.task?note(d.lab.task):'')+inventoryHtml(m,audit,moved)+(need.length?'<h3>Valeurs à renseigner</h3>'+note('Ce projet a été partagé sans ses clés. Écris les tiennes, ou laisse vide pour le faire plus tard.')+valueFields(need,d.lab.params||[]):'')+
  (raw.vue==='lecture'?note('Ce fichier est un instantané en lecture seule. Tu peux le regarder et le simuler sans rien enregistrer, ou en faire ta copie.')+action('acceptView','Ouvrir en lecture seule','eye'):'')
  if($('inventorySave'))$('inventorySave').onclick=()=>download(new Blob([migrationText(m,audit)+'\n'],{type:'text/plain'}),'txt','inventaire-'+(d.name||'projet'))
  if($('acceptView'))$('acceptView').onclick=()=>openView(raw)

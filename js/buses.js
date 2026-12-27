@@ -111,7 +111,7 @@ function wireAction(vm,op,a,b){
  if(!vm.registersI2C.has(p.id)){
  const bytes=new Uint8Array(256)
  if(t==='imu'){bytes[0x75]=0x68;bytes[0x6b]=64}
- if(t==='baro')bytes[0xd0]=0x55
+ if(t==='baro'){bytes[0xd0]=0x55;if(typeof baroCal!=='undefined')baroCal.forEach((v,k)=>{bytes[170+k*2]=v>>8;bytes[171+k*2]=v})} // Réglages d’usine : sensor-lib.js.
  vm.registersI2C.set(p.id,{bytes,at:0,epoch:Date.UTC(2000,0,1),base:0})
  }
  const state=vm.registersI2C.get(p.id),r=state.bytes
@@ -140,7 +140,8 @@ function wireAction(vm,op,a,b){
  const [start,...data]=vm.tx
  vm.tx=null;state.at=start&(t==='rtc'?63:255)
  for(const x of data){
- if(!(t==='imu'&&state.at===117||t==='baro'&&state.at===208))r[state.at]=x
+ if(!(t==='imu'&&state.at===117||t==='baro'&&(state.at===208||state.at>=170&&state.at<192)))r[state.at]=x
+ if(t==='baro'&&state.at===0xf4&&typeof baroRaw==='function'&&(x===0x2e||(x&0x3f)===0x34))r.set(baroRaw(p,x),0xf6)
  advance()
  }
  if(t==='rtc'&&data.length&&start<7){

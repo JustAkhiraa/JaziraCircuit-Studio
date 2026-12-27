@@ -1,91 +1,91 @@
-# Fonctions d’JaziraCircuit Studio 0.4.0
+# Fonctions de JaziraCircuit Studio 0.14.0
 
 [x] Disponible en local. [~] Couverture partielle. Consulter README.md pour les limites du modèle. Ces indications décrivent les fonctions du code, sans garantir chaque cas d’usage.
 
 ## Réalisation des 100 améliorations
 
-61 présentes dans le périmètre local et 39 partielles. Les repères de cartes, le moteur, les bibliothèques et les instruments sont des modèles pédagogiques.
+98 présentes et 2 partielles (65 et 66), état relu le 24 décembre 2026. Les repères de cartes, le moteur, les bibliothèques et les instruments sont des modèles pédagogiques.
 
 - [x] 1. Rouvrir un projet JSON
 - [x] 2. Remplacer une carte sans tout recâbler
 - [x] 3. Afficher le niveau de simulation
 - [x] 4. Vérifier le montage avant de démarrer
-- [~] 5. Suivre un signal du code au montage
+- [x] 5. Suivre un signal du code au montage · Outil « Fonctions des broches », analyseur et surlignage du fil.
 - [x] 6. Expliquer pourquoi une LED reste éteinte
 - [x] 7. Revenir à une version qui fonctionnait
 - [x] 8. Dupliquer un projet
 - [x] 9. Afficher les broches en grand
-- [~] 10. Tester plusieurs cartes ensemble
+- [x] 10. Tester plusieurs cartes ensemble · Cartes secondaires avec leur propre programme, liaisons série et réseau.
 - [x] 11. Comparer deux modèles côte à côte
 - [x] 12. Filtrer par besoin
 - [x] 13. Rechercher par alias
 - [x] 14. Épingler ses cartes préférées
 - [x] 15. Explorer le brochage avant l’ajout
-- [~] 16. Colorer les broches par fonction
-- [~] 17. Changer de convention de numérotation
-- [~] 18. Identifier la révision de chaque carte
+- [x] 16. Colorer les broches par fonction · Repris le 24 décembre : Atelier, « Broches par fonction ».
+- [x] 17. Changer de convention de numérotation · Repris le 24 décembre : nom, numéro ou position.
+- [x] 18. Identifier la révision de chaque carte · Fiche de la carte et catalogue versionné des modèles.
 - [x] 19. Importer un profil de carte
 - [x] 20. Créer un projet adapté au modèle
 - [x] 21. Tracer automatiquement des angles droits
 - [x] 22. Modifier un fil déjà posé
 - [x] 23. Déplacer une extrémité
-- [~] 24. Insérer une pièce sur un fil
+- [x] 24. Insérer une pièce sur un fil · Repris le 24 décembre : dépôt sur un fil.
 - [x] 25. Nommer un réseau
-- [~] 26. Rassembler les fils en faisceau
+- [x] 26. Rassembler les fils en faisceau · Repris le 24 décembre : bus reconnus, faisceaux dépliables.
 - [x] 27. Choisir les couleurs automatiquement
 - [x] 28. Déplacer un ensemble
 - [x] 29. Verrouiller une pièce
 - [x] 30. Dupliquer un sous-circuit
-- [~] 31. Relier physiquement les symboles du schéma
-- [~] 32. Modifier le schéma dans les deux sens
+- [x] 31. Relier physiquement les symboles du schéma · Repris le 24 décembre : déplacer un symbole, relier deux bornes.
+- [x] 32. Modifier le schéma dans les deux sens · Repris le 24 décembre : schéma et montage partagent les mêmes fils.
 - [x] 33. Attribuer des repères automatiques
 - [x] 34. Ajouter des annotations
-- [~] 35. Ajouter des feuilles de schéma
+- [x] 35. Ajouter des feuilles de schéma · Repris le 24 décembre.
 - [x] 36. Créer une liste de composants
 - [x] 37. Générer une table de câblage
 - [x] 38. Exporter le schéma en SVG
 - [x] 39. Préparer une fiche imprimable
 - [x] 40. Comparer deux versions du montage
-- [~] 41. Résoudre les réseaux de résistances
+- [x] 41. Résoudre les réseaux de résistances · Équations nodales pour tout le montage.
 - [x] 42. Modéliser les LED selon leur couleur
-- [~] 43. Détecter les surintensités
-- [~] 44. Distinguer une entrée flottante d’un zéro
+- [x] 43. Détecter les surintensités · Limites des broches et des pièces.
+- [x] 44. Distinguer une entrée flottante d’un zéro · Seuils réels par famille.
 - [x] 45. Simuler les rebonds du bouton
-- [~] 46. Produire une véritable onde PWM
+- [x] 46. Produire une véritable onde PWM · Fronts datés, visibles dans l’analyseur.
 - [x] 47. Ajouter les condensateurs
 - [x] 48. Régler la précision analogique
-- [~] 49. Simuler une alimentation limitée
+- [x] 49. Simuler une alimentation limitée · Résistance interne et creux de tension.
 - [x] 50. Faire varier les tolérances
-- [~] 51. Ajouter une matrice de LED adressables
-- [~] 52. Ajouter un écran LCD 16 × 2
-- [~] 53. Ajouter un clavier matriciel
+- [x] 51. Ajouter une matrice de LED adressables · Matrices et bandes adressables.
+- [x] 52. Ajouter un écran LCD 16 × 2 · Lu sur son bus, en 4 bits, 8 bits ou I²C.
+- [x] 53. Ajouter un clavier matriciel · Balayage réel des lignes et colonnes.
 - [x] 54. Ajouter un joystick à deux axes
 - [x] 55. Ajouter une photorésistance
-- [~] 56. Ajouter un encodeur rotatif
-- [~] 57. Ajouter un relais
-- [~] 58. Ajouter un moteur à courant continu
+- [x] 56. Ajouter un encodeur rotatif · Deux voies décalées et appui.
+- [x] 57. Ajouter un relais · Bobine, contacts et diode de roue libre.
+- [x] 58. Ajouter un moteur à courant continu · Vitesse, couple et courant.
 - [x] 59. Ajouter un moteur pas à pas
 - [x] 60. Créer plusieurs badges RFID
-- [~] 61. Repérer les instructions non prises en charge
+- [x] 61. Repérer les instructions non prises en charge · Message en français, à la bonne ligne.
 - [x] 62. Suggérer les bonnes broches
-- [~] 63. Renommer une variable partout
+- [x] 63. Renommer une variable partout · Recherche et renommage dans tous les fichiers.
 - [x] 64. Rechercher et remplacer dans le projet
-- [~] 65. Compléter le C++ interprété
-- [~] 66. Étendre MicroPython
-- [~] 67. Placer des points d’arrêt
-- [~] 68. Surveiller des variables
+- [~] 65. Compléter le C++ interprété · Très étendu, mais interprété : voir README.md pour ce qui n’est pas pris en charge.
+- [~] 66. Étendre MicroPython · Très étendu, mais interprété : voir README.md pour ce qui n’est pas pris en charge.
+- [x] 67. Placer des points d’arrêt · Repris le 24 décembre : arrêts dans tous les fichiers, conditions.
+- [x] 68. Surveiller des variables · Repris le 24 décembre : variables suivies et modifiables.
 - [x] 69. Montrer les exemples des bibliothèques
 - [x] 70. Exporter tous les fichiers de code ensemble
 - [x] 71. Déplacer deux sondes sur le circuit
-- [~] 72. Mesurer le courant dans une branche
+- [x] 72. Mesurer le courant dans une branche · Courant de chaque branche, sans couper le fil.
 - [x] 73. Déclencher l’oscilloscope sur un front
 - [x] 74. Ajouter deux curseurs de mesure
-- [~] 75. Enregistrer et rejouer les signaux
-- [~] 76. Décoder le bus I²C
-- [~] 77. Décoder les échanges SPI
+- [x] 75. Enregistrer et rejouer les signaux · Relevé de référence et comparaison.
+- [x] 76. Décoder le bus I²C · Adresse, octets et accusés.
+- [x] 77. Décoder les échanges SPI · Octets dans les deux sens, quatre modes.
 - [x] 78. Filtrer le moniteur série
 - [x] 79. Exporter les mesures en CSV
-- [~] 80. Afficher une chronologie commune
+- [x] 80. Afficher une chronologie commune · Analyseur logique et marques communes.
 - [x] 81. Redimensionner les panneaux
 - [x] 82. Proposer un mode débutant
 - [x] 83. Régler la lisibilité
@@ -94,14 +94,14 @@
 - [x] 86. Utiliser deux doigts sur le canevas
 - [x] 87. Rapprocher les commandes du pouce
 - [x] 88. Ajouter une palette de commandes
-- [~] 89. Expliquer les commandes indisponibles
+- [x] 89. Expliquer les commandes indisponibles · Une infobulle explique les commandes grisées de la barre et des pièces.
 - [x] 90. Confirmer une correction réussie
 - [x] 91. Créer des exercices guidés
-- [~] 92. Proposer des indices progressifs
+- [x] 92. Proposer des indices progressifs · Trois indices par erreur, dans les exercices.
 - [x] 93. Préparer des pannes volontaires
 - [x] 94. Programmer des scénarios de capteurs
-- [~] 95. Écrire des tests automatiques de circuit
-- [~] 96. Rejouer les gestes d’un utilisateur
+- [x] 95. Écrire des tests automatiques de circuit · Repris le 24 décembre : Atelier, « Scénarios et tests ».
+- [x] 96. Rejouer les gestes d’un utilisateur · Repris le 24 décembre : gestes enregistrés et rejoués.
 - [x] 97. Comparer une prédiction à une mesure
 - [x] 98. Créer des modèles personnels
 - [x] 99. Partager un exercice hors ligne

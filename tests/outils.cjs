@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
+const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 const rows=runInNewContext(source+`
 let code={},vm,io,lastSample,lastLog,samples,lastPress
@@ -35,7 +35,7 @@ function verify(){
  }
  console.log(groundCount+' retours de masse testés après rotation et réimport')
  const setup=(source,options={})=>{const data=testProject('uno');data.lab=options;data.files['sketch.ino']=source;load(data)}
- setup('volatile int n=0;void tick(){n++;delay(2);} void setup(){attachInterrupt(digitalPinToInterrupt(4),tick,RISING);digitalWrite(4,HIGH);} void loop(){delay(10);}')
+ setup('volatile int n=0;void tick(){n++;delay(2);} void setup(){attachInterrupt(digitalPinToInterrupt(3),tick,RISING);digitalWrite(3,HIGH);} void loop(){delay(10);}')
  advance(30);assert.equal(vm.vars.n,1);assert.equal(vm.stats.get('tick').ms,2);assert.match(vm.log[0].text,/longue/)
  setup('void setup(){EEPROM.write(5, 66);}void loop(){Serial.println(millis()); delay(1000);}',{wrap:1})
  advance(1010);assert.equal(lab.eeprom[5],66);assert.equal(vm.log.at(-1).text,'0\n')

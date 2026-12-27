@@ -1,5 +1,6 @@
 // Un essai complet accessible sans viser une broche.
-const testButton=()=>parts.find(p=>['smallButton','button'].includes(p.type))
+const testButton=()=>parts.find(p=>['smallButton','button'].includes(p.type))||parts.find(p=>p.type==='touchPad')
+const testButtonArt=()=>stage.querySelector('#world > [data-id="'+CSS.escape(testButton()?.id||'')+'"]')
 const testLED=()=>parts.find(p=>p.type==='led')
 let pulseTimer,lastResult='',heldKey=false,placement=null,failedWire=-1
 function installFeedback(){
@@ -22,7 +23,8 @@ function installFeedback(){
  trialStart()
  }
  if(e.key==='Escape'){placement=null;hideGuide();clearFault();if(!vm)state('Prêt')}
- if(part(selected)?.locked)return; if(e.key==='Enter'&&selected&&part(selected)&&e.target===stage)$('moveTo').click()
+ if(part(selected)?.locked)return; if(e.key==='Enter'&&selected&&part(selected)&&e.target===stage)$('moveTo')?.click()
+ if(schematic)return // Sur le schéma, les flèches déplacent le symbole (plan-edit.js).
  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key]
  const p=part(selected)
  if(p&&delta&&e.target===stage){
@@ -48,17 +50,25 @@ function updateReading(values){
  const led=testLED(),hasButton=!!testButton()
  $('bench').hidden=!led&&!hasButton
  $('trial').hidden=$('tryButton').hidden=!hasButton
+ // Le mot suit la pièce : bouton, ou touche tactile.
+ const word=testButton()?.type==='touchPad'?'la touche':'le bouton'
+ if(hasButton&&$('tryButton').dataset.word!==word){$('tryButton').dataset.word=word;$('tryButton').innerHTML=$('tryButton').innerHTML.replace(/Tester l[ea] \w+/,'Tester '+word);$('trial').title='Tester '+word}
  let n=values[led?.id]||0
  let result=led?(n>0?'LED allumée':'LED éteinte'):''
  const flow=io?.shown?.currents||io?.currents
  let ma=io&&vm?flow[led?.id]||0:0
  let detail=vm&&led&&flow[led.id]===null?'Ajouter 220 Ω':vm&&led?(ma*1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' mA':''
+ if(vm&&led&&!n&&detail&&vm.now>300){
+ // La broche se cherche une fois par lancement : elle ne change pas pendant la lecture.
+ if(io.ledPin===undefined)io.ledPin=ledPin(io,led)
+ if(io.ledPin!=null&&pinIdle(io,io.ledPin))detail='GPIO '+io.ledPin+' jamais commandée'
+ }
  const lamps=parts.filter(p=>p.type==='led')
  if(lamps.length>1){
  const all=lamps.filter(p=>values[p.id]>0)
  n=all.length
  result=n+' LED sur '+lamps.length
- detail=all.length?all.map(p=>p.id).join(' · '):'Toutes éteintes'
+ detail=all.length?all.map(tag).join(' · '):'Toutes éteintes'
  if(lamps.length===7&&lamps.every(p=>/^L[2-8]$/.test(p.id))&&vm?.log.length){
  const draws=vm.log.map(v=>v.text.trim()).filter(v=>/^[1-6]$/.test(v))
  if(draws.length){result=n?'Dé · '+n:'Pause entre les lancers';detail=Math.min(36,draws.length)+' / 36 · '+draws.slice(-6).join('  ')}
@@ -83,11 +93,11 @@ function trialStart(){
  if(!running)return
  clearTimeout(pulseTimer)
  pressed.add(testButton().id)
- stage.querySelector('.switch')?.classList.add('pushed')
+ testButtonArt()?.classList.add('pushed')
 }
 function trialEnd(){
  pressed.delete(testButton()?.id)
- stage.querySelector('.switch')?.classList.remove('pushed')
+ testButtonArt()?.classList.remove('pushed')
 }
 function pulse(){
  trialStart()
@@ -107,7 +117,7 @@ function guide(message,action,callback,isError=false){
  hideGuide()
  }
 }
-function hideGuide(){if($('guide')){$('guide').hidden=true;$('guide').replaceChildren()}}
+function hideGuide(){if($('guide')){$('guide').hidden=true;$('guide').replaceChildren()}if(wireRoom)roomForWire(false)}
 function clearFault(){
  $('fault')?.remove()
  stage.querySelectorAll('.bad').forEach(el=>el.classList.remove('bad'))
@@ -141,12 +151,15 @@ function diagnose(error){
  toast('Fil retiré. Tu peux annuler ce geste.')
  },true)
  }else guide(error.message,'',null,true)
- }else if(/^Puce «/.test(error.message)&&typeof chipPanel==='function')guide(error.message,'Voir les puces',chipPanel,true)
+ }else if(error.empty)guide(error.message,'Choisir une carte',()=>newDesign(),true)
+ else if(/^Puce «/.test(error.message)&&typeof chipPanel==='function')guide(error.message,'Voir les puces',chipPanel,true)
  else{
- const line=error.line
- const row=line&&$('highlight').children[line-1]
+ // L'erreur peut venir d'un autre fichier du projet : il s'ouvre à la bonne ligne.
+ const at=errorPlace(error),line=at.line,here=!at.file||files[at.file]!=null
+ if(at.file&&here)lookFile(at.file)
+ const row=line&&here&&$('highlight').children[line-1]
  if(row)row.classList.add('mistake')
- guide((line?'Ligne '+line+' · ':'')+(typeof cppOrigin==='function'&&!isPy()&&!/^Puce «/.test(error.message)?cppOrigin(error)+' · ':'')+error.message,'Voir le code',()=>{
+ guide((line?(!at.file||['sketch.ino','main.py'].includes(at.file)?'Ligne ':at.file+', ligne ')+line+' · ':'')+(typeof cppOrigin==='function'&&!isPy()&&!/^Puce «/.test(error.message)?cppOrigin(error)+' · ':'')+error.message,'Voir le code',()=>{
  openTool('program')
  if(innerWidth<=1010)mobileView('edit')
  code.focus()
@@ -172,6 +185,7 @@ function wiringHelp(pin){
  colors.append(btn)
  })
  $('guide').prepend(colors)
+ roomForWire(true)
 }
 function chooseColor(i){
  drawing.c=i
@@ -184,6 +198,12 @@ function moveByClick(p,message='Choisis la nouvelle position.'){
  guide(message,'Annuler',()=>{placement=null;properties()})
 }
 function placeHere(e){
+ // Une pièce à deux bornes posée sur un fil le coupe et s'y raccorde.
+ const wire=!schematic&&canInsert(placement.type)&&!wires.some(w=>w.slice(0,2).some(r=>r.split(':')[0]===placement.id))&&e.target.closest?.('[data-wire]')
+ if(wire){
+  const kept=placement;placement=null;hideGuide()
+  return placeOnWire(kept.type,+wire.dataset.wire,point(e),kept)
+ }
  remember()
  let [x,y]=point(e,true)
  let [a,b,w,h]=catalog[placement.type].box.split(' ').map(Number)

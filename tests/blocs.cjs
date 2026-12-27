@@ -103,6 +103,8 @@ void loop() {
  libraryIndex['Essai A']={h:['EssaiA.h'],arch:['*'],v:[['1.0.0',[['Essai B','>=2.0.0']]]]};libraryIndex['Essai B']={h:['EssaiB.h'],arch:['*'],v:[['2.1.0',[]],['1.5.0',[['Essai A','']]]]}
  assert.match(plan('#include <EssaiA.h>','Essai B@1.5.0').issues[0].text,/Essai A demande Essai B >=2\.0\.0, mais la version 1\.5\.0/)
  assert.deepEqual(names(plan('#include <EssaiA.h>')).join(),'Essai B@2.1.0,Essai A@1.0.0')
+ // Bibliothèques reconnues : étape à intervalle, et deux fonctions de même nom.
+ {const b=blockTree('#include <FastLED.h>\nCRGBArray<8> leds;\nint f(int a){return a;}\nint f(float a){return 2;}\nvoid setup(){}\nvoid loop(){EVERY_N_MILLIS(20){leds.fadeToBlackBy(4);}}');assert.equal(b.error,null);assert.equal(b.functions.filter(f=>f.name==='f').length,2);const e=b.functions.at(-1).body.items[0];assert.equal(e.title,'Répéter à intervalle régulier');assert.equal(e.fields[0].value,'20');assert.equal(e.bodies[0].items.length,1)}
  // Carte et fichiers inconnus.
  assert.match(plan('#include <Servo.h>').issues[0].text,/ESP32Servo/);assert.equal(plan('#include <Servo.h>','','uno').issues.length,0)
  assert.match(plan('#include <Machin.h>').issues[0].text,/Machin\.h : bibliothèque inconnue/);assert.equal(libraryPlan({'sketch.ino':'#include "capteur.h"','capteur.h':''},'','s3').headers.length,0)

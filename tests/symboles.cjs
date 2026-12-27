@@ -46,7 +46,7 @@ function verify(){
  boot();const path=[];for(let i=0;i<9;i++){vm.step();path.push(vm.line)}
  assert(path.every((n,i)=>!i||n!==path[i-1]),path.join());assert(path.includes(line('if (oui)')),path.join());assert.equal(path[0],line('DDRB |='),path.join())
  // Une erreur dit où elle arrive.
- const bad=avrSymbols(elf),target=bad.functions.find(f=>f.name==='Compteur::ajouter').from;bad.flash[target]=0x88;bad.flash[target+1]=0x95
+ const bad=avrSymbols(elf),target=bad.functions.find(f=>f.name==='Compteur::ajouter').from;bad.flash[target]=0xe8;bad.flash[target+1]=0x95
  boot({symbols:bad});assert.throws(()=>advance(20),e=>/non prise en charge.*fonction Compteur::ajouter \(essai\.ino, ligne \d+\)/.test(e.message)&&e.line===line('void ajouter'))
  // Fichiers abîmés : une erreur, jamais une boucle.
  assert.throws(()=>avrSymbols(new Uint8Array(200)),/pas un programme ELF/)

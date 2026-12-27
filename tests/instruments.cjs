@@ -97,7 +97,7 @@ function verify(real){
  s=shoot('void setup(){wdt_enable(100);}void loop(){delay(300);}',{kind:'error'},140);assert.equal(s.length,1);assert.match(s[0].why,/chien de garde/);near(s[0].from,95,1,'avant la panne')
  s=shoot(count,{kind:'edge',key:'5',dir:'up'},200);near(s[0].hit,80,1e-6)
  // Une interruption qui écrit à l'instant même d'une mesure n'échappe pas à la recherche.
- s=shoot('void f(){digitalWrite(6,HIGH);}void setup(){pinMode(6,OUTPUT);attachInterrupt(digitalPinToInterrupt(4),f,RISING);digitalWrite(4,HIGH);}void loop(){delay(10);}',{kind:'edge',key:'6',dir:'up'},60);assert.equal(s.length,1)
+ s=shoot('void f(){digitalWrite(6,HIGH);}void setup(){pinMode(6,OUTPUT);attachInterrupt(digitalPinToInterrupt(3),f,RISING);digitalWrite(3,HIGH);}void loop(){delay(10);}',{kind:'edge',key:'6',dir:'up'},60);assert.equal(s.length,1)
  assert.deepEqual(plain(['0x3C','60','OK','"A"','0x41 13','']).map(t=>plain(parseBytes(t))),[[0x3C],[60],[79,75],[65],[0x41,13],null])
 
  // ── Recherche ──
@@ -114,7 +114,7 @@ function verify(real){
  assert.deepEqual(plain(traceLabels),{8:'Commande LED','D:A':'Anode'})
  assert.match(traceVCD(io.trace,['8','D:A'],0,200),/\$var wire 1 ! Commande_LED \$end\n\$var wire 1 " Anode \$end/);assert.match(traceCSV(io.trace,['8','D:A'],0,200),/^ms;Commande LED;Anode\n/)
  const vcd=edgesVCD(traceVCD(io.trace,['8'],0,200));assert.deepEqual(plain(vcd.slice(1)),['Commande_LED à 50000 µs → 0','Commande_LED à 100000 µs → 1','Commande_LED à 150000 µs → 0','Commande_LED à 200000 µs → 1'])
- near(signals.find(s=>s.t>10&&s.t<50).values['D:A'],1.9,.3,'tension de l’anode');assert.match(circuitSchematic(),/Commande LED/);assert.match(makeVCD(signals,['8']),/Commande_LED/)
+ near(signals.find(s=>s.t>10&&s.t<50).values['D:A'],1.9,.3,'tension de l’anode');assert.equal(planNets().of('R:1').given,'Commande LED');assert.match(makeVCD(signals,['8']),/Commande_LED/)
  assert.deepEqual(plain(vcdNames(['8','8'])),['Commande_LED','Commande_LED_2'])
 
  // ── Durée des fonctions et retards ──

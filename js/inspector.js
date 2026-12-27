@@ -1,3 +1,25 @@
+// Réseaux reliés à la masse d'une carte.
+const groundRoots=net=>new Set(parts.filter(isBoard).flatMap(b=>(pins[b.type]||[]).filter(q=>['GND','AGND'].includes(q.label)).map(q=>net.root(b.id+':'+q.id))))
+// Réseaux atteints à travers les résistances, sans traverser la masse.
+function throughRes(start,near,grounds){
+ const seen=new Set([start])
+ for(const key of seen)if(!grounds.has(key))for(const [l,r] of near.get(key)||[])seen.add(key===l?r:l)
+ return seen
+}
+function ledBackwards(net,p,near,grounds,gpios){
+ const up=throughRes(net.root(p.id+':A'),near,grounds),down=throughRes(net.root(p.id+':K'),near,grounds),any=(s,list)=>[...s].some(k=>list.has(k)),out=new Set(gpios)
+ return !any(down,grounds)&&any(up,grounds)&&any(down,out)&&!any(up,out)
+}
+// La broche n'a reçu ni pinMode(), ni niveau, ni PWM.
+const pinIdle=(net,n)=>!net.modes[n]&&!(n in net.level)&&!(n in net.pwm)
+// Broche de la carte active qui commande une LED, à travers sa résistance. null si aucune.
+function ledPin(net,p){
+ const board=controller();if(!board||!p)return null
+ const near=new Map()
+ for(const r of parts)if(r.type==='res'){const e=[net.root(r.id+':1'),net.root(r.id+':2')];for(const k of new Set(e))near.set(k,[...near.get(k)||[],e])}
+ const path=throughRes(net.root(p.id+':A'),near,groundRoots(net))
+ return pins[board.type].find(q=>q.num!=null&&path.has(net.root(board.id+':'+q.id)))?.num??null
+}
 function diagnoseNodes(net,source=code.value){
  const problems=[]
  const report=(p,issue)=>problems.push({id:p?.id,issue:(p?tag(p)+' · ':'')+issue})
@@ -12,6 +34,7 @@ function diagnoseNodes(net,source=code.value){
  const gpios=active?pins[active.type].filter(pin=>pin.num!=null).map(pin=>[pin,net.root(active.id+':'+pin.id)]):[]
  // Broches des autres cartes en marche : une LED reliée là est bien commandée.
  const others=new Set(parts.filter(p=>isBoard(p)&&p!==active&&p.enabled).flatMap(p=>(pins[p.type]||[]).filter(q=>q.num!=null).map(q=>net.root(p.id+':'+q.id))))
+ const grounds=groundRoots(net)
  for(const p of parts){
  const node=k=>p.id+':'+k
  if(p.type==='led'){
@@ -20,11 +43,14 @@ function diagnoseNodes(net,source=code.value){
  let series=false
  for(const key of path)for(const [left,right] of near.get(key)||[]){series=true;path.add(key===left?right:left)}
  const driver=gpios.find(([,r])=>path.has(r))?.[0]
+ // Montée à l'envers : l'anode rejoint la masse et la cathode rejoint une broche, avec ou sans résistance.
+ if(ledBackwards(net,p,near,grounds,gpios.map(([,r])=>r))){report(p,'Polarité inversée : la LED est à l’envers. La patte A (+) va vers la broche, la patte C (−) vers GND.');continue}
  if(g===undefined)report(p,'Cathode sans retour. Vérifie sa liaison à GND.')
  if(v===undefined&&!driver&&![...path].some(r=>others.has(r)))report(p,'Anode non alimentée. Vérifie la sortie et le fil de la résistance.')
- if(v<g||v===0&&active&&gpios.some(([,r])=>r===down&&pins[active.type].some(q=>q.label==='GND'&&net.root(active.id+':'+q.id)===net.root(a))))report(p,'Polarité inversée. Vérifie les pattes A (+) et C (−).')
+ if(v<g)report(p,'Polarité inversée. Vérifie les pattes A (+) et C (−).')
  if(!series&&!near.has(down))report(p,'Aucune résistance série détectée.')
- if(driver&&vm&&!net.currents[p.id]&&v<=forwardDrop(p))report(p,'GPIO '+driver.num+' à '+(v??0).toFixed(2)+' V. Active la sortie pour allumer la LED.')
+ if(driver&&vm&&pinIdle(net,driver.num))report(p,'GPIO '+driver.num+' jamais commandée par le programme. Vérifie le numéro de broche dans le code.')
+ else if(driver&&vm&&!net.currents[p.id]&&v<=forwardDrop(p))report(p,'GPIO '+driver.num+' à '+(v??0).toFixed(2)+' V. Active la sortie pour allumer la LED.')
  if(net.currents[p.id]>(p.currentMax||20)/1000)report(p,'Surintensité estimée '+(net.currents[p.id]*1000).toFixed(1)+' mA · limite '+(p.currentMax||20)+' mA.')
  }
  if(!isBoard(p))for(const pin of pins[p.type]||[])if(['VCC','GND','3V3'].includes(pin.id)&&floating(node(pin.id)))report(p,pin.id+' sans alimentation détectée.')
@@ -46,7 +72,7 @@ function diagnoseNodes(net,source=code.value){
 function checkPanel(){
  const net=vm?io:network(pressed)
  const items=diagnoseNodes(net)
- panel('Vérification du circuit',note(items.length?items.length+' point(s) à examiner. Clique pour localiser.':'Aucun défaut détecté par les contrôles disponibles.')+
+ panel('Vérification du circuit',note(items.length?countText(items.length,'point')+' à examiner. Clique pour localiser.':'Aucun défaut détecté par les contrôles disponibles.')+
  items.map(({issue},i)=>action('issue'+i,issue,'bolt')).join('')+
  note('LED · contrôle de la commande, de la polarité, de la résistance et de la masse.')+
  parts.filter(p=>p.type==='led').map(p=>input('max'+p.id,tag(p)+' · limite en mA',p.currentMax||20,'number')).join('')+action('saveLimits','Appliquer les limites'))
@@ -83,6 +109,7 @@ function followCode(){
 let others=[],physicalPress='',bounceStart=0,previousProblems=[],warnedCurrent=false,warnedCoil=false
 function prepareRun(){
  others=[]
+ if(lab.debug)syncStops()
  if(typeof clearFaults==='function')clearFaults()
  if(typeof chipRuns!=='undefined')chipRuns.clear()
  for(const p of parts){
@@ -99,7 +126,7 @@ function prepareRun(){
  // Les puces .wasm démarrent d'abord : leurs sorties comptent dans le contrôle du câblage.
  if(typeof startChips==='function')startChips(0)
  if(parts.some(p=>p.sizeMissing))toast('Matrice sans dimensions · Options du composant → Activer la matrice 8 × 8.')
- if(!parts.length)throw Error('Ajoute un composant.')
+ if(!parts.length)throw Object.assign(Error('Le montage est vide. Commence par une carte.'),{empty:true})
  const hex=typeof firmware7!=='undefined'&&firmware7
  if(hex&&(!['uno','nano'].includes(controller()?.type)||controller()?.id!==hex.id))throw Error('Firmware ATmega328P incompatible avec la carte active. Désactive HEX.')
  const issues=diagnoseNodes(io,hex?'':code.value)
@@ -121,7 +148,8 @@ function prepareRun(){
 function runTo(target,step){
  const interval=others.length||lab.bounce||parts.some(p=>['capacitor','inductor','osc'].includes(p.type))||typeof analyser!=='undefined'&&(analyser.armed||analyser.open)||lab.faults?.length||typeof chipRuns!=='undefined'&&chipRuns.size?1:10
  const end=Math.min(Math.max(vm.now,target),vm.now+250)
- let t=Math.min(vm.now+interval,end)
+ const pace=now=>typeof trialPace==='function'?Math.min(interval,trialPace(now)):interval
+ let t=Math.min(vm.now+pace(vm.now),end)
  do{
  processTimeline(t)
  const faults=typeof updateFaults==='function'?updateFaults(t):''
@@ -167,11 +195,13 @@ function runTo(target,step){
  for(const p of parts)if(p.type==='twoAxis')p.axes.forEach((axis,i)=>stepPhase(axis,k=>io.voltage(p.id+':'+k[0]+(1+i)+k[1])))
  if(typeof modelMetrics==='function')modelMetrics(vm,io)
  recordPoint(brightness)
- if(step||vm.paused||t>=end)break
- t=Math.min(t+interval,end)
+ if(step||vm.paused||others.some(o=>o.run.paused)||t>=end)break
+ t=Math.min(t+pace(t),end)
  }while(true)
- if(step||vm.paused){
- if(vm.paused){running=false;state(vm.pauseText||'Point d’arrêt');controls();vm.paused=false;vm.pauseText=''}
- markStep(vm.line)
+ // Une carte arrêtée arrête toutes les autres.
+ const halted=vm.paused?vm:others.find(o=>o.run.paused)?.run
+ if(step||halted){
+ if(halted){running=false;state(halted.pauseText||'Point d’arrêt');controls();for(const r of [vm,...others.map(o=>o.run)]){r.paused=false;r.pauseText=''}}
+ if(halted?.stopped&&typeof debugShow==='function')debugShow(halted);else markStep(vm.line)
  }
 }

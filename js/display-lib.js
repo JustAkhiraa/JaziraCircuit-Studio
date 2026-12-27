@@ -3,8 +3,8 @@
 // Et les bus passés à une fonction : &Wire, &Wire1, &SPI, TwoWire et SPIClass.
 const panelClasses=['Adafruit_NeoPixel','DHT','DHT_Unified','DhtTemperature','DhtHumidity','LiquidCrystal','LiquidCrystal_I2C','TM1637Display','Adafruit_SSD1306','TwoWire','SPIClass']
 const busNames={Wire:'TwoWire',Wire1:'TwoWire',SPI:'SPIClass'}
-const panelStructs={sensors_event_t:'version sensor_id type reserved0 timestamp *temperature *distance *light *pressure *relative_humidity *current *voltage',sensor_t:'name version sensor_id type *max_value *min_value *resolution min_delay'}
-const panelStruct=name=>({name,fields:panelStructs[name].split(' ').map(f=>f==='name'?{name:f,type:{k:'arr',of:{k:'int',bits:8,un:0,ch:true},size:12}}:f[0]==='*'?{name:f.slice(1),type:{k:'float',f32:true}}:{name:f,type:{k:'int',bits:32,un:0}}),methods:new Map(),ctors:[]})
+const panelStructs={sensors_event_t:'version sensor_id type reserved0 timestamp *temperature *distance *light *pressure *relative_humidity *current *voltage :acceleration :gyro :magnetic :orientation',sensors_vec_t:'*x *y *z *roll *pitch *heading status',sensor_t:'name version sensor_id type *max_value *min_value *resolution min_delay'}
+const panelStruct=name=>({name,fields:panelStructs[name].split(' ').map(f=>f==='name'?{name:f,type:{k:'arr',of:{k:'int',bits:8,un:0,ch:true},size:12}}:f[0]===':'?{name:f.slice(1),type:{k:'obj',name:'sensors_vec_t'}}:f[0]==='*'?{name:f.slice(1),type:{k:'float',f32:true}}:{name:f,type:{k:'int',bits:32,un:0}}),methods:new Map(),ctors:[]})
 const neoOrders={RGB:6,RBG:9,GRB:82,GBR:161,BRG:88,BGR:164,WRGB:27,WRBG:30,WGRB:39,WGBR:54,WBRG:45,WBGR:57,RWGB:75,RWBG:78,RGWB:135,RGBW:198,RBWG:141,RBGW:201,GWRB:99,GWBR:114,GRWB:147,GRBW:210,GBWR:177,GBRW:225,BWRG:108,BWGR:120,BRWG:156,BRGW:216,BGWR:180,BGRW:228}
 const panelConstants={...Object.fromEntries(Object.entries(neoOrders).map(([k,v])=>['NEO_'+k,v])),NEO_KHZ800:0,NEO_KHZ400:256,
  DHT11:11,DHT12:12,DHT21:21,DHT22:22,AM2301:21,SENSOR_TYPE_LIGHT:5,SENSOR_TYPE_PRESSURE:6,SENSOR_TYPE_RELATIVE_HUMIDITY:12,SENSOR_TYPE_AMBIENT_TEMPERATURE:13,

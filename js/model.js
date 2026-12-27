@@ -69,7 +69,7 @@ let parts=[
  {id:'board',type:'half',x:36,y:273},
  {id:'cpu',type:'esp',x:112,y:0},
  {id:'R',type:'res',x:212,y:418,value:220},
- {id:'D',type:'led',x:244,y:386,anodeRight:true,color:'#f3262c'},
+ {id:'D',type:'led',x:244,y:370,anodeRight:true,color:'#f3262c'},
  {id:'B',type:'button',rowContacts:true,x:420,y:447}
 ]
 // Deux demi-rangées indépendantes de part et d'autre du canal.

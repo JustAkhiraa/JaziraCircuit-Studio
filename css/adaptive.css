@@ -110,7 +110,7 @@
  #props:not([hidden]){display:grid;grid-template-columns:44px 44px;gap:0;left:auto;right:calc(8px + var(--safeR));transform:none;width:auto;max-width:none;padding:3px;justify-items:center}
  #props>b{grid-column:1/-1;max-width:88px;margin:0;padding:2px 3px;font-size:11px}
  #props>button{width:44px;min-width:44px;height:44px;padding:0}
- #props>:is(#linkPart,#activate,#modify,#tidyOne) span,#props>:is(#moveTo,#isolate,#flipLed){display:none}
+ #props>:is(#linkPart,#planLink,#planSheet,#planWires,#activate,#modify,#tidyOne) span,#props>:is(#moveTo,#isolate,#flipLed){display:none}
  #props>#color{width:40px;height:36px;padding:2px}
  /* Pièce à réglages : la barre s'élargit, une ligne par réglage. */
  #props:not([hidden]):has(label,.primary,#badge,#dropJunction){display:flex;flex-wrap:wrap;justify-content:flex-start;width:240px;box-sizing:border-box}
@@ -157,8 +157,8 @@
  #props>b,#props:has(label.slider)>b{flex:1 1 24px;max-width:none;margin:0 4px 0 0}
  #props>button{flex:none;min-width:44px;height:44px;padding:0}
  #props>#color{flex:none;width:36px;height:36px;margin:0;padding:2px}
- #props>:is(#linkPart,#activate,#modify,#tidyOne){width:44px}
- #props>:is(#linkPart,#activate,#modify,#tidyOne) span{display:none}
+ #props>:is(#linkPart,#planLink,#planSheet,#planWires,#activate,#modify,#tidyOne){width:44px}
+ #props>:is(#linkPart,#planLink,#planSheet,#planWires,#activate,#modify,#tidyOne) span{display:none}
  #props>:is(.primary,#turnCancel,#jumpCancel,#badge,#dropJunction,#joinRails){padding:0 10px}
  /* Les réglages passent au-dessus : les commandes gardent leur place, sous le pouce. */
  #props>#badge{order:-1;flex:1 1 100%}
@@ -249,7 +249,7 @@ html{touch-action:manipulation}
 @media(min-width:1011px) and (pointer:coarse){
  #top button,#canvas .float button,#canvas #props>button,#tabs button,#files button{min-height:44px;min-width:44px}
  #props{max-width:calc(100% - 156px)}
- #props>:is(#moveTo,#isolate),#props>:is(#linkPart,#activate) span{display:none}
+ #props>:is(#moveTo,#isolate),#props>:is(#linkPart,#planLink,#planSheet,#activate) span{display:none}
  #top{height:68px}
  .part{min-height:96px}
 }

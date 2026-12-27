@@ -163,5 +163,13 @@ void loop(){Wire.beginTransmission(0x68);Wire.write(0x3B);int e=Wire.endTransmis
   run('import RPi.GPIO as GPIO, time\nGPIO.setmode(GPIO.BCM)\nGPIO.setup([12,18],GPIO.OUT)\na=GPIO.PWM(12,100)\nb=GPIO.PWM(18,100)\na.start(20)\nb.start(80)\nwhile True:\n    time.sleep(1)');assert.equal(Math.round(vm.port.pwm[12]*100),20);assert.equal(Math.round(vm.port.pwm[18]*100),80)
   run('void setup(){analogWrite(12,51);analogWrite(18,204);}\nvoid loop(){delay(10);}',{python:false});assert.equal(vm.port.pwm[12],vm.port.pwm[18]);assert.match(notes(),/GPIO 12 et GPIO 18 partagent la voie PWM0_0/)
  })
+ await group('Orange Pi Zero 3 : les 17 broches du pilote Linux, et les refus',()=>{
+  const on=(sda,scl)=>run('#include <Wire.h>\nvoid setup(){Serial.begin(9600);Wire.begin('+sda+','+scl+');Serial.println("ok");}\nvoid loop(){}',{board:'orange3',python:false})
+  assert.equal(pins.orange3.filter(p=>p.num!=null).every(p=>muxFns('orange3',p.num).length>0),true,'toutes les broches connues')
+  for(const [sda,scl,unit] of [[229,228,'I2C3'],[227,226,'I2C2'],[231,230,'I2C4']]){assert.deepEqual(on(sda,scl),['ok']);assert(vm.mux.units.has(unit),unit)}
+  assert.throws(()=>on(73,70),/GPIO 73.*GPIO 70.*Possibles : I2C2/s)
+  assert.throws(()=>on(226,227),/inversées : sur I2C2/)
+  run('from machine import Pin, PWM\na=PWM(Pin(226),freq=1000,duty=300)\nb=PWM(Pin(227),freq=50,duty=600)\nprint("ok")',{board:'orange3'});assert.equal(lines()[0],'ok','PWM1 et PWM2 sont séparées')
+ })
  console.log(count+' groupes de contrôles des cartes Linux')
 }

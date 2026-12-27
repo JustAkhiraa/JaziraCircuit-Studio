@@ -33,7 +33,7 @@ function relabelRunning(){
  const lit=io.shown?.out||io.lights(),key=litKey(lit)+[...pressed].join()
  if(key===readerLit)return
  readerLit=key
- for(const g of stage.querySelectorAll('#world > .device')){const p=part(g.dataset.id);if(p&&(p.type==='led'||roleTypes.bouton.includes(p.type)))g.setAttribute('aria-label',describePart(p,lit))}
+ for(const g of stage.querySelectorAll('#world > .device')){const p=part(g.dataset.id);if(p&&(['led','touchPad'].includes(p.type)||roleTypes.bouton.includes(p.type)))g.setAttribute('aria-label',describePart(p,lit))}
  partList(lit)
 }
 
@@ -62,7 +62,7 @@ function partSheet(p){
  const nets=conductiveNets(),used=new Set(wires.flatMap(w=>w.slice(0,2)))
  const list=(layoutPins(p)||[]).filter(k=>!breadboardTypes.includes(p.type)||used.has(p.id+':'+k.id))
  panel(partLabel(p),note(describePart(p,vm?io.lights():{}))+(list.length?elTable(['Borne','Fonction','Reliée à',vm?'Tension':''].filter(Boolean),list.map(k=>{const key=p.id+':'+k.id,v=vm?io.voltage(key):undefined;return [esc(pinName(p,k)),esc(pinPurpose(p,k)),esc(linkedText(key,nets)),...(vm?[Number.isFinite(v)?v.toFixed(2).replace('.',',')+' V':'en l’air']:[])]})):note('Aucune borne branchée.'))+
-  '<div class="pair">'+action('sheetSelect','Montrer sur le montage','cursor')+action('sheetWire','Câbler une borne','wire')+action('sheetPins','Brochage','chip')+(roleTypes.bouton.includes(p.type)?action('sheetPress','Appuyer une seconde','hand'):'')+'</div>',true)
+  '<div class="pair">'+action('sheetSelect','Montrer sur le montage','cursor')+action('sheetWire','Câbler une borne','wire')+action('sheetPins','Brochage','chip')+(roleTypes.bouton.includes(p.type)||p.type==='touchPad'?action('sheetPress','Appuyer une seconde','hand'):'')+'</div>',true)
  $('sheetSelect').onclick=()=>{closePanel();navigate(p.id);stage.focus()}
  $('sheetWire').onclick=()=>wirePanel(undefined,[p.id+':'+(list[0]||layoutPins(p)[0]).id])
  $('sheetPins').onclick=()=>pinGuide(p)

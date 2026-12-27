@@ -2,16 +2,16 @@
 const extras={
  capacitor:['Condensateur','1 2'],diode:['Diode','A K'],inductor:['Bobine','1 2'],matrix:['Matrice LED','VCC GND DIN DOUT'],lcd:['LCD 16 × 2','VCC GND SDA SCL'],
  keypad:['Clavier 4 × 4','R1 R2 R3 R4 C1 C2 C3 C4'],stick:['Joystick','VCC GND X Y SW'],ldr:['Photorésistance','VCC GND SIG DO'],
- encoder:['Encodeur','VCC GND A B SW'],relay:['Relais','VCC GND SIG COM NO NC'],motor:['Moteur CC','VCC GND IN1 IN2 PWM'],stepper:['Pilote STEP/DIR','VCC GND STEP DIR'],bipolar:['Pas à pas bipolaire','A- A+ B+ B-']
+ encoder:['Encodeur','VCC GND A B SW'],relay:['Relais','VCC GND SIG COM NO NC'],motor:['Moteur CC','VCC GND IN1 IN2 PWM'],stepper:['Pilote STEP/DIR','VCC GND STEP DIR'],bipolar:['Pas à pas bipolaire','A- A+ B+ B-'],touchPad:['Touche tactile','1']
 }
 // Pièces à deux pattes, posées comme une résistance.
 const twoLegs=['capacitor','diode','inductor']
 library.push(['Modules supplémentaires',...Object.entries(extras).map(([type,[name,contacts]])=>{
- const box=twoLegs.includes(type)?'-52 -34 104 68':'-6 -6 140 126'
+ const box=twoLegs.includes(type)?'-52 -34 104 68':type==='touchPad'?'-34 -40 68 88':'-6 -6 140 126'
  catalog[type]={name,box}
  const labels=contacts.split(' ')
- pins[type]=labels.map((id,i)=>({id,name:id,x:twoLegs.includes(type)?i*96-48:64+(i-(labels.length-1)/2)*16,y:twoLegs.includes(type)?0:108}))
- if(!twoLegs.includes(type))connector[type]=contacts
+ pins[type]=labels.map((id,i)=>({id,name:id,x:type==='touchPad'?0:twoLegs.includes(type)?i*96-48:64+(i-(labels.length-1)/2)*16,y:type==='touchPad'?36:twoLegs.includes(type)?0:108}))
+ if(!twoLegs.includes(type)&&type!=='touchPad')connector[type]=contacts
  return [type,name,box]
 })])
 Object.assign(ranges,{inductor:[['inductance','Inductance',1,1000,100,'mH'],['ohms','Résistance du fil',1,1000,70,'Ω']],capacitor:[['capacitance','Capacité',1,2200,100,'µF']],ldr:[['lux','Lumière',0,1000,500,'lx']],encoder:[['position','Position',0,80,0,'pas']],matrix:[['rows','Lignes',1,12,8,''],['columns','Colonnes',1,16,8,'']],stepper:[['turns','Micro-pas',1,16,1,'']]})
@@ -26,6 +26,8 @@ function extraArt(p){
  // L'anneau clair marque la cathode, comme sur la vraie pièce.
  if(type==='diode')return path('M-48 0H48','#9a9da7',5)+rect(-24,-12,48,24,p.kind?.startsWith('zener')?'#b5552b':'#24262e',5)+rect(11,-12,7,24,'#dfe3ea')+rect(-22,-9,44,3,'#fff3',2)
  if(type==='inductor')return path('M-48 0H48','#9a9da7',5)+rect(-30,-15,60,30,'#2f3440',6)+seq(7,i=>rect(-25+i*7.4,-17,5,34,i%2?'#c9743a':'#de8c4d',2.5))+rect(-28,-11,56,3,'#fff3',2)
+ // Une pastille de cuivre sur sa petite plaque : un seul fil, aucune alimentation.
+ if(type==='touchPad')return rect(-28,-34,56,66,'#1b5e4b',7)+rect(-25,-31,50,60,'#23715a',5)+dot(0,-6,20,'#8f5a26')+dot(0,-6,18.5,'#d08a45','class="copper"')+dot(0,-6,13,'#dd9d5c')+path('M0 13V34','#c9743a',4)+dot(0,34,4,'#d9dde4')
  let s=rect(1,1,126,97,'#20595c',8)+rect(5,5,118,87,'#123b42',6)+connectorArt(type,layoutPins(p))
  if(type==='matrix')s+=rect(11,7,106,76,'#15141c',4)+seq(64,i=>dot(22+(i%8)*12,13+Math.floor(i/8)*9,3.8,'#773156','class="pixel"'))
  if(type==='lcd')s+=rect(8,15,112,60,'#9cc565',4,'class="lcdFace"')+lcdArt(p,['JaziraCircuit','16 × 2'])
@@ -41,6 +43,7 @@ function extraArt(p){
 }
 function moduleSettings(p){
  if(p.type==='diode')return pick('diodeKind','Type de diode',Object.entries(diodeKinds).map(([k,d])=>[k,d.name+' · '+String(d.drop).replace('.',',')+' V dans le sens passant']),p.kind||'si')+note('L’anneau clair est du côté de la cathode K. Le courant passe de A vers K.'+(diodeKind(p).back?' Dans l’autre sens, elle laisse passer au-delà de '+String(diodeKind(p).back).replace('.',',')+' V.':''))
+ if(p.type==='touchPad')return note('Une simple surface de cuivre, reliée par un seul fil. Pendant la simulation, garde le doigt dessus : touchRead() change de valeur. Elle ne marche que sur une broche tactile : '+(typeof touchChip==='function'&&touchChip(controller()?.type)?touchPins(touchChip(controller().type)).join(', ')+' sur cette carte.':'cette carte n’en a pas.'))
  if(p.type==='inductor')return note('Une bobine refuse un arrêt brusque de son courant. Sans diode, la tension monte à la coupure jusqu’à '+coilBreak+' V dans ce simulateur. Mets une diode en parallèle, K du côté plus.')
  if(['gridLed','matrix'].includes(p.type))return (p.sizeMissing?note('Le diagramme ne précise ni rows ni cols. Cette matrice reste éteinte jusqu’à validation de ses dimensions.')+action('fixSize8','Activer la matrice 8 × 8','bolt'):'')+check('snake7','Serpentin · inverser une ligne sur deux',p.serpentine)
  if(['strip','ring'].includes(p.type))return input('pixels7','Nombre de pixels (1 à 192)',pixelCount(p),'number','min="1" max="192" step="1"')

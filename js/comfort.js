@@ -46,13 +46,7 @@ function installInteractions(){
  })
  stage.addEventListener('pointerout',()=>$('glassPane').hidden=true)
  stage.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-bus]')){prefs.fold=false;render();e.stopImmediatePropagation()}
- if(schematic&&e.target.closest('[data-terminal]')){
- const ref=e.target.closest('[data-terminal]').dataset.terminal
- if(schematicStart){wirePanel(undefined,[schematicStart,ref]);schematicStart='';hideGuide()}
- else{schematicStart=ref;guide('Sélectionne la seconde borne.','Annuler',()=>{schematicStart=''})}
- e.stopImmediatePropagation()
- }
+ const bus=e.target.closest('[data-bus]');if(bus){bundlePanel(bus.dataset.bus);e.stopImmediatePropagation()}
  },true)
  const fingers=new Map()
  let distance=0
@@ -61,6 +55,7 @@ function installInteractions(){
  fingers.set(e.pointerId,[e.clientX,e.clientY])
  if(fingers.size>1){
  if(drag?.p){drag.p.x=drag.x;drag.p.y=drag.y}
+ planAbort()
  // Le second doigt annule aussi un rectangle de sélection commencé.
  $('marquee')?.remove()
  // Le fil commencé reste : on peut agrandir le montage pour viser sa deuxième borne.
@@ -99,8 +94,8 @@ function installInteractions(){
  }
  $('stage').addEventListener('drop',e=>{
  const wire=e.target.closest('[data-wire]')
- if(wire&&e.dataTransfer.getData('component')==='res'){
- e.stopImmediatePropagation();e.preventDefault();insertResistor(+wire.dataset.wire,point(e,true))
+ if(wire&&canInsert(e.dataTransfer.getData('component'))){
+ e.stopImmediatePropagation();e.preventDefault();placeOnWire(e.dataTransfer.getData('component'),+wire.dataset.wire,point(e))
  }
  },true)
  const reasons={stop:'Lance la simulation pour pouvoir l’arrêter.',step:'Mets la simulation en pause pour avancer d’une instruction.',undo:'Aucune modification à annuler.',redo:'Aucune modification à rétablir.',select:'Reviens à la vue Câblage pour déplacer une pièce.'}
@@ -111,4 +106,3 @@ function installInteractions(){
  }
  installEditorTools();installBench();installTraining()
 }
-let schematicStart=''

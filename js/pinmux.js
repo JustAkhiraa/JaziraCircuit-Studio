@@ -5,7 +5,7 @@
 //  orange5 : pilote Linux, rk3588s-pinctrl.dtsi (numéro de fonction et groupe M0 à M4). GPIO n vaut banque × 32 + A0…D7.
 //  bone et green : manuel de la BeagleBone Black, chapitre 7, modes 0 à 7 de P8 et P9. Sans les lignes PRU, LCD et GPMC.
 //  berry et banana0 : tableaux du connecteur de docs.banana-pi.org (TWI y désigne l'I²C). Aucun numéro de mode publié.
-//  orange3 : rôles connus seulement (board-notes.js). Une broche absente de cette table n'est pas refusée.
+//  orange3 : pilote Linux, pinctrl-sun50i-h616.c (relu le 24 décembre 2026). GPIO n vaut port × 32 + numéro : PC = 64, PH = 224.
 const muxTables={
  pi4:{
  0:'0:I2C0_SDA 1:SA5 2:PCLK 3:SPI3_CE0 4:UART2_TX 5:I2C6_SDA',
@@ -133,7 +133,12 @@ const muxTables={
  3:'I2C0_SDA',5:'I2C0_SCL',7:'PWM1',8:'UART3_TX SPI1_CE0',10:'UART3_RX SPI1_SCK',11:'UART2_RX',12:'UART3_CTS SPI1_MISO',13:'UART2_TX',15:'UART2_CTS',16:'UART3_RTS SPI1_MOSI',
  19:'SPI0_MOSI',21:'SPI0_MISO',22:'UART2_RTS',23:'SPI0_SCK',24:'SPI0_CE0',27:'I2C1_SDA',28:'I2C1_SCL'
  },
- orange3:{229:'I2C3_SDA',228:'I2C3_SCL',226:'UART5_TX',227:'UART5_RX',231:'SPI1_MOSI',232:'SPI1_MISO',230:'SPI1_SCK',233:'SPI1_CE1'}
+ orange3:{
+ 69:'2:NAND0_RE 3:MMC2_CLK',70:'2:NAND0_RB0 3:MMC2_CMD',71:'2:NAND0_RB1 4:SPI0_CE1',72:'2:NAND0_DQ7 3:MMC2_D3',73:'2:NAND0_DQ6 3:MMC2_D4',
+ 74:'2:NAND0_DQ5 3:MMC2_D0',75:'2:NAND0_DQ4 3:MMC2_D5',78:'2:NAND0_DQ2 3:MMC2_D6',79:'2:NAND0_DQ1 3:MMC2_D2 4:SPI0_WP',
+ 226:'2:UART5_TX 3:SPDIF_MCLK 4:PWM2 5:I2C2_SCL',227:'2:UART5_RX 4:PWM1 5:I2C2_SDA',228:'3:SPDIF_OUT 5:I2C3_SCL',229:'2:UART2_TX 3:I2S3_MCLK 4:SPI1_CE0 5:I2C3_SDA',
+ 230:'2:UART2_RX 3:I2S3_BCLK 4:SPI1_SCK 5:I2C4_SCL',231:'2:UART2_RTS 3:I2S3_SYNC 4:SPI1_MOSI 5:I2C4_SDA',232:'2:UART2_CTS 3:I2S3_DO0 4:SPI1_MISO 5:I2S3_DI1',233:'3:I2S3_DI0 4:SPI1_CE1 5:I2S3_DO1'
+ }
 }
 muxTables.green=muxTables.bone
 
@@ -207,17 +212,13 @@ function muxBind(m,n,f){
 const muxHeld=(m,u)=>u.pins.every(([n,f])=>m.pins.get(n)?.unit===f.unit)
 const muxKey=(kind,want)=>muxRoles[kind].map(r=>want[r]??'').join(',')
 function muxOpen(vm,kind,want){
- const m=vm.mux,known=muxRoles[kind].every(r=>want[r]==null||want[r]<0||muxFns(m.type,want[r]).length)
+ const m=vm.mux
  if(kind==='I2C'&&vm.softWire?.has(want.SDA+','+want.SCL)){
   for(const n of [want.SDA,want.SCL])muxBind(m,n,{mode:null,name:'I²C par logiciel',kind,unit:'I²C par logiciel'})
   return null
  }
  const match=muxMatch(m.type,kind,want)
- if(!match){
-  // La table de l'Orange Pi Zero 3 est incomplète : une broche inconnue n'est pas refusée.
-  if(m.type==='orange3'&&!known)return null
-  throw Error(muxRefuse(m.type,kind,want))
- }
+ if(!match)throw Error(muxRefuse(m.type,kind,want))
  const old=m.units.get(match.unit)
  // Un contrôleur n'écoute qu'un brochage à la fois : l'ancien est libéré.
  if(old&&old.key!==muxKey(kind,want))for(const [n,f] of old.pins)if(m.pins.get(n)?.unit===f.unit)muxFree(m,n)

@@ -3,7 +3,7 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','engine','electric','programs','modules','schema','oled-lib','display-bus','lcd-view']
+const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','oled-lib','display-bus','lcd-view']
 const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 runInNewContext(source+'\n('+verify.toString()+')()', {assert})
 console.log('Simulation vérifiée.')
@@ -20,7 +20,7 @@ function verify(){
  assert.equal(pins.half.filter(p=>linked('board:'+p.id)===linked('cpu:b0')).length,25)
  assert.equal(linked('board:j7'),linked('R:1'))
  assert.notEqual(linked('board:j7'),linked('board:a7'))
- assert.ok(schemaArt().includes('diagramLED'))
+ assert.equal(planNets().root('R:2'),planNets().root('D:A')) // dessin du schéma : tests/schema.cjs
  const py=network(new Set(['B']))
  machine(pythonSource(pyExample),py).advance(80)
  assert.equal(py.read(4),3.3)

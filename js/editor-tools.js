@@ -1,10 +1,11 @@
-const breakpoints=new Set()
 function freePins(call){
  const p=controller()
  if(!p)return []
+ // Les broches réservées (mémoire, démarrage) et l'ADC partagé avec le Wi-Fi viennent en dernier.
+ const last=pin=>+pinCan(p.type,pin,'garde')*2+ +(call==='analogRead'&&p.type.startsWith('esp')&&pin.num<32)
  return pins[p.type].filter(pin=>pin.num!=null&&!wires.some(w=>w.slice(0,2).includes(p.id+':'+pin.id))&&
- (call!=='analogRead'||pinRole(pin,p.type)==='Analogique')&&
- (!['digitalWrite','analogWrite'].includes(call)||!['esp','esp38'].includes(p.type)||pin.num<34)).slice(0,6).map(pin=>String(pin.num))
+ (call!=='analogRead'||pinCan(p.type,pin,'adc'))&&(call!=='analogWrite'||pinCan(p.type,pin,'pwm'))&&
+ (!['digitalWrite','analogWrite'].includes(call)||!pinInputOnly(p.type,pin.num))).map((pin,i)=>[last(pin),i,String(pin.num)]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,6)
 }
 function replacePanel(){
  panel('Rechercher et remplacer',input('seek','Recherche',code.value.slice(code.selectionStart,code.selectionEnd))+input('sub','Remplacement')+check('whole','Renommer un identifiant entier',true)+
@@ -32,16 +33,6 @@ function replacePanel(){
  for(const id of ['seek','sub','whole'])$(id).oninput=preview
  preview()
 }
-function debugPanel(){
- panel('Débogage',note('Clique sur un numéro de ligne du programme principal pour gérer un point d’arrêt.')+
- note('Arrêts · '+([...breakpoints].join(', ')||'aucun'))+action('clearBreak','Retirer les points d’arrêt')+
- '<h3>Valeurs à cet instant</h3><pre>'+esc(JSON.stringify(vm?.vars||{},null,2))+'</pre>'+
- others.map(o=>'<h3>'+esc(partLabel(o.p))+'</h3><pre>'+esc(JSON.stringify(o.run.vars,null,2))+'</pre>').join(''))
- $('clearBreak').onclick=()=>{breakpoints.clear();drawBreakpoints();closePanel()}
-}
-function drawBreakpoints(){
- Array.from($('lines').children).forEach((el,i)=>el.classList.toggle('bp',breakpoints.has(i+1)))
-}
 function examplesPanel(){
  const examples={'Servo':'servoWrite(4, 90)','DHT':'temperature()','OLED':'display("Bonjour")','RFID':'badgeId()','Sonar':'distance()','Matrice':'pixel(0,255,0,50)','LCD':'lcdPrint("Bonjour","Studio")','Clavier':'keypad()','Encodeur':'encoder()'}
  panel('Exemples de code',note('Place le curseur dans le programme, puis choisis une instruction.')+Object.entries(examples).map(([name,s],i)=>action('ex'+i,name+' · '+s,'code')).join(''))
@@ -55,29 +46,39 @@ function examplesPanel(){
 let checkTimer
 function checkLater(){
  clearTimeout(checkTimer)
- if(isPy()||activeFile!=='sketch.ino'||typeof cppProblem!=='function')return
+ if(isPy()||typeof cppProblem!=='function')return
  checkTimer=setTimeout(()=>{
-  const problem=cppProblem(),row=problem&&$('highlight').children[problem.line-1]
+  const problem=cppProblem(),row=problem&&(problem.file||'sketch.ino')===activeFile&&$('highlight').children[problem.line-1]
   if(row){row.classList.add('unknown');$('lines').children[problem.line-1].title=problem.text}
  },500)
 }
 // Fonctions que les modules du studio prennent en charge : heure, JSON, réseau, PWM des ESP32.
-const cppKnows=name=>typeof sleepKnows==='function'&&sleepKnows(name)||typeof fsNames!=='undefined'&&Object.hasOwn(fsNames,name.split('.')[0])||typeof airGlobals!=='undefined'&&Object.hasOwn(airGlobals,name.split('.')[0])||typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&(!!netGlobal(name)||netClasses.has(name)||Object.hasOwn(netAlias,name))||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
+const cppKnows=name=>typeof sleepKnows==='function'&&sleepKnows(name)||typeof avrWords!=='undefined'&&avrWords.has(name)||typeof fsNames!=='undefined'&&Object.hasOwn(fsNames,name.split('.')[0])||typeof airGlobals!=='undefined'&&Object.hasOwn(airGlobals,name.split('.')[0])||typeof timeTypes!=='undefined'&&Object.hasOwn(timeTypes,name)||typeof jsonGlobals!=='undefined'&&jsonGlobals.has(name)||typeof netGlobal==='function'&&(!!netGlobal(name)||netClasses.has(name)||Object.hasOwn(netAlias,name))||/^(?:ledc[A-Z]|analogWrite(?:Resolution|Freq))/.test(name)
 function lint(){
  checkLater()
  drawBreakpoints()
+ // Un nom peut être déclaré dans un autre fichier du croquis.
+ const all=isPy()?code.value:Object.entries(files).filter(([n])=>n!==activeFile&&/\.(?:ino|h|hpp|c|cpp)$/.test(n)).map(x=>x[1]).join('\n')+'\n'+code.value
  const known=new Set(('if for while switch setup loop pinMode digitalWrite analogWrite digitalRead analogRead delay millis Serial.available Serial.read Serial.readString Serial.print Serial.println Serial.begin display drawPixel clearDisplay temperature humidity badge badgeId distance servoWrite lcdPrint encoder pixel keypad Pin sleep sleep_ms print time.sleep time.sleep_ms ticks_ms ticks_diff dht.DHT22 range isnan tone noTone micros delayMicroseconds pulseIn Wire.begin Wire.beginTransmission Wire.endTransmission Wire.write Wire.read Wire.requestFrom Wire.available SD.begin SD.open SD.exists SD.remove SPI.begin SPI.transfer WiFi.mode WiFi.begin WiFi.status WiFi.SSID WiFi.localIP WiFi.disconnect bitRead lowByte highByte int16_t uint8_t len I2C SoftI2C PWM machine.I2C machine.PWM onewire.OneWire ds18x20.DS18X20 random randomSeed shiftIn shiftOut sensorValue cardWrite cardRead irRead screenPrint setPixel screenAt pixelAt neopixel.NeoPixel NeoPixel Adafruit_NeoPixel readPart screenCell wifiConnected attachInterrupt digitalPinToInterrupt rgbLedWrite neopixelWrite analogReadMilliVolts analogSetAttenuation analogSetPinAttenuation wdt_enable wdt_disable wdt_reset EEPROM.read EEPROM.write EEPROM.update EEPROM.put EEPROM.get EEPROM.begin EEPROM.commit EEPROM.length EEPROM.end asyncio.create_task asyncio.sleep_ms asyncio.sleep').split(' '))
- for(const m of code.value.matchAll(/(?:int|def|float|bool|long|void|DHT|Servo|LiquidCrystal(?:_I2C)?|TM1637Display|Adafruit_NeoPixel|Adafruit_SSD1306)\s+(\w+)\s*\(/g))known.add(m[1])
+ for(const m of all.matchAll(/(?:int|def|float|bool|long|void|DHT|Servo|LiquidCrystal(?:_I2C)?|TM1637Display|Adafruit_NeoPixel|Adafruit_SSD1306)\s+(\w+)\s*\(/g))known.add(m[1])
  // C++ : fonctions du langage, celles du croquis, et méthodes des variables qu'il déclare.
  const own=new Set(['Serial0','Serial1','Serial2','Serial3','Serial4','Serial5'])
  if(!isPy()&&typeof cppMath!=='undefined'){
  for(const k of [...Object.keys(cppMath),...Object.keys(cppInts),...'String sizeof return sprintf snprintf strcpy strncpy strcat itoa ltoa dtostrf memset memcpy bitSet bitClear bitWrite bitToggle swap defined Serial.printf Serial.write Serial.readStringUntil Serial.parseInt Serial.parseFloat Serial.peek Serial.flush Serial.setTimeout ESP.restart ESP.getFreeHeap noInterrupts interrupts cli sei vTaskDelay catch'.split(' ')])known.add(k)
- for(const m of code.value.matchAll(/\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?(?::[^{;]*)?\{/g))known.add(m[1])
- for(const m of code.value.matchAll(/^\s*#\s*define\s+(\w+)\(/gm))known.add(m[1])
- for(const m of code.value.matchAll(/\b(?:String|char|struct|class|Preferences|File|[A-Z]\w*)\b[\s*&]+(\w+)/g))own.add(m[1])
- for(const m of code.value.matchAll(/\b(?:struct|class)\s+(\w+)/g))known.add(m[1])
+ for(const m of all.matchAll(/\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?(?::[^{;]*)?\{/g))known.add(m[1])
+ for(const m of all.matchAll(/^\s*#\s*define\s+(\w+)\(/gm))known.add(m[1])
+ for(const m of all.matchAll(/\b(?:String|char|struct|class|Preferences|File|[A-Z]\w*)\b[\s*&]+(\w+)/g))own.add(m[1])
+ for(const m of all.matchAll(/\b(?:struct|class)\s+(\w+)/g))known.add(m[1])
+ // Bibliothèques incluses dans le projet : leurs fonctions, leurs classes, leurs objets, leurs mots.
+ if(typeof kitOf==='function'){
+  const text=Object.values(files).join('\n')+'\n'+code.value,kit=kitOf(text)
+  for(const part of [kit.names,kit.types,kit.structs,kit.calls])for(const k of part.keys())known.add(k)
+  for(const k of [...kit.globals.keys(),...kit.names.keys()])own.add(k)
+  for(const k of Object.keys(kitDefines(text,controller()?.type)))known.add(k.replace(/\(.*/,''))
+  if(kit.globals.has('FastLED'))for(const m of code.value.matchAll(/\bEVERY_N_\w+|\bDEFINE_GRADIENT_PALETTE\b|\bfl\b/g)){known.add(m[0]);own.add(m[0])}
+ }
  // Variables qui contiennent une fonction : auto f=[…], std::function<…> f.
- for(const m of code.value.matchAll(/\bauto\s+(\w+)\s*=\s*\[|\bstd::function\s*<[^;{}]*?\)\s*>\s*[&*]?\s*(\w+)/g))known.add(m[1]||m[2])
+ for(const m of all.matchAll(/\bauto\s+(\w+)\s*=\s*\[|\bstd::function\s*<[^;{}]*?\)\s*>\s*[&*]?\s*(\w+)/g))known.add(m[1]||m[2])
  }
  // Python : fonctions intégrées, classes du fichier et noms importés. Les appels pointés (objet.méthode) ne sont pas vérifiés.
  const py=isPy()
@@ -98,10 +99,7 @@ function lint(){
  })
 }
 function installEditorTools(){
- $('lines').onclick=e=>{
- const n=[...$('lines').children].indexOf(e.target)+1
- if(n){if(breakpoints.has(n))breakpoints.delete(n);else breakpoints.add(n);drawBreakpoints()}
- }
+ installDebugger()
  code.addEventListener('input',lint)
  lint()
  document.addEventListener('keydown',e=>{

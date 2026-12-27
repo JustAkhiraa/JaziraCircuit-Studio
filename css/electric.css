@@ -28,3 +28,10 @@
 /* Pièces d'un calcul instable. */
 #world .unstable{filter:drop-shadow(0 0 5px #e5484d) drop-shadow(0 0 2px #e5484d)}
 [data-wire].unstable path:nth-of-type(3){stroke:#e5484d}
+
+/* Consommation estimée (écran « Veille et consommation »). */
+.panel .pwMean{font-size:15px;margin:4px 0 8px}
+.panel .pwMean strong{font-variant-numeric:tabular-nums}
+.pwSet{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 14px;align-items:end;margin:12px 0 4px}
+.pwSet label{min-width:0}
+.pwSet input{width:100%;box-sizing:border-box}

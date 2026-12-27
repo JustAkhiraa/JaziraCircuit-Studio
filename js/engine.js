@@ -135,8 +135,9 @@ function machine(source,io){
  // Un programme Python (micropython.js) arrive sous forme de fonction : elle reçoit la machine et rend son pas.
  // Croquis Arduino : l'interpréteur C++ (cpp.js) prend le relais, sauf pour la traduction Python de secours.
  const spi=typeof source==='string'&&/SPI\.transfer\s*\(/.test(source)
- const sketch=typeof source==='string'
- if(typeof source==='string'&&typeof cppProgram==='function'&&!(typeof isPy==='function'&&isPy()&&!io.vcc))source=cppProgram(source)
+ // Après un redémarrage, le programme déjà préparé garde le texte du croquis.
+ const text=typeof source==='string'?source:source?.sketch,sketch=typeof text==='string'
+ if(typeof source==='string'&&typeof cppProgram==='function'&&!(typeof isPy==='function'&&isPy()&&!io.vcc)){source=cppProgram(source);if(typeof source==='function')source.sketch=text}
  const python=typeof source==='function'
  const {out,loop,funcs}=python?{out:[],loop:0,funcs:source.funcs||new Map()}:compile(source)
  if(!python&&typeof isPy==='function'&&isPy()&&typeof pythonRows!=='undefined'&&!io.vcc)for(const item of out)if(item.line)item.line=pythonRows[item.line-1]??item.line
@@ -156,8 +157,9 @@ function machine(source,io){
  }
  if(typeof pins!=='undefined')for(const pin of pins[model]||[])if(pin.alias){vars[pin.alias]=pin.num
  }
- Object.assign(vars,typeof ledcConstants==='undefined'?{}:ledcConstants,typeof netConstants==='undefined'?{}:netConstants,{ADC_0db:0,ADC_2_5db:1,ADC_6db:2,ADC_11db:3},typeof fileConstants==='function'?{...spiNames(model),...fileConstants(model)}:{},typeof sleepConstants==='function'?sleepConstants(model):{})
+ Object.assign(vars,typeof ledcConstants==='undefined'?{}:ledcConstants,typeof netConstants==='undefined'?{}:netConstants,{ADC_0db:0,ADC_2_5db:1,ADC_6db:2,ADC_11db:3},typeof fileConstants==='function'?{...spiNames(model),...fileConstants(model)}:{},typeof touchConstants==='function'?touchConstants(model):{},typeof sleepConstants==='function'?sleepConstants(model):{},sketch&&typeof kitConstants==='function'?kitConstants(text):{})
  const vm={vars,port:io,model,now:0,wake:0,pc:0,log:[],baud:9600,rx:''}
+ vm.knows=name=>funcs.has(name);vm.peek=read
  // Ce que la carte sait de son démarrage : cause, mémoire RTC gardée, broches maintenues. Rien au premier allumage.
  vm.boot=io.boot||null;io.boot=null
  if(vm.boot?.held?.size){vm.nap=sleepNew();vm.nap.holds=new Set(vm.boot.held);vm.nap.kept=new Set(vm.boot.held);vm.nap.holdAll=vm.boot.holdAll}
@@ -165,7 +167,8 @@ function machine(source,io){
  if(typeof rp1Has==='function'&&rp1Has(model))vm.rp1=rp1New()
  // Autres cartes Linux : chaque broche choisit une fonction (pinmux.js).
  if(typeof muxHas==='function'&&muxHas(model))vm.mux=muxNew(model)
- const interrupts=new Map(),digitalState=new Map()
+ if(sketch&&typeof avrInstall==='function')avrInstall(vm,text)
+ const interrupts=new Map(),digitalState=new Map(),avr=typeof avrChip==='function'&&typeof serialAvr==='function'&&serialAvr(model)
  // Minuteries matérielles ESP32 (API 3.x et 2.x). Chaque alarme lance sa fonction à l'heure prévue.
  const timers=[]
  // Résolution par défaut de l'ADC : 13 bits sur ESP32-S2, 12 sur les autres ESP32, 10 sur 5 V.
@@ -177,15 +180,17 @@ function machine(source,io){
  const keepCall=c=>{vm.calls.push(c);if(vm.calls.length>6000)vm.calls.splice(0,1500);return c}
  vm.enter=(name,line,kind='fn')=>{
  if(name!=='setup'&&name!=='loop'){const st=vm.stats.get(name)||{calls:0,ms:0,max:0};vm.stats.set(name,st);st.calls++}
- return inside=keepCall({name,kind,line,from:Math.max(vm.now,vm.wake),to:null,depth:inside?inside.depth+1:0,up:inside})
+ return inside=keepCall({name,kind,line,from:Math.max(vm.now,vm.wake),to:null,depth:inside?inside.depth+1:0,up:inside,at:vm.line})
  }
+ vm.inside=()=>inside
  vm.leave=c=>{
+ c.fr=c.sc=null
  c.to=Math.max(vm.now,vm.wake);inside=c.up
  const st=vm.stats.get(c.name),ms=c.to-c.from
  if(st){st.ms+=ms;st.max=Math.max(st.max||0,ms)}
  if(!ms&&vm.calls.at(-1)===c)vm.calls.pop()
  }
- vm.waited=(name,from,line=vm.line)=>{if(vm.wake>from)keepCall({name,kind:'wait',line,from,to:vm.wake,depth:inside?inside.depth+1:0,up:inside})}
+ vm.waited=(name,from,line=vm.line)=>{if(typeof powerRest==='function')powerRest(vm,name,vm.wake-from);if(vm.wake>from)keepCall({name,kind:'wait',line,from,to:vm.wake,depth:inside?inside.depth+1:0,up:inside})}
  const analyzers=typeof parts==='undefined'||!io.root?[]:parts.filter(p=>p.type==='probe8')
  function capture8(pin,value){
  if(!analyzers.length)return
@@ -232,9 +237,9 @@ function machine(source,io){
  throw Error('Alarme de minuterie trop rapprochée. Allonge sa période.')
  }
  // Minuterie d'un programme Python : une fonction à la place d'un nom.
- vm.addTimer=(period,auto,handler)=>{
- const tm={freq:1000,start:vm.now,enabled:true,next:Math.max(vm.now,vm.wake)+period,period,auto,limit:0,fired:0,handler}
- timers.push(tm);return {stop(){tm.next=null;const i=timers.indexOf(tm);if(i>=0)timers.splice(i,1)}}
+ vm.addTimer=(period,auto,handler,first=period)=>{
+ const tm={freq:1000,start:vm.now,enabled:true,next:Math.max(vm.now,vm.wake)+first,period,auto,limit:0,fired:0,handler}
+ timers.push(tm);return {stop(){tm.next=null;const i=timers.indexOf(tm);if(i>=0)timers.splice(i,1)},due:()=>tm.next,shift:ms=>{if(tm.next!=null)tm.next+=ms}}
  }
  function timerOf(h){
  const tm=timers[h-1]
@@ -242,14 +247,16 @@ function machine(source,io){
  return tm
  }
  function poll(){
- if(!interrupts.size)return
+ if(vm.regs)avrPoll(vm)
+ if(!interrupts.size||vm.irqOff||vm.restart)return
  // Plusieurs entrées changent au même instant : le plus petit numéro de broche passe d'abord, comme sur la puce.
  for(const [pin,irq] of interrupts.size>1?[...interrupts].sort((x,y)=>x[0]-y[0]):interrupts){
  if(interrupts.get(pin)!==irq)continue
  const level=read(pin)
- if(level===irq.last)continue
+ // LOW sur AVR : l'interruption revient tant que la broche reste à 0.
+ if(irq.mode===0&&avr?level:level===irq.last)continue
  irq.last=level
- if(vm.rp1&&pin<28?!rp1Edge(vm.rp1,pin,level,vm.now):irq.mode!==1&&irq.mode!==(level?3:2))continue
+ if(vm.rp1&&pin<28?!rp1Edge(vm.rp1,pin,level,vm.now):irq.mode!==1&&irq.mode!==(level?3:2)&&!(avr&&irq.mode===0))continue
  const wake=vm.wake
  vm.wake=vm.now;quota=0
  if(irq.handler)irq.handler();else runFunction(funcs.get(irq.name),[],irq.name)
@@ -257,6 +264,7 @@ function machine(source,io){
  vm.wake=Math.max(wake,vm.wake)
  }
  }
+ vm.watched=()=>interrupts
  // Événements du réseau (connexion, coupure, message direct) : chacun lance sa fonction, à son heure.
  function fireNet(until){
  for(const e of netEvents(vm,until)){
@@ -458,7 +466,7 @@ function machine(source,io){
  case 'lowByte':return a&255
  case 'byte':case 'uint8_t':return a&255
  case 'int16_t':return a<<16>>16
- case 'digitalPinToInterrupt':return a
+ case 'digitalPinToInterrupt':return avr?avrIntOf(model,a):a
  case 'timerBegin':{
  // 3.x : timerBegin(fréquence en Hz). 2.x : timerBegin(numéro, diviseur, croissant), horloge de 80 MHz.
  const freq=args.length>=2?80e6/Math.max(1,+b||1):Math.max(1,+a||1e6)
@@ -494,15 +502,17 @@ function machine(source,io){
  return
  }
  case 'analogReadMilliVolts':{
+ if(typeof adcTaken==='function'&&adcTaken(vm,a))return 0
  // Tension réelle de l'entrée, en millivolts, comme après l'étalonnage de l'ESP32.
  const mv=Math.max(0,Math.min(vcc,io.read(a)??0))*1000
  if(typeof realAdc==='function'&&realAdc(model,settings)){const u=+(a>10),k=attenuation(a);return Math.round(s3Millivolts(s3Raw(mv,u,k),u,k))}
  return Math.round(mv)
  }
  case 'attachInterrupt':
- if(!funcs.has(b)||![1,2,3].includes(c))throw Error('Interruption invalide.')
+ if(!funcs.has(b)||![1,2,3,...avr?[0]:[]].includes(c))throw Error('Interruption invalide.')
+ if(avr){const pin=avrIntPin(vm,a);if(pin==null)return;interrupts.set(pin,{name:b,last:read(pin),mode:c});return}
  interrupts.set(a,{name:b,last:read(a),mode:c});if(vm.rp1)rp1Watch(vm.rp1,a,c);return
- case 'detachInterrupt':interrupts.delete(a);if(vm.rp1)rp1Watch(vm.rp1,a,0);return
+ case 'detachInterrupt':if(avr){const c=avrChip(model);interrupts.delete(c.ints[c.calls[a]]);return}interrupts.delete(a);if(vm.rp1)rp1Watch(vm.rp1,a,0);return
  case 'EEPROM.begin':vm.eepromSize=Math.min(1024,Math.max(0,+a||1024));return 1
  case 'EEPROM.commit':case 'EEPROM.end':return 1
  case 'EEPROM.length':return vm.eepromSize??1024
@@ -511,12 +521,12 @@ function machine(source,io){
  settings.eeprom??=Array(1024).fill(255)
  if(call==='EEPROM.read')return settings.eeprom[a]??255
  settings.eeprom[a]=b&255;vm.dirty=true;return
- case 'wdt_enable':vm.watch=Math.max(1,a);vm.kick=vm.now;return
- case 'wdt_reset':vm.kick=vm.now;return
- case 'wdt_disable':vm.watch=0;return
+ case 'wdt_enable':if(avr)return avrDogCall(vm,call,a);vm.watch=Math.max(1,a);vm.kick=vm.now;return
+ case 'wdt_reset':if(avr)return avrDogCall(vm,call);vm.kick=vm.now;return
+ case 'wdt_disable':if(avr)return avrDogCall(vm,call);vm.watch=0;return
  // Les deux compteurs repartent de zéro à chaque démarrage de la carte.
- case 'millis':return (Math.max(0,vm.now-(vm.born||0))+(settings.wrap?4294966296:0))>>>0
- case 'micros':return Math.round((vm.now-(vm.born||0))*1000)
+ case 'millis':return (Math.max(0,vm.now-(vm.born||0)-(vm.still||0))+(settings.wrap?4294966296:0))>>>0
+ case 'micros':return Math.round((vm.now-(vm.born||0)-(vm.still||0))*1000)
  case 'delayMicroseconds':vm.wake=vm.now+Math.max(0,Number(a)||0)/1000;return
  case 'pulseIn':return echoPulse(io,vm,a,b,c)
  case 'tone':
@@ -525,7 +535,9 @@ function machine(source,io){
  vm.tones.set(a,{frequency:Math.max(20,Math.min(20000,Number(b)||880)),start:vm.now,until:c?vm.now+c:Infinity})
  delete io.pwm[a];io.level[a]=vcc;return
  case 'noTone':waves();vm.tones?.delete(a);io.level[a]=0;return
- case 'delay':vm.wake=(depth?Math.max(vm.wake,vm.now):vm.now)+Math.max(0,Number(a)||0);return
+ case 'delay':
+ if(avr&&vm.irqOff&&a>=2){sleepTip(vm,'delay() n’avance plus : les interruptions sont coupées par cli() ou noInterrupts(). Rétablis-les avec sei() ou interrupts() avant d’attendre.');vm.wake=Infinity;return}
+ vm.wake=(depth?Math.max(vm.wake,vm.now):vm.now)+Math.max(0,Number(a)||0);return
  case 'Serial.available':return vm.rx.length;case 'Serial.read':{let c=vm.rx.charCodeAt(0);vm.rx=vm.rx.slice(1);return isNaN(c)?-1:c}case 'Serial.readString':{const text=vm.rx;vm.rx='';return text}
  case 'Serial.begin':
  vm.baud=a;vm.format=typeof serialFormat==='function'?serialFormat(b):null
@@ -579,7 +591,9 @@ function machine(source,io){
  waves();io.pwm[a]=Math.max(0,Math.min(2**(vm.pwmBits||8)-1,b))/(2**(vm.pwmBits||8)-1);io.level[a]=io.pwm[a]*vcc;return
  case 'digitalRead':return read(a)
  case 'analogRead':{
+ if(vm.regs&&(!(vm.regs.reg.ADCSRA&128)||vm.regs.cut)){sleepTip(vm,'analogRead() rend une ancienne valeur : l’ADC est éteint. Remets le bit ADEN de ADCSRA à 1'+(vm.regs.cut?', et appelle power_adc_enable()':'')+' avant de mesurer.');return vm.regs.adc.value}
  if(typeof noAnalog!=='undefined'&&noAnalog.has(model))throw Error('Cette carte n’a pas d’entrée analogique. Ajoute un convertisseur, par exemple un MCP3008 en SPI.')
+ if(typeof adcTaken==='function'&&adcTaken(vm,a))return 0
  const inputs=typeof analogPins==='undefined'?null:analogPins[model],full=(typeof analogMax==='undefined'?0:analogMax[model])||0
  if(inputs&&!inputs.has(a))throw Error('Cette broche n’est pas une entrée analogique. '+(model.startsWith('s3')?'Sur un ESP32-S3, utilise les GPIO 1 à 20.':'Utilise AIN0 à AIN6 (P9_33 et P9_35 à P9_40), 1,8 V au plus.'))
  const channels=({uno:6,nano:8,mega:16})[model]
@@ -598,6 +612,9 @@ function machine(source,io){
  if(vm.rp1)rp1Before(vm,call,args)
  else if(vm.mux)muxBefore(vm,call,args)
  if(vm.nap?.holds.size&&['digitalWrite','analogWrite','pinMode','ledcWrite'].includes(call)&&sleepBlocked(vm,call,args))return
+ const gate=typeof pinGate==='function'?pinGate(vm,call,args):null
+ if(gate==='rien')return
+ if(gate)[call,args]=gate
  const wake=vm.wake,from=Math.max(vm.now,wake),r=builtin(call,args)
  if(vm.rp1)rp1After(vm,call,args)
  else if(vm.mux)muxAfter(vm,call,args)
@@ -607,6 +624,7 @@ function machine(source,io){
  vm.attach=(pin,mode,handler,name)=>{interrupts.set(pin,{handler,name,last:read(pin),mode});if(vm.rp1)rp1Watch(vm.rp1,pin,mode)}
  vm.detach=pin=>{interrupts.delete(pin);if(vm.rp1)rp1Watch(vm.rp1,pin,0)}
  const pythonStep=python?source(vm):null
+ if(pythonStep&&typeof debugAttach==='function')debugAttach(vm,text)
  vm.step=()=>{
  vm.now=Math.max(vm.wake,vm.now)
  // Un condensateur se charge jusqu'à cet instant avec les sorties d'avant, puis l'instruction s'exécute.
@@ -636,15 +654,17 @@ function machine(source,io){
  // L'horloge et la mémoire RTC tiennent tant que la carte reste alimentée et que le bouton n'est pas touché.
  if(next.reason!==1){if(vm.clock)fresh.clock=vm.clock;if(vm.pyRtc)fresh.pyRtc=vm.pyRtc}
  if(vm.naps)fresh.naps=vm.naps
+ if(typeof powerMark==='function'){powerMark(vm,at,next.reason===8&&!vm.sleep?'deep':null);fresh.power=vm.power;if(vm.power){vm.power.rest=0;vm.power.starts++}}
  // Un conseil donné avant la veille reste affiché après le réveil.
  if(next.reason===8&&vm.tips)fresh.tips=new Map([...vm.tips,...fresh.tips||[]])
+ // Le débit choisi reste celui du moniteur jusqu'au prochain Serial.begin() : le journal ne disparaît pas à chaque réveil.
+ fresh.baud=vm.baud
  fresh.log=vm.log.slice(-199).concat({t:at,text:'Redémarrage · '+why+'\n'})
  fresh.calls.unshift(...vm.calls.slice(-1500).map(k=>{k.to??=at;return k}))
  if(io.trace)io.trace.marks.push({t:at,kind:next.reason===8?'wake':'reboot',text:(next.reason===8?'Veille profonde, ':'Redémarrage · ')+why})
  return fresh
  }
  vm.reboot=reboot
- vm.peek=read
  // Veille profonde : les broches se relâchent, les minuteries et les interruptions s'arrêtent.
  vm.pinsOff=held=>{
  waves(vm.wake)
@@ -660,19 +680,21 @@ function machine(source,io){
  if(expired())return restart()
  let budget=spi?150000:30000
  while(vm.wake<=target&&budget-->0){
- if(vm.sleep){sleepTick(vm);if(vm.restart)return reboot(vm.wake,vm.restart);continue}
+ if(vm.sleep){sleepTick(vm);if(vm.restart)return reboot(vm.wake,vm.restart);if(!vm.sleep&&vm.regs){if(timers.length)fireTimers(vm.wake);poll();if(vm.restart)return reboot(vm.wake,vm.restart)}continue}
  if(timers.length)fireTimers(vm.wake)
  if(vm.net)fireNet(vm.wake)
  vm.step();if(vm.sleep)continue
  poll()
  if(expired())return restart()
  if(vm.restart)return reboot(vm.wake,vm.restart)
- if(typeof breakpoints!=='undefined'&&breakpoints.has(vm.line)){vm.paused=true;return}
+ if(vm.paused)return
+ if(!vm.canStop&&typeof breakpoints!=='undefined'&&breakpoints.has(vm.line)){vm.paused=true;return}
  }
  if(budget<=0)throw Error('Boucle trop longue. Ajoute une pause ou vérifie sa condition.')
  if(vm.tones)for(const [n,tone] of vm.tones)if(target>=tone.until){waves(target);io.level[n]=0;vm.tones.delete(n)}
  if(!vm.sleep){if(timers.length)fireTimers(target);if(vm.net)fireNet(target)}
  vm.now=Math.max(vm.now,target)
+ if(typeof powerMark==='function')powerMark(vm)
  }
  return vm
 }

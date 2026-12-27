@@ -10,7 +10,7 @@ const exchangeTypes={...extendedTypes,
  mux:'wokwi-mux-2',dff:'wokwi-flip-flop-d',dfr:'wokwi-flip-flop-dr',dfsr:'wokwi-flip-flop-dsr',
  esp38:'board-esp32-devkit-c-v4',s3:'board-esp32-s3-devkitc-1',res:'wokwi-resistor',led:'wokwi-led',button:'wokwi-pushbutton',dht:'wokwi-dht22',pot:'wokwi-potentiometer',sonar:'wokwi-hc-sr04'}
 // Pièces sans équivalent dans Wokwi : le montage se partage par le JSON ou le lien du studio.
-const onlyHere=['diode','inductor']
+const onlyHere=['diode','inductor','touchPad']
 // Nom de la pièce dans le fichier Wokwi : celui d'origine quand le studio a dû le changer.
 const outsideId=p=>p.rawId||p.id
 // Copie d'une pièce : son propre nom au retour, et « like » pour retrouver les attributs que le studio ne lit pas.

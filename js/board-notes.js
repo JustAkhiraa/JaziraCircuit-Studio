@@ -63,16 +63,38 @@ const boardNotes={
 boardNotes.s2m={...boardNotes.s2,title:'ESP32-S2-DevKitM-1'}
 boardNotes.green={...boardNotes.bone,title:'BeagleBone Green'}
 boardNotes.delta={...boardNotes.latte,title:'LattePanda 3 Delta',cpu:'Un ordinateur Intel (Celeron) et un microcontrôleur ATmega32U4 (compatible Arduino Leonardo) reliés par USB série.',url:'https://docs.lattepanda.com/content/3rd_delta_edition/io_playability_Internal/'}
+// Variante représentée : ce qui distingue ce modèle des autres versions de la même carte (point 18).
+const boardVariants={
+ esp:'Module WROOM-32 sur une carte à 30 broches. Les versions à 38 broches ajoutent GPIO 0 et les broches 6 à 11 de la mémoire.',
+ esp38:'Carte DevKitC V4 à 38 broches, module WROOM-32. Les GPIO 6 à 11 sont prises par la mémoire.',
+ uno:'Révision R3, puce ATmega328P. Les R4 ont une autre puce : leurs programmes et leurs broches ne sont pas repris ici.',
+ nano:'Nano classique, puce ATmega328P, 5 V. Les Nano Every, 33 et ESP32 sont d’autres cartes.',
+ mega:'Mega 2560 Rev3, puce ATmega2560.',tiny:'Puce ATtiny85 seule, boîtier à huit pattes.',
+ pico:'Raspberry Pi Pico, puce RP2040.',picow:'Pico W : comme la Pico, avec une puce radio. La LED passe par cette puce, pas par GP25.',
+ pico2:'Pico 2, puce RP2350.',pico2w:'Pico 2 W : comme la Pico 2, avec une puce radio.',
+ stm64:'NUCLEO-C031C6 (64 broches). Les autres Nucleo-64 ont d’autres fonctions sur les mêmes places.',
+ stm32:'NUCLEO-L031K6 (32 broches). Les autres Nucleo-32 ont d’autres fonctions sur les mêmes places.',
+ s3:'DevKitC-1 v1.0 : LED RVB sur GPIO 48. Sur la v1.1, elle est sur GPIO 38.',c6:'DevKitC-1 : LED RVB sur GPIO 8.'
+}
+const boardLink=t=>modelLinks[t]||(espModels[t]?'https://docs.espressif.com/projects/esp-dev-kits/en/latest/'+espModels[t][4]:({esp:sourceLinks[0],esp38:sourceLinks[0],uno:sourceLinks[1],nano:'https://docs.arduino.cc/hardware/nano/'})[t]||'')
+function boardVariant(t){
+ if(!pins[t])return ''
+ const count=k=>new Set(pins[t].filter(p=>pinCan(t,p,k)).map(p=>p.num??p.id)).size,rev=typeof modelVersions!=='undefined'&&modelVersions[t]?.r
+ const rows=[['Variante',boardVariants[t]||aliases[t]||catalog[t].name],['Niveau des broches',String(boardVoltage({type:t})).replace('.',',')+' V'],['Broches',pins[t].length+', dont '+count('adc')+' analogiques et '+count('pwm')+' avec PWM'],...(rev?[['Modèle du studio','révision '+rev.length]]:[])]
+ return elTable(['Carte représentée',''],rows.map(r=>r.map(esc)))+action('noteFns','Voir les fonctions des broches','chip')
+}
+const boardNoteFor=t=>({title:catalog[t].name,cpu:'Compare cette fiche à la carte que tu tiens : la variante change parfois la place d’une broche.',sim:['Le programme et les entrées et sorties','Les fonctions des broches du tableau ci-dessus'],not:['Le système et les logiciels du fabricant'],check:'Les autres limites sont dans la documentation du projet.',url:boardLink(t)})
 let noteBoard=''
 function boardNotePanel(){
  const mine=controller()?.type
- if(!boardNotes[noteBoard])noteBoard=boardNotes[mine]?mine:'s2'
- const n=boardNotes[noteBoard],list=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
- let body=pick('noteBoard','Carte',Object.entries(boardNotes).map(([k,v])=>[k,v.title]),noteBoard)+note(n.cpu)
+ if(!boardNotes[noteBoard]&&!models.includes(noteBoard))noteBoard=mine||'s2'
+ const n=boardNotes[noteBoard]||boardNoteFor(noteBoard),list=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'
+ let body=pick('noteBoard','Carte',[...models.map(k=>[k,boardNotes[k]?.title||catalog[k].name]),...Object.entries(boardNotes).filter(([k])=>!models.includes(k)).map(([k,v])=>[k,v.title])],noteBoard)+note(n.cpu)+boardVariant(noteBoard)
  if(n.roles)body+='<h3>Rôle des composants</h3>'+elTable(['Élément','Rôle'],n.roles.map(r=>r.map(esc)))
  body+='<h3>Reproduit par le simulateur</h3>'+list(n.sim)+'<h3>Pas reproduit</h3>'+list(n.not)+note(n.check)+
-  '<p>Source : <a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">documentation du fabricant</a></p>'
+  (n.url?'<p>Source : <a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">documentation du fabricant</a></p>':'')
  panel('Fiche de la carte',body,true)
+ if($('noteFns'))$('noteFns').onclick=()=>{const p=parts.find(p=>p.type===noteBoard);if(p){pinBoard=p.id;pinViewPanel()}else boardBrowser(noteBoard)}
  $('noteBoard').onchange=()=>{noteBoard=val('noteBoard');boardNotePanel()}
 }
 register('Montage','Fiche de la carte',boardNotePanel,'chip','carte périphériques rôle documentation limites source');

@@ -41,16 +41,16 @@ function pinRole(p,t){
  if(['GND','AGND'].includes(p.label))return 'Masse'
  if(['5V','VIN','3V3','VBUS'].includes(p.label))return 'Alimentation'
  if(p.num==null)return 'Autre'
- const n=p.num
- const adc=t==='x3'?n<=9:t==='xC3'?n<=5:t==='xC6'?n<=2:t==='stm64'?n>=16:['s3','s3cam','s2','s2m'].includes(t)?n>=1&&n<=20:t==='c3'?n<=5:t==='c6'?n<=6:t==='c5'?n>=1&&n<=6:t==='c61'?[1,3,4,5].includes(n):t==='h2'?n>=1&&n<=5:t==='mega'?n>=54:['uno','nano','stm64','stm32'].includes(t)?n>=14:t.startsWith('pico')?n>=26:t.startsWith('esp')?[32,33,34,35,36,39].includes(n):false
- return adc?'Analogique':'GPIO'
+ return pinCan(t,p,'adc')?'Analogique':'GPIO'
 }
+// Liaisons simulées d'une carte, lues dans les tables du moteur : l'écran suit ce que le studio sait faire.
+const simulatedRadios=t=>['GPIO','série',typeof wifiBoards!=='undefined'&&wifiBoards.has(t)&&'Wi-Fi',typeof bleBoards!=='undefined'&&bleBoards[t]&&'Bluetooth LE',typeof airBoards!=='undefined'&&airBoards.has(t)&&'Zigbee et Thread'].filter(Boolean).join(', ')
 function boardBrowser(first=controller()?.type||'esp',replaceId=null){
  const menu=models.map(t=>[t,catalog[t].name])
  const favorite=readStore('ocs-fav',[])
  panel(replaceId?'Remplacer la carte':'Explorer les cartes',pair(input('filterBoards','Recherche ou processeur'),input('minimum','Entrées analogiques min.',0,'number','min="0" max="40"'))+
  pair(pick('modelA','Modèle',menu,first),pick('modelB','Comparer avec',menu,first==='uno'?'esp':'uno'))+
- '<div id="comparison"></div>'+pair(pick('pinGroup','Mettre en évidence',['Toutes','Masse','Alimentation','Analogique','GPIO','PWM','I²C','SPI']),pick('naming','Libellés',['Broche','Position du profil','Code']))+
+ '<div id="comparison"></div>'+pair(pick('pinGroup','Mettre en évidence',['Toutes','Masse','Alimentation','Analogique','GPIO','PWM','I²C','SPI','Liaison série','Tactile','À éviter']),pick('naming','Libellés',['Broche','Position','Code']))+
  '<div id="explore"></div><p id="pinReadout" role="status">Survole ou touche une broche.</p><div id="rewire"></div>'+
  pair(action('commitModel',replaceId?'Appliquer':'Ajouter','plus','primary'),action('star','Favori','save'),action('fresh','Exemple','code'),action('custom','Importer','download')),true)
  $('custom').onclick=importProfile
@@ -60,24 +60,22 @@ function boardBrowser(first=controller()?.type||'esp',replaceId=null){
  $('commitModel').disabled=$('fresh').disabled=$('star').disabled=false
  const desc=k=>{
  const list=pins[k]
- return [catalog[k].name,aliases[k]||'Personnalisé',list.length,['uno','nano','mega','tiny','latte','delta'].includes(k)?'5 V':'3,3 V',list.filter(p=>pinRole(p,k)==='Analogique').length,'GPIO, série virtuelle','PWM, ADC simulés','OS, radio, USB absents']
+ return [catalog[k].name,aliases[k]||'Personnalisé',list.length,['uno','nano','mega','tiny','latte','delta'].includes(k)?'5 V':'3,3 V',list.filter(p=>pinRole(p,k)==='Analogique').length,simulatedRadios(k),/Wi-Fi|Bluetooth|Zigbee/.test(simulatedRadios(k))?'PWM, ADC, durées des radios':'PWM, ADC',Object.hasOwn(linuxI2c,k)?'Système d’exploitation et USB absents':'USB absent']
  }
  const left=desc(t),right=desc(other)
  const family=families.findIndex(([, ...ids])=>ids.includes(t))
  const url=modelLinks[t]||(espModels[t]?'https://docs.espressif.com/projects/esp-dev-kits/en/latest/'+espModels[t][4]:({nano:'https://docs.arduino.cc/hardware/nano/',pi4:'https://www.raspberrypi.com/documentation/computers/raspberry-pi.html',pi5:'https://www.raspberrypi.com/documentation/computers/raspberry-pi.html',orange3:'https://uelectronics.com/wp-content/uploads/2026/01/OrangePi_Zero3_H618_user-manual_v1.3.pdf#page=134'})[t]||sourceLinks[family])
- $('comparison').innerHTML='<table>'+['Carte','Profil','Positions','Niveau','ADC repérées','Disponibles','Simplifiés','Limites'].map((l,i)=>`<tr><th>${l}</th><td>${esc(left[i])}</td><td>${esc(right[i])}</td></tr>`).join('')+'</table>'+(url?`<a href="${url}" target="_blank" rel="noopener noreferrer">Référence de la famille · en ligne</a>`:'')
+ $('comparison').innerHTML='<table>'+['Carte','Profil','Positions','Niveau','ADC repérées','Simulé','Simplifié','Limites'].map((l,i)=>`<tr><th>${l}</th><td>${esc(left[i])}</td><td>${esc(right[i])}</td></tr>`).join('')+'</table>'+(url?`<a href="${url}" target="_blank" rel="noopener noreferrer">Référence de la famille · en ligne</a>`:'')
  const highlight=p=>{
  const g=val('pinGroup')
  if(g==='Toutes'||pinRole(p,t)===g)return true
- if(g==='PWM')return p.num!=null
- const set=t.startsWith('esp')?[[21,22],[5,18,19,23]]:['uno','nano'].includes(t)?[[18,19],[10,11,12,13]]:null
- return !!set&&set[g==='I²C'?0:1].includes(p.num)&&['I²C','SPI'].includes(g)
+ return pinCan(t,p,({PWM:'pwm','I²C':'i2c',SPI:'spi','Liaison série':'uart',Tactile:'touch','À éviter':'garde'})[g])
  }
- const readable=(p,i)=>val('naming')==='Broche'?p.name:val('naming')==='Code'?p.num??p.label:i+1
+ const readable=(p,i)=>val('naming')==='Broche'?p.name:val('naming')==='Code'?pinInCode(t,p)||p.label:pinSpot(t,p)
  $('explore').innerHTML=`<svg viewBox="${catalog[t].box}" class="drawing">${boardShape(t)+pins[t].map((p,i)=>`<g data-index="${i}" style="cursor:pointer" opacity="${highlight(p)?1:.28}">${headerArt(p)}${dot(p.x,p.y,7,highlight(p)?'#7952ef':'#555')}${txt(p.x,p.y+2.6,String(readable(p,i)).length<=3?readable(p,i):i+1,7)}</g>`).join('')}</svg>`
  $('explore').onpointerover=$('explore').onclick=e=>{
  const i=e.target.closest('[data-index]')?.dataset.index,p=pins[t][i]
- if(p)$('pinReadout').textContent=readable(p,+i)+' · '+p.name+' · '+pinRole(p,t)
+ if(p)$('pinReadout').textContent=readable(p,+i)+' · '+p.name+' · '+(pinJobs(t,p).map(j=>j.text).join(', ')||pinRole(p,t))
  }
  $('pinReadout').textContent='Survole ou touche une broche. Les positions suivent le dessin simulé.'
  $('star').classList.toggle('primary',favorite.includes(t))

@@ -1,7 +1,7 @@
 // Accueil : canevas vide, exemples et aperçus. Aucun exemple n'est chargé sans demande.
 const blankSources={'sketch.ino':'void setup() {\n  \n}\n\nvoid loop() {\n  delay(50);\n}','main.py':'from machine import Pin\nfrom time import sleep_ms\n\nwhile True:\n    sleep_ms(50)'}
 function blankProject(name='Nouveau projet'){return {name,parts:[],wires:[],files:{...blankSources},activeFile:'sketch.ino'}}
-const exampleLevels=['Débutant','Intermédiaire']
+const exampleLevels=['Débutant','Intermédiaire','Avancé']
 // Chaque exemple est construit au clic, puis copié dans un projet séparé.
 function exampleList(){
  const both='MicroPython et C++',esp=n=>()=>exampleProject(n)

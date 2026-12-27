@@ -29,7 +29,7 @@ function notice(text){if($('notice'))$('notice').textContent=text;else toast(tex
 function closePanel(){$('popup')?.close()}
 const tag=p=>{
  if(!p)return '?'
- const prefix=({led:'D',res:'R',button:'SW',half:'BB',full:'BB',capacitor:'C',diode:'DR',inductor:'L'})[p.type]||(isBoard(p)?'U':p.type.toUpperCase())
+ const prefix=({led:'D',res:'R',button:'SW',half:'BB',full:'BB',capacitor:'C',diode:'DR',inductor:'L',touchPad:'TS'})[p.type]||(isBoard(p)?'U':p.type.toUpperCase())
  const same=parts.filter(o=>isBoard(p)?isBoard(o):o.type===p.type)
  return prefix+(same.indexOf(p)+1)
 }
@@ -37,7 +37,7 @@ const partLabel=p=>tag(p)+' · '+catalog[p.type].name
 function pinLabel(ref){
  const [id,key]=ref.split(':'),p=part(id)
  const pin=p&&layoutPins(p).find(a=>a.id===key)
- return pin?tag(p)+' · '+(pin.name||key):ref
+ return pin?tag(p)+' · '+(typeof pinTitle==='function'?pinTitle(p,pin):pin.name||key):ref
 }
 function backToCanvas(){
  document.body.classList.remove('focusCode','hideLib')
@@ -134,7 +134,7 @@ function initWorkshop(){
  register('Simulation','Mesures et chronologie',measurePanel,'wave','capture CSV sondes signaux SPI I2C')
  register('Programme','Gérer ou importer des fichiers',manageFiles,'code','renommer archiver')
  register('Programme','Recherche et renommage',replacePanel,'search','remplacer variable')
- register('Programme','Débogage et variables',debugPanel,'code','arrêt')
+ register('Programme','Débogueur',debugPanel,'bug','débogage arrêt point condition variables surveillance pile appels pas à pas')
  register('Programme','Exemples de code',examplesPanel,'book','bibliothèques')
  register('Programme','Exporter les sources ZIP',zipCode,'download')
  register('Apprentissage','Exercices et pannes',lessonPanel,'book','aide exercice guidé étape vérifier indice progression diagnostic carte multimètre panne reprendre bilan premier montage points de contrôle')

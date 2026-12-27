@@ -239,7 +239,7 @@ function exercisePanel(){
   '<div class="exoCards">'+exerciseList.map(e=>{
    const s=saved[e.id],steps=exerciseOf(e.id).steps.length,state=s?(s.exo.step>=s.total?'Terminé':'Étape '+(s.exo.step+1)+' sur '+s.total):''
    return '<article class="exoCard"><h3>'+esc(e.name)+'</h3><p>'+esc(e.about)+'</p><small>'+esc(levelNames[e.level]+' · '+steps+' étapes · '+e.minutes+' min environ'+(e.faults?' · panne au hasard':''))+'</small>'+
-    (state?'<p class="exoProgress">'+esc(state)+'</p>':'')+'<div class="pair">'+(s?action('exoResume'+e.id,s.exo.step>=s.total?'Revoir':'Reprendre','play','primary'):'')+action('exoNew'+e.id,s?'Recommencer':'Commencer',s?'undo':'play',s?'':'primary')+'</div></article>'
+    (state?'<p class="exoProgress">'+esc(state)+'</p>':'')+'<div class="pair">'+(s?action('exoResume'+e.id,s.exo.step>=s.total?'Revoir':'Reprendre','play','primary').replace('<button','<button aria-label="'+esc((s.exo.step>=s.total?'Revoir':'Reprendre')+' · '+e.name)+'"'):'')+action('exoNew'+e.id,s?'Recommencer':'Commencer',s?'undo':'play',s?'':'primary').replace('<button','<button aria-label="'+esc((s?'Recommencer':'Commencer')+' · '+e.name)+'"')+'</div></article>'
   }).join('')+'</div>'+
   '<h3>Sur ce montage</h3>'+note('Crée une panne dans une copie, puis répare-la. Ou écris tes propres points de contrôle pour quelqu’un d’autre.')+
   '<div class="pair">'+action('faultWire','Débrancher un fil','wire')+action('faultLED','Inverser la LED','rotate')+action('faultPin','Décaler d’une broche','chip')+'</div>'+

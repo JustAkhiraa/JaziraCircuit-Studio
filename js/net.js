@@ -155,6 +155,8 @@ function station(lan,owner,number){
  return s
 }
 const emit=(s,t,id,info={})=>{s.events.push({t,id,info})}
+// Instant du dernier message reçu par une carte : il peut la sortir de sa veille légère.
+function netHeard(lan,owner,t){const s=lan.stations.get(owner);if(s)s.heard=t}
 const linked=s=>s.phase==='linked'
 const reachable=s=>s.phase==='linked'&&s.ap.on&&!s.cut
 const visible=(s,ap)=>ap.on&&!s.cut&&ap.rssi>-92&&ap.owner!==s.owner
@@ -330,7 +332,7 @@ function tcp(lan,owner,host,port,t){
   c.post(side,{data},u,v=>{
    c.wait[to].set(seq,data)
    while(c.wait[to].has(c.due[side])){const d=c.wait[to].get(c.due[side]);c.wait[to].delete(c.due[side]++);c.rx[to].push({t:v,data:d});if(d===null)c.shut[side]??=v}
-   c.on[to]?.(v)
+   netHeard(lan,c.ends[to],v);c.on[to]?.(v)
   })
   return true
  }
@@ -379,7 +381,7 @@ function tcp(lan,owner,host,port,t){
     if(c.state!=='opening')return
     if(!door)return fail('connexion refusée',w)
     c.state='open';c.t1=w
-    if(typeof door==='object')door.queue.push(c)
+    if(typeof door==='object'){door.queue.push(c);netHeard(lan,c.ends[1],w)}
     else{c.kind=door;(door==='http'?httpService:door==='mqtt'?mqttService:gateService)(lan,c,target)}
    })
   })
@@ -516,7 +518,7 @@ function udpSend(lan,owner,host,port,data,t,fromPort){
  const own=s.ap?.owner?s.ip:linked(s)?s.ip:s.soft?.net.gateway
  for(const o of goals){
   const f=o===s?{lost:false,ms:.2}:fate(lan,owner+'>'+o.owner+':udp'+port,t)
-  if(!f.lost&&(o===s||reachable(s)||s.soft))lan.at(t+f.ms,u=>{if(o===s||reachable(o)||o.soft)lan.udp.get(o.owner+':'+port)?.queue.push({t:u,data,ip:own,port:fromPort||port})})
+  if(!f.lost&&(o===s||reachable(s)||s.soft))lan.at(t+f.ms,u=>{if(o===s||reachable(o)||o.soft){lan.udp.get(o.owner+':'+port)?.queue.push({t:u,data,ip:own,port:fromPort||port});o.heard=u}})
  }
  log(lan,{t,owner,proto:'UDP',dest:host+':'+port,what:data.length+' octets',status:goals.length||to?.kind==='ntp'?'envoyé':'personne n’écoute',out:data.length})
  return true
@@ -531,7 +533,7 @@ function espNowSend(lan,owner,mac,data,size,t,done){
   // Un envoi vers une seule carte est confirmé, et répété si besoin. Un envoi à toutes ne l'est pas.
   for(let n=0;n<(all?1:8)&&ms==null;n++){const f=fate(lan,owner+'>'+o.owner+':now',t);if(!f.lost)ms=2+n*2}
   if(ms==null)continue
-  ok=true;lan.at(t+ms,u=>o.now.queue.push({t:u,mac:s.mac,data,size}))
+  ok=true;lan.at(t+ms,u=>{o.now.queue.push({t:u,mac:s.mac,data,size});o.heard=u})
  }
  lan.at(t+(ok?3:18),u=>done?.(u,ok))
  log(lan,{t,owner,proto:'ESP-NOW',dest:mac,what:size+' octets',status:ok?'reçu':'',error:ok?'':goals.length?'carte sur un autre canal, coupée ou message perdu':'aucune carte à cette adresse',ms:ok?3:18,out:size})

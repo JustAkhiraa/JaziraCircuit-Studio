@@ -177,3 +177,17 @@ Le [journal de vérification](../Natif/README.md) distingue les deux diagnostics
 - MPU6050 : il démarre en veille, registre 0x6B à 0x40. Il rend 0 tant que le programme ne l'a pas réveillé.
 - Pilote pas à pas : durées minimales de la [fiche de l'A4988](https://www.allegromicro.com/en/products/motor-drivers/brush-dc-motor-drivers/a4988). Sur une Uno, l'impulsion de deux `digitalWrite()` dure 3,2 µs, mesurée sur un croquis compilé avec le cœur AVR 1.8.8.
 - Aucune vraie carte Linux, aucun vrai moteur et aucun vrai condensateur n'ont servi à comparer.
+
+## Version 0.14.0 · 24 décembre 2026
+
+- Consommation des ESP32 : fiches techniques d'Espressif, [ESP32](https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf) v5.3, S2 v1.9, S3 v2.2, C3 v2.5, C5 v1.5, C6 v1.6 et H2 v1.3. Courants typiques de la puce seule, à 25 °C.
+- Consommation et registres des cartes AVR : fiches Microchip DS40002061B (ATmega328P) et DS40002211A (ATmega2560), fichiers d'en-tête d'avr-libc, et `pins_arduino.h` du cœur arduino:avr 1.8.8.
+- Pico et Pico 2 : fiches de Raspberry Pi, mesures prises sur l'entrée VBUS. Veille en MicroPython : [ports/rp2/modmachine.c](https://github.com/micropython/micropython/blob/master/ports/rp2/modmachine.c).
+- Registres AVR : douze valeurs identiques entre un croquis interprété et le même programme compilé avec avr-g++ (`tests/registres-uno/`).
+- Touches tactiles : `esp32-hal-touch-ng.c` et `touch_sensor_channel.h` du cœur ESP32 3.3.12, `machine_touchpad.c` de MicroPython. Les valeurs lues sont rondes, pas mesurées.
+- Entrées ADC2 de l'ESP32 indisponibles avec le Wi-Fi : `esp32-hal-adc.c` 3.3.12.
+- Fonctions des broches : tableaux des GPIO du guide [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/gpio.html), « Boot Mode Selection » d'esptool, `pins_arduino.h` des cœurs Arduino.
+- Orange Pi Zero 3 : [pilote Linux du H616](https://github.com/torvalds/linux/blob/master/drivers/pinctrl/sunxi/pinctrl-sun50i-h616.c).
+- Bibliothèques Arduino : comportements relevés dans le code public de Keypad 3.1.1, Bounce2 2.71.0, Stepper 1.1.3, AccelStepper 1.64.0, Encoder 1.4.4, OneWire 2.3.8, DallasTemperature 4.1.0, HX711 0.7.5, RTClib 2.1.4, Adafruit MPU6050 2.2.9, Adafruit BMP085 1.2.4, IRremote 4.7.1, FastLED 3.10.10, LedControl 1.0.6, MD_MAX72XX 3.5.1 et LowPower_LowPowerLab 2.2.0. Le code du studio est écrit à part.
+- Couleurs de FastLED : résultats du vrai code, compilé sur l'ordinateur (`tests/fastled-cas.json`). Classes, héritage, opérateurs et `template` : sorties comparées à clang (`tests/cpp-classes.json`).
+- Aucune vraie carte n'a servi à comparer la veille, la consommation et les touches tactiles.

@@ -55,9 +55,15 @@ function checkWiring(net,report){
  }
  }
  const add=k=>{if(uses.has(k))uses.set(k,uses.get(k)+1)}
- for(const [a,b] of wires){add(a);add(b)}
- for(const p of parts)if(!p.explicitOnly&&socketTypes.includes(p.type))for(const q of layoutPins(p))add(sockets.get(position(p,q.x,q.y).join()))
- for(const [key,n] of uses)if(n>1)report(part(key.split(':')[0]),'Trou '+key.split(':')[1]+' occupé '+n+' fois.')
+ const legs=new Map()
+ for(const p of parts)if(!p.explicitOnly&&socketTypes.includes(p.type))for(const q of layoutPins(p)){const hole=sockets.get(position(p,q.x,q.y).join());add(hole);if(hole)legs.set(p.id+':'+q.id,hole)}
+ // Un fil entre une patte et le trou où elle est déjà plantée (montage importé) est le même contact.
+ for(const [a,b] of wires)if(legs.get(a)!==b&&legs.get(b)!==a){add(a);add(b)}
+ for(const [key,n] of uses)if(n>1){
+  // Le nom écrit sur la plaque, pas le repère interne.
+  const [id,hole]=key.split(':'),p=part(id)
+  report(p,'Trou '+(pins[p.type].find(q=>q.id===hole)?.name||hole)+' occupé '+n+' fois.')
+ }
 }
 function modelMetrics(m,net){
  const rows=[],cfg=net.config,dt=Math.max(0,m.now-(m.thermalAt||0))

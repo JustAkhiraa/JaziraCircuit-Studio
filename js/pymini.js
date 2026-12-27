@@ -6311,6 +6311,7 @@
       for (const n of liste) {
         if (!n || typeof n !== "object") continue;
         n.fichier = fichier;
+        if (o.ligne && n.l) o.ligne(fichier, n.l);
         for (const cle of ["corps", "sinon", "essai", "enfin"]) if (Array.isArray(n[cle])) marquer(n[cle], fichier);
         for (const b of n.sinonsi || []) marquer(b.corps, fichier);
         for (const c of n.prises || []) marquer(c.corps, fichier);
@@ -6385,6 +6386,20 @@
           remettre: (c) => { pile.push(...c[0]); enTraitement.push(...c[1]); },
         },
         globales: global,
+        /* JaziraCircuit : le débogueur lit les variables et les expressions
+           pendant un arrêt. La portée du haut est celle de l'appel en cours. */
+        portees: () => pile.slice().reverse().map((e) => e.vars),
+        lire(texte, rang) {
+          const e = rang < pile.length ? pile[pile.length - 1 - rang] : env;
+          const st = analyser(lire(texte));
+          if (st.length !== 1 || st[0].k !== "expression") throw new ErreurPy("Une expression est attendue.", 1);
+          return evaluer(st[0].e, e);
+        },
+        arbre: (texte) => analyser(lire(texte)),
+        changer(texte, rang) {
+          const e = rang < pile.length ? pile[pile.length - 1 - rang] : env;
+          for (const st of analyser(lire(texte))) executerInstruction(st, e);
+        },
       };
     }
     if (o.pas) return demarrer();

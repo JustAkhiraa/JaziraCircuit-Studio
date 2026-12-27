@@ -5,7 +5,7 @@ const viewKey='ocs-vue'
 const viewNames={montage:'Câblage',schema:'Schéma',code:'Code',serie:'Moniteur série',instruments:'Instruments'}
 const viewTools={reseau:'Réseau Wi-Fi et services',analyseur:'Analyseur logique',brochage:'Brochage des composants',blocs:'Blocs reliés au texte et temps par fonction',fiche:'Nomenclature et câblage',verification:'Vérifier le montage',broches:'État des broches',mesures:'Mesures et chronologie',rapport:'Rapport de diagnostic'}
 // Commandes proposées en lecture seule : regarder, mesurer, essayer. Le reste demande une copie.
-const viewActions=new Set([...Object.values(viewTools),'Bluetooth et téléphone virtuel','Zigbee et Thread','Écran en grand','Mémoire du badge','Fichiers de la carte','Liaisons série','Fiche de la carte','Continuité entre deux bornes','Longueur des fils','Point de repos avant le programme','Charge d’un condensateur (RC)','Pont diviseur avec une charge','Effet de l’instrument de mesure','Seuils logiques des entrées','Moteurs sous charge','Pannes pendant la simulation','Courbe attendue et tolérance','Redémarrer','Débogage et variables','Exporter les sources ZIP','Mes projets','Exemples de montages','Confort et accessibilité','Écran et zones sûres','Catalogue des modèles','Version et mode hors ligne','Modules et firmwares Wokwi','Galerie et mesures Wokwi','Exemples Uno et essais comparés','Ordinateur hôte et microcontrôleur (LattePanda)','Commandes sur un deuxième écran'])
+const viewActions=new Set([...Object.values(viewTools),'Bluetooth et téléphone virtuel','Zigbee et Thread','Écran en grand','Mémoire du badge','Fichiers de la carte','Liaisons série','Fiche de la carte','Continuité entre deux bornes','Longueur des fils','Point de repos avant le programme','Charge d’un condensateur (RC)','Pont diviseur avec une charge','Effet de l’instrument de mesure','Seuils logiques des entrées','Moteurs sous charge','Pannes pendant la simulation','Courbe attendue et tolérance','Redémarrer','Débogueur','Broches par fonction','Exporter les sources ZIP','Mes projets','Exemples de montages','Confort et accessibilité','Écran et zones sûres','Catalogue des modèles','Version et mode hors ligne','Modules et firmwares Wokwi','Galerie et mesures Wokwi','Exemples Uno et essais comparés','Ordinateur hôte et microcontrôleur (LattePanda)','Commandes sur un deuxième écran'])
 
 // ── Texte du lien ──────────────────────────────────────────────────────
 const to64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')}
@@ -195,16 +195,16 @@ function viewPanel(){
   pick('vlTool','Écran ouvert en plus',[['','Aucun'],...Object.entries(viewTools)],'')+'<div id="vlPieceBox"></div></div>'+
   input('vlText','Consigne affichée en haut','','text','maxlength="200" placeholder="Appuie sur le bouton et regarde la LED."')+
   (web?'':pick('vlBase','Adresse du studio',[[appSite,'Site public'],[here,'Cette page, sur cet ordinateur']],appSite))+
-  '<label>Lien<textarea id="vlLink" rows="4" readonly spellcheck="false"></textarea></label><p id="vlSize" role="status"></p>'+
+  '<div id="vlSecrets"></div><label>Lien<textarea id="vlLink" rows="4" readonly spellcheck="false"></textarea></label><p id="vlSize" role="status"></p>'+
   '<div class="pair">'+action('vlCopy','Copier le lien','wire','primary')+action('vlTry','Essayer ici','play')+'</div>'+action('vlFile','Télécharger l’instantané (fichier)','download')+
-  '<div id="vlSecrets"></div>'+note('Le montage est écrit dans le lien lui-même, après le signe #. Aucun serveur ne le reçoit. Un lien envoyé ne peut pas être repris.'),true)
+  note('Le montage est écrit dans le lien lui-même, après le signe #. Aucun serveur ne le reçoit. Un lien envoyé ne peut pas être repris.'),true)
  let turn=0,current=''
  const other=()=>val('vlWhat')?exampleList().find(e=>e.id===val('vlWhat')).make():null
  function fill(){
   const d=other(),list=d?Object.keys(validateProject(d).files):names,active=d?d.activeFile:activeFile
   $('vlFileBox').innerHTML=pick('vlName','Fichier montré',list,active)
   $('vlPieceBox').innerHTML=pick('vlPiece','Pièce mise en avant',[['','Aucune'],...(d?d.parts.map(p=>[p.id,p.id+' · '+(catalog[p.type]?.name||p.type)]):parts.map(p=>[p.id,partLabel(p)]))],'')
-  $('vlSecrets').innerHTML=!d&&secrets.length?'<p>'+esc('Caché dans la copie : '+secrets.map(s=>s.name).join(', ')+'. ')+'Relis la copie avant de l’envoyer : le studio peut manquer une valeur.</p>'+action('vlSecretList','Voir les valeurs cachées','eye'):''
+  $('vlSecrets').innerHTML=!d&&secrets.length?'<p>'+esc('Caché dans la copie : '+secrets.map(s=>s.label||s.name).join(', ')+'. ')+'Relis la copie avant de l’envoyer : le studio peut manquer une valeur.</p>'+action('vlSecretList','Voir les valeurs cachées','eye'):''
   if($('vlSecretList'))$('vlSecretList').onclick=sharePanel
   for(const id of ['vlName','vlPiece'])$(id).onchange=build
   build()

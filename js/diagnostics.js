@@ -7,6 +7,7 @@ function openTool(id){
  $('scopeView').hidden=id!=='scope'
  if(id==='serial')serialDisplay(true)
  if(id==='scope'){probeOptions();plot()}
+ if($('debugDock'))$('debugDock').hidden=id!=='program'
  if(id==='program')code.focus()
 }
 function diagnosticTools(){
@@ -36,11 +37,12 @@ function diagnosticTools(){
  vm.rx+=text+'\n'
  if(typeof receiveTrace==='function')receiveTrace(text+'\n')
  vm.log.push({t:vm.now,text:'› '+text+'\n'})
+ if(typeof recordText==='function')recordText(text)
  $('command').value=''
  serialDisplay(true)
  }
  $('measure').onchange=()=>{probeOptions();plot()}
- for(const id of ['ch1','ch2','duration','probe','trace'])$(id).onchange=plot
+ for(const id of ['ch1','ch2','duration','probe','trace'])$(id).onchange=()=>{$(id).dataset.picked='1';plot()}
  probeOptions()
 }
 function serialDisplay(force=false){
@@ -75,12 +77,15 @@ function probeOptions(){
  const gpios=board?pins[board.type].filter(p=>p.num!=null).map(p=>[p.num,typeof traceLabels!=='undefined'&&traceLabels[p.num]?traceLabels[p.num]+' ('+p.num+')':'GPIO '+p.num]):[]
  const leds=parts.filter(p=>p.type==='led').map((p,i)=>[p.id,'LED '+(i+1)])
  function fill(id,items,fallback){
- let el=$(id),value=el.value||fallback
+ let el=$(id),value=el.dataset.picked&&el.value||fallback
  el.innerHTML=items.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')
  if(items.some(([v])=>String(v)===String(value)))el.value=value
  }
- fill('ch1',gpios,lab.exercise!=null?15:4);fill('ch2',gpios,lab.exercise!=null?4:18)
- fill('probe',$('measure').value==='V'?gpios:leds,lab.exercise!=null?15:4)
+ // Tant que rien n'est choisi, les instruments regardent les broches reliées par un fil.
+ const wired=board?[...new Set(wires.flatMap(w=>w.slice(0,2)))].filter(r=>r.startsWith(board.id+':')).map(r=>pins[board.type].find(p=>board.id+':'+p.id===r)?.num).filter(n=>n!=null):[]
+ const first=(n,i)=>lab.exercise!=null||!wired.length||wired.includes(n)?n:wired[i]??wired[0]
+ fill('ch1',gpios,first(lab.exercise!=null?15:4,0));fill('ch2',gpios,first(lab.exercise!=null?4:18,1))
+ fill('probe',$('measure').value==='V'?gpios:leds,first(lab.exercise!=null?15:4,0))
 }
 function updateProbes(){
  if(!vm)return

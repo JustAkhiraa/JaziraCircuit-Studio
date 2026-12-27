@@ -65,3 +65,83 @@ dialog hr{border:0;border-bottom:1px solid var(--line);margin:6px}
 .executed{background:var(--wash);outline:1px solid var(--accent)}
 #files button:hover{color:var(--accent)}
 #stage .pin:hover{cursor:crosshair}
+/* Débogueur : marques dans la marge et suivi sous le code (js/debugger-panel.js). */
+#lines .bpIf{box-shadow:inset 4px 0 var(--lit)}
+#lines .bpOff{color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
+#debugDock{flex:0 1 auto;max-height:52%;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line);background:var(--base);font-size:12.5px}
+.dbgBar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:2px;padding:4px 8px;background:var(--base);border-bottom:1px solid var(--line)}
+.dbgBar button{min-width:34px;height:34px;padding:0 8px}
+.dbgBar button:disabled{opacity:.45}
+#dbgWhy{flex:1;min-width:0;margin:0 6px;color:var(--soft);line-height:1.35;overflow-wrap:anywhere}
+.dbgBody{padding:4px 12px 10px}
+.dbgPart>summary{padding:7px 0;color:var(--dim);font-weight:550;cursor:pointer}
+.dbgItem,.dbgItem>summary{display:flex;align-items:baseline;gap:8px;min-height:28px;padding:3px 0;min-width:0}
+details.dbgItem{display:block;padding:0}
+.dbgItem>summary{cursor:pointer;list-style-position:inside}
+.dbgItem .dbgItem{padding-left:14px}
+.dbgName{flex:none;max-width:45%;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--fn)}
+.dbgValue{flex:1;min-width:0;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--fg);overflow-wrap:anywhere;text-align:left}
+button.dbgValue{height:auto;min-height:28px;padding:2px 6px;margin:-2px -6px;justify-content:flex-start;white-space:normal;border-bottom:1px dashed var(--line);border-radius:4px}
+.dbgNew{flex:none;padding:1px 6px;border-radius:9px;background:var(--wash);color:var(--accent);font-size:11px}
+.dbgWatch{display:flex;align-items:flex-start;gap:4px}
+.dbgWatch>.dbgItem{flex:1}
+.dbgWatch>button{flex:none;min-width:30px;height:28px;padding:0 6px}
+.dbgBad .dbgValue{color:var(--dim)}
+.dbgForm{display:flex;gap:6px;flex:1;min-width:0;margin:4px 0}
+.dbgForm input{flex:1;min-width:0;height:34px}
+.dbgCall{display:flex;width:100%;height:auto;min-height:32px;padding:4px 8px;justify-content:space-between;gap:10px;border-radius:6px}
+.dbgCall small{color:var(--dim)}
+.dbgCall[aria-pressed=true]{background:var(--wash);color:var(--accent)}
+.dbgHint{margin:4px 0;color:var(--dim)}
+.dbgCode{margin:8px 0;padding:6px 0;border-radius:6px;background:var(--raise);font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.dbgCode span{display:inline-block;width:34px;padding-right:10px;text-align:right;color:var(--dim)}
+.dbgStop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.dbgStop .tick{flex:1 1 220px;min-width:0}
+.dbgStop .tick span{display:grid;gap:2px;min-width:0}
+.dbgStop code{overflow-wrap:anywhere;color:var(--soft);font-size:12px}
+.dbgStop small{color:var(--dim)}
+.dbgStop .pair{flex:none}
+@media(max-width:1010px){.dbgBar button{min-width:44px;height:44px}.dbgItem,.dbgItem>summary,button.dbgValue,.dbgCall{min-height:44px;align-items:center}.dbgWatch>button{min-width:44px;height:44px}.dbgForm input,.dbgForm button{height:44px;font-size:16px}.dbgPart>summary{padding:13px 0}#debugDock{max-height:58%}}
+@media(max-width:480px),(max-width:1010px) and (max-height:500px){.dbgBar{flex-wrap:wrap}#dbgWhy{order:9;flex:1 0 100%;margin:2px 6px 4px}#dbgSet{margin-left:auto}}
+@media(min-width:541px) and (max-width:1010px) and (max-height:500px){
+ /* Paysage bas : le code à gauche, le suivi à droite. */
+ body.showCode.debugging #right{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tabs files" "work dock" "bench foot"}
+ #right #debugDock{grid-area:dock;max-height:none;border-top:0;border-left:1px solid var(--line)}
+}
+/* Petit téléphone : pendant un arrêt, le pied du code laisse sa place. */
+@media(max-width:540px) and (max-height:680px){body.debugging #editorFoot{display:none}body.debugging #editor{padding-top:4px}#debugDock{max-height:46%}}
+/* Essais automatiques (js/scenario-panel.js). */
+.scnTools{display:flex;align-items:flex-end;gap:6px}
+.scnTools>button:not(.action){min-width:44px;height:44px}
+.scnList{list-style:none;margin:6px 0;padding:0}
+.scnList li{display:flex;align-items:center;gap:8px 12px;padding:6px 0;border-bottom:1px solid var(--line);min-height:44px}
+.scnList li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.scnList li small{display:block;color:var(--dim)}
+.scnList li>button{flex:none;min-width:44px;height:44px}
+.panel .scnTime{display:flex;flex-direction:row;align-items:center;gap:6px;flex:none;color:var(--dim)}
+.panel .scnTime input{width:88px}
+.scnMark{flex:none;min-width:54px;padding:2px 8px;border-radius:9px;text-align:center;font-size:12px}
+.scnList .good .scnMark{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.scnList .bad .scnMark{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+.scnSum{display:flex;align-items:center;gap:8px;font-weight:600}
+.scnSum.good{color:var(--green)}
+.scnSum.bad{color:var(--danger)}
+.scnText summary{padding:12px 0;cursor:pointer;color:var(--soft)}
+.scnPhrase{padding:10px 12px;border-radius:8px;background:var(--raise)}
+.scnGo{margin-top:12px}
+.scnTop{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px}
+.panel .scnTop>label{flex:1 1 200px;min-width:0}
+.scnTools{flex:1 1 auto}
+.panel .scnTools .action{width:auto;flex:1 0 auto}
+.scnTools .action span{white-space:nowrap}
+@media(max-width:540px){.scnList li{gap:6px 8px}.panel .scnTime{gap:4px}.panel .scnTime input{width:70px;padding-inline:8px}ul.scnList li{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px}ul.scnList li .scnMark{grid-column:1/-1;justify-self:start}}
+/* Fonctions des broches et lignes d'un faisceau */
+.pinJob{display:inline-block;margin:1px 2px 1px 0;padding:1px 6px;border:1px solid var(--job);border-radius:6px;font-size:12px;line-height:1.5;white-space:normal}
+.pinJob.main{background:var(--job);color:#fff}
+.bundleList{list-style:none;margin:0 0 10px;padding:0}
+.bundleList li{display:grid;grid-template-columns:14px minmax(0,1fr) 44px;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.bundleList small{display:block;color:var(--muted)}
+.bundleList small.warn{color:var(--danger,#b42318)}
+.swatch{width:14px;height:14px;border-radius:4px;border:1px solid #0003}
+/* Sur téléphone, les fonctions passent sous le nom de la broche. */
+@media(max-width:600px){.pinTable table,.pinTable tbody{display:block}.pinTable tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}.pinTable tr:first-child{display:none}.pinTable .elTable td{display:block;padding:0;border:0}.pinTable td:first-child{font-weight:600}.pinTable td:nth-child(2){color:var(--muted)}.pinTable td:nth-child(3)::before{content:'code ';color:var(--muted)}.pinTable td:last-child{grid-column:1/-1}}

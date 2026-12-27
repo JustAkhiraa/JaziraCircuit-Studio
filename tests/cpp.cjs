@@ -10,6 +10,8 @@ const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[.
 const cases=JSON.parse(readFileSync(join(__dirname,'cpp-cas.json'),'utf8')),carte=JSON.parse(readFileSync(join(__dirname,'carte-s3.json'),'utf8'))
 // Fonctions anonymes, std::function et static_cast : sorties de clang, produites par outils/cpp-captures.py.
 cases.push(...JSON.parse(readFileSync(join(__dirname,'cpp-captures.json'),'utf8')))
+// Modèles, opérateurs, héritage, surcharges et bibliothèque standard : outils/cpp-classes.py.
+cases.push(...JSON.parse(readFileSync(join(__dirname,'cpp-classes.json'),'utf8')))
 runInNewContext(source+"\n;let code={value:''},io;("+verify.toString()+')(cases,carte)',{cases,carte,assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
 
 function verify(cases,carte){

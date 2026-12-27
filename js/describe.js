@@ -4,7 +4,7 @@
 // Fonction de chaque type de pièce, en une phrase courte.
 const partRoles={
  led:'diode électroluminescente : s’allume quand le courant va de A vers K',rgb:'LED trois couleurs, rouge, vert et bleu',bar:'barre de dix LED',
- res:'résistance : limite le courant',capacitor:'condensateur : stocke une charge et lisse une tension',diode:'diode : laisse passer le courant de A vers K seulement',inductor:'bobine : s’oppose aux changements brusques du courant',
+ res:'résistance : limite le courant',touchPad:'touche tactile : une surface de cuivre qui sent le doigt',capacitor:'condensateur : stocke une charge et lisse une tension',diode:'diode : laisse passer le courant de A vers K seulement',inductor:'bobine : s’oppose aux changements brusques du courant',
  button:'bouton poussoir : relie ses deux côtés tant qu’il est appuyé',smallButton:'petit bouton poussoir : relie ses deux côtés tant qu’il est appuyé',toggle:'interrupteur à deux positions',dip:'huit petits interrupteurs',
  pot:'potentiomètre : donne sur SIG une tension réglable',slider:'potentiomètre linéaire : donne sur SIG une tension réglable',stick:'joystick : deux tensions réglables et un bouton',encoder:'encodeur rotatif : compte les crans',keypad:'clavier de seize touches',
  dht:'capteur de température et d’humidité',ds:'sonde de température numérique',ntc:'thermistance : sa résistance suit la température',ldr:'photorésistance : capteur de lumière',sonar:'capteur de distance à ultrasons',motion:'détecteur de mouvement infrarouge',gas:'capteur de gaz',
@@ -49,6 +49,7 @@ function partState(p,lit={}){
  }
  if(p.type==='res')list.push(p.value>=1000?(p.value/1000).toLocaleString('fr-FR')+' kΩ':p.value+' Ω')
  if(roleTypes.bouton.includes(p.type))list.push(pressed.has(p.id)?'appuyé':'relâché')
+ if(p.type==='touchPad')list.push(pressed.has(p.id)?'touchée':'sans doigt')
  if(['pot','slider'].includes(p.type))list.push('position '+(p.value??50)+' %')
  if(vm?.tips?.has(p.id))list.push(vm.tips.get(p.id))
  if(['lcd','lcd20','lcdParallel','lcdWide','tm','tmDP'].includes(p.type)&&vm?.screens?.has(p.id)){const seen=vm.screens.get(p.id).filter(s=>s.trim()).map(s=>'« '+s.trim()+' »');list.push(seen.length?'affiche '+seen.join(' puis '):'n’affiche rien')}

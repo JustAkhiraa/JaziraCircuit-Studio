@@ -7,7 +7,7 @@
 #tryButton .i{width:12px}
 #tryButton kbd{font-size:10px;color:inherit;margin-left:10px;border-color:currentColor}
 #tryButton:hover,#tryButton.holding,#trial.holding{background:var(--accent);color:var(--base)}
-.testing #stage .switch:not(.pushed) .cap{stroke:#a78bfa;stroke-width:3px}
+.testing #stage .switch:not(.pushed) :is(.cap,.copper){stroke:#a78bfa;stroke-width:3px}
 #stage .cap,#stage .device .shine{transition:transform .1s,opacity .12s}
 #guide{position:absolute;bottom:78px;left:50%;transform:translateX(-50%);white-space:normal;display:flex;align-items:center;gap:9px;justify-content:center;flex-wrap:wrap;width:max-content;max-width:95%;padding:6px 8px 6px 13px;background:#252632;color:#fff;border-radius:10px;box-shadow:var(--shadow);font-size:13px;line-height:1.45;z-index:5}
 #guide>span{max-width:36ch;flex:1 1 140px}
@@ -48,8 +48,6 @@
 :root{--danger:#ff8b96}
 :root.light{--danger:#a22237}
 #canvas:has(#guide:not([hidden])) #toast{display:none}
-#guide.problem{bottom:15px;max-width:calc(100% - 425px)}
-@media(max-width:1350px){
- #guide.problem{bottom:76px;max-width:95%}
-}
+/* Au-dessus de la barre du zoom : le message ne recouvre aucun bouton. */
+#guide.problem{bottom:76px;max-width:95%}
 #stage:focus-visible{outline:2px solid #7952ef;outline-offset:-2px}

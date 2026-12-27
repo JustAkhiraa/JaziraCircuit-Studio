@@ -153,3 +153,13 @@ dialog.catalog6{width:min(840px,96vw)}
 .catalog6 .model small{font-weight:400;color:var(--soft)}
 .catalog6 .model span{overflow-wrap:anywhere;min-width:0}
 @media(max-width:480px){.catalog6 section{padding-inline:8px}.catalog6 .pickerModes button{white-space:normal;min-height:40px}.catalog6 .model{min-height:88px}.catalog6 .model svg:first-child{height:66px}}
+/* Schéma : pièces et liaisons se choisissent, se déplacent et se relient (js/plan-edit.js). */
+#stage .planPart{cursor:grab}
+#stage .planPart:focus-visible,#stage .planNet:focus-visible{outline:2px solid #6d3df0;outline-offset:3px}
+#stage .planPart:focus,#stage .planNet:focus{outline:none}
+#stage .planPart:focus-visible{outline:2px solid #6d3df0}
+#stage .planNet{cursor:pointer}
+#stage .planNet:hover .planWire{stroke-width:3.6}
+#stage .planNet.high .planWire{stroke-width:4.2}
+#props .planName input{width:112px}
+#planVolts{white-space:nowrap;font-variant-numeric:tabular-nums}

@@ -135,13 +135,19 @@ function pythonSource(text){
  if(!loop)out.push('void loop(){delay(1000);}')
  return [...functions,...out].join('\n')
 }
+// Versions du cœur Arduino ESP32 pris pour modèle (3.3.12) et de sa bibliothèque ESP-IDF (5.5.5).
+const espVersion=(major,minor,patch,name)=>({[name+'_MAJOR']:major,[name+'_MINOR']:minor,[name+'_PATCH']:patch,[name]:major<<16|minor<<8|patch,[name+'_VAL(a,b,c)']:'(((a) << 16) | ((b) << 8) | (c))'})
+const espVersions={...espVersion(3,3,12,'ESP_ARDUINO_VERSION'),...espVersion(5,5,5,'ESP_IDF_VERSION')}
 // Symboles connus du préprocesseur : #ifdef ESP32, #if defined(ARDUINO_ARCH_AVR)…
 function cppDefines(t=controller()?.type||''){
  const avr=['uno','nano','mega','tiny','latte','delta'].includes(t)
  // Formats de printf d'inttypes.h, et famille de la puce pour les #if des exemples.
  const formats={PRIu8:'"u"',PRIu16:'"u"',PRIu32:'"lu"',PRIi32:'"li"',PRId32:'"ld"',PRIx32:'"lx"',PRIX32:'"lX"'}
  const chip=/^(?:s3|x3)/.test(t)?'S3':/^s2/.test(t)?'S2':/^(?:c3|xC3)$/.test(t)?'C3':/^(?:c6|xC6)$/.test(t)?'C6':/^(?:c2|c5|h2|p4)$/.test(t)?t.toUpperCase():/^esp/.test(t)?'':null
- return {ARDUINO:10819,...formats,...(avr?{__AVR__:1,ARDUINO_ARCH_AVR:1,F_CPU:'16000000L'}:t.startsWith('pico')?{ARDUINO_ARCH_RP2040:1}:t.startsWith('stm')?{ARDUINO_ARCH_STM32:1}:{ESP32:1,ARDUINO_ARCH_ESP32:1,ESP_ARDUINO_VERSION_MAJOR:3,...(chip==null?{}:{['CONFIG_IDF_TARGET_ESP32'+chip]:1})}),...(t==='uno'||t==='nano'?{__AVR_ATmega328P__:1}:{}),...(t==='mega'?{__AVR_ATmega2560__:1}:{})}
+ // Date de compilation, écrite comme par le compilateur : « Jan  5 2026 ».
+ const day=new Date(),stamp=[day.getHours(),day.getMinutes(),day.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')
+ const born={__DATE__:'"'+'JanFebMarAprMayJunJulAugSepOctNovDec'.substr(day.getMonth()*3,3)+' '+String(day.getDate()).padStart(2)+' '+day.getFullYear()+'"',__TIME__:'"'+stamp+'"',__FILE__:'"sketch.ino"'}
+ return {ARDUINO:10819,...born,...formats,...(avr?{__AVR__:1,ARDUINO_ARCH_AVR:1,F_CPU:'16000000L',...(typeof avrDefines==='undefined'?{}:avrDefines)}:t.startsWith('pico')?{ARDUINO_ARCH_RP2040:1}:t.startsWith('stm')?{ARDUINO_ARCH_STM32:1}:{ESP32:1,ARDUINO_ARCH_ESP32:1,...espVersions,...(chip==null?{}:{['CONFIG_IDF_TARGET_ESP32'+chip]:1})}),...(t==='uno'||t==='nano'?{__AVR_ATmega328P__:1}:{}),...(t==='mega'?{__AVR_ATmega2560__:1}:{}),...(t==='latte'||t==='delta'?{__AVR_ATmega32U4__:1}:{}),...(t==='tiny'?{__AVR_ATtiny85__:1}:{})}
 }
 function executable(){
  saveFile()
@@ -158,21 +164,30 @@ function boardProgram(p){
  const text=p.source||'void setup(){}\nvoid loop(){delay(10);}'
  return p.python?micropython({'main.py':text}):cppSource({'sketch.ino':text},p.type)
 }
-const libraryHeader=path=>typeof imitated!=='undefined'&&(Object.hasOwn(imitated,path)||plainHeaders.has(path.split('/')[0].replace(/\.h$/,''))||Object.values(coreHeaders).some(l=>l.includes(path.split('/')[0].replace(/\.h$/,''))))
+const libraryHeader=path=>typeof kitHeads!=='undefined'&&Object.hasOwn(kitHeads,path)||typeof imitated!=='undefined'&&(Object.hasOwn(imitated,path)||plainHeaders.has(path.split('/')[0].replace(/\.h$/,''))||Object.values(coreHeaders).some(l=>l.includes(path.split('/')[0].replace(/\.h$/,''))))
+// Place d'une ligne du texte assemblé dans les fichiers du projet. Les derniers textes suffisent.
+const sourcePlaces=new Map()
+function placeOf(source,line){const rows=sourcePlaces.get(source);return rows?rows[line-1]||rows.at(-1):{file:'sketch.ino',line}}
 function cppSource(files,type){
- const seen=new Set()
+ const seen=new Set(),rows=[]
  function expand(name){
- if(seen.has(name))return ''
+ if(seen.has(name))return []
  seen.add(name)
- return files[name].replace(/^(\s*)#include\s+"([^"]+)"[^\n]*/gm,(_,gap,path)=>{
+ return files[name].split('\n').flatMap((text,k)=>{
+ const found=text.match(/^\s*#\s*include\s+"([^"]+)"/)
+ if(found&&Object.hasOwn(files,found[1]))return expand(found[1])
+ rows.push({file:name,line:k+1})
  // Comme le compilateur : un fichier absent du projet est cherché parmi les bibliothèques.
- if(!Object.hasOwn(files,path)&&libraryHeader(path))return gap+'#include <'+path+'>'
- if(!Object.hasOwn(files,path))throw Error('Fichier introuvable : '+path)
- return expand(path)
+ // S'il n'y est pas non plus, le préprocesseur le dira, sauf dans une partie écartée par un #if.
+ return found&&libraryHeader(found[1])?[text.replace('"'+found[1]+'"','<'+found[1]+'>')]:[text]
  })
  }
- const plain=text=>typeof cppPreprocess==='function'?cppPreprocess(text,{...cppDefines(type),...typeof airDefines==='function'?airDefines(text):{}}):text.replace(/^\s*#include\s+<[^>]+>/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^/\n]+?)[ \t]*(?=\/\/|$)/gm,'const int $1=$2;')
+ const plain=text=>typeof cppPreprocess==='function'?cppPreprocess(text,{...cppDefines(type),...typeof airDefines==='function'?airDefines(text):{},...typeof kitDefines==='function'?kitDefines(text,type):{}},false,rows):text.replace(/^\s*#include\s+<[^>]+>/gm,'').replace(/^[ \t]*#define[ \t]+(\w+)[ \t]+([^/\n]+?)[ \t]*(?=\/\/|$)/gm,'const int $1=$2;')
  const screen=typeof tftSetup==='function'?tftSetup(files):''
- const source=(typeof adaptRfid==='function'?adaptRfid:t=>t)(plain(expand('sketch.ino')+'\n'+Object.keys(files).filter(name=>name.endsWith('.ino')&&name!=='sketch.ino').map(expand).join('\n')))+screen
+ const names=Object.keys(files),all=['sketch.ino',...names.filter(n=>n.endsWith('.ino')&&n!=='sketch.ino'),...names.filter(n=>/\.(?:cpp|c)$/.test(n))].flatMap(expand).join('\n')
+ let ready;try{ready=plain(all)}catch(e){if(e.line)e.place=rows[e.line-1];throw e}
+ const source=(typeof adaptRfid==='function'?adaptRfid:t=>t)(ready)+screen+(typeof kitNote==='function'?kitNote(all):'')
+ if(sourcePlaces.size>7)sourcePlaces.delete(sourcePlaces.keys().next().value)
+ sourcePlaces.set(source,rows)
  return source
 }

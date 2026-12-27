@@ -70,6 +70,7 @@ details+details{margin-top:11px;border-top:1px solid var(--line);padding-top:5px
 #stage .pin:hover{fill:#9168ff99;stroke:#6f4ced;stroke-width:2}
 #stage .pushed .cap{transform:translateY(3px);fill:#151619}
 #stage .switch{cursor:pointer}
+#stage .pushed .copper{fill:#f6cf9b;stroke:#7c3aed;stroke-width:4px}
 .float,#props{position:absolute;background:white;box-shadow:var(--shadow);border-radius:10px;padding:5px;display:flex;gap:3px;align-items:center;font-size:13px}
 .float button{height:34px;min-width:34px}
 .float .active,.float button.active:hover{background:#ece6ff;color:#633ae2}

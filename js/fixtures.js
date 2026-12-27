@@ -112,6 +112,8 @@ function testProject(t){
  body='digitalWrite(4, HIGH);\n  delay(100);\n  digitalWrite(5, HIGH);\n  delay(100);\n  digitalWrite(4, LOW);\n  delay(100);\n  digitalWrite(5, LOW);';break
  case 'capacitor':put('res','R',255,178,{value:1000});connect('1','R:1');wire('R:2',gpio(4));connect('2',lo);output();break
  // 15 mA dans la bobine, avec sa diode de roue libre.
+ // Touche sur une broche tactile : la mesure est comparée au repos, la LED suit le doigt.
+ case 'touchPad':connect('1',7);setup='pinMode(4, OUTPUT);';body='int mesure = touchRead(7);\n  Serial.println(mesure);\n  digitalWrite(4, mesure > 45000);';ledAt(gpio(4));break
  case 'inductor':unit.ohms=220;put('diode','DR',255,178);connect('1',4);connect('2',lo);wire('DR:K','unit:1',0);wire('DR:A','unit:2',1);output();break
  case 'diode':connect('A',4);ledAt('unit:K');output();break
  case 'remote':put('ir','receiver',92,38);wire('receiver:VCC',hi,0);wire('receiver:GND',lo,1);wire('receiver:DAT',gpio(4));unit.value=0;body='Serial.println(irRead());';break

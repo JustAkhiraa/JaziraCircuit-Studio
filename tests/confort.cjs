@@ -17,6 +17,11 @@ runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastL
  for(const n of order){for(const m of readFileSync(join(root,'js',n+'.js'),'utf8').matchAll(/^(?:async )?function ([\w$]+)/gm)){if(seen.has(m[1]))twice.push(m[1]+' : '+seen.get(m[1])+' et '+n);else seen.set(m[1],n)}}
  assert.deepEqual(twice,[],'fonctions déclarées deux fois')
 }
+// Même chose pour const et let : le navigateur refuserait le second script entier. (Le 24 décembre, « trial » existait déjà.)
+for(const page of ['index.html','Natif.html','Comparaisons.html']){
+ const scripts=[...readFileSync(join(root,page),'utf8').matchAll(/src="(js\/[^"]+)"/g)].map(m=>readFileSync(join(root,m[1]),'utf8'))
+ assert.doesNotThrow(()=>new (require('node:vm').Script)(scripts.join('\n;\n')),page+' : un nom est déclaré deux fois')
+}
 // Un libellé reçu (nom de fil, de projet) ne sort jamais de l'attribut d'un bouton. Faille trouvée le 22 décembre dans « Gérer les fils ».
 {
  const out=runInNewContext(readFileSync(join(root,'js','icons.js'),'utf8')+';[button("x\\" onclick=\\"1","\\"><img src=x onerror=alert(1)> · R1","close","texte"),button("y","Mettre « A &quot;B&quot; » à la corbeille","")]',{document:{getElementById:()=>null}})

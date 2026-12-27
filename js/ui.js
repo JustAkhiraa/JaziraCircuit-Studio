@@ -45,21 +45,36 @@ const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll(
 const code=$('code')
 code.value=initialCode
 code.setSelectionRange(0,0)
+// Lignes déjà dessinées. Une frappe ne redessine que les lignes changées : un programme de 3 000 lignes reste fluide.
+let codeRows=[],codePy=null
 function syntax(){
  const tokens=isPy()?/(#[^\n]*|"[^"\n]*"|\b(?:from|import|while|if|else|True|False|Pin|print|sleep_ms|value|OUT|IN|PULL_UP|\d+)\b)/g:/(\/\/[^\n]*|"[^"\n]*"|\b(?:void|int|const|float|bool|if|else|while|return|long|unsigned|for)\b|\b[A-Za-z_]\w*(?=\()|\b(?:[A-Z_]{2,}|Serial|\d+)\b)/g
- const rows=code.value.split('\n')
- $('highlight').innerHTML=rows.map(row=>'<div>'+row.split(tokens).map((token,i)=>{
+ const box=$('highlight'),nums=$('lines'),py=isPy(),rows=code.value.split('\n'),old=codePy===py&&box.children.length===codeRows.length?codeRows:[]
+ const [from,same]=changedRows(old,rows)
+ const html=rows.slice(from,rows.length-same).map(row=>'<div>'+row.split(tokens).map((token,i)=>{
  if(i%2===0)return escapeText(token)
  const cls=(token.startsWith('//')||token.startsWith('#'))?'comment':token.startsWith('"')?'str':/^\d/.test(token)?'num':/^[A-Z]/.test(token)?'const':/^(void|int|const|float|bool|if|else|while|return|long|unsigned|for|while|from|import)$/.test(token)?'kw':'fn'
  return '<span class="'+cls+'">'+escapeText(token)+'</span>'
  }).join('')+'\n</div>').join('')
- $('lines').innerHTML=seq(rows.length,i=>'<div>'+(i+1)+'</div>')
+ if(!old.length)box.innerHTML=html
+ else{
+ for(const row of Array.from(box.children).slice(from,old.length-same))row.remove()
+ if(html){const next=box.children[from];next?next.insertAdjacentHTML('beforebegin',html):box.insertAdjacentHTML('beforeend',html)}
+ // Les marques (erreur, ligne en cours, mot inconnu) partent à chaque frappe, comme avant.
+ for(const row of box.children)if(row.className)row.className=''
+ }
+ for(const n of nums.children){if(n.className)n.className='';if(n.title)n.title=''}
+ while(nums.children.length>rows.length)nums.lastElementChild.remove()
+ if(nums.children.length<rows.length)nums.insertAdjacentHTML('beforeend',seq(rows.length-nums.children.length,i=>'<div>'+(nums.children.length+i+1)+'</div>'))
+ codeRows=rows;codePy=py
  alignCode()
  cursor()
 }
+// Toutes les hauteurs se lisent d'abord, puis s'écrivent : alterner les deux obligeait à recalculer la page à chaque ligne.
 function alignCode(){
- code.style.height=$('highlight').offsetHeight+'px'
- Array.from($('highlight').children).forEach((row,i)=>$('lines').children[i].style.height=row.getBoundingClientRect().height+'px')
+ const rows=$('highlight'),nums=$('lines').children,all=Array.from(rows.children,row=>row.getBoundingClientRect().height+'px'),full=rows.offsetHeight+'px'
+ if(code.style.height!==full)code.style.height=full
+ all.forEach((h,i)=>{if(nums[i]&&nums[i].style.height!==h)nums[i].style.height=h})
 }
 function cursor(){
  let rows=code.value.slice(0,code.selectionStart).split('\n')
@@ -68,8 +83,12 @@ function cursor(){
 code.addEventListener('input',syntax)
 code.addEventListener('keyup',cursor)
 code.addEventListener('click',cursor)
+// Tab ajoute un retrait. Pour quitter l'éditeur au clavier : Maj + Tab, ou Échap puis Tab.
+let leaveCode=false
+code.setAttribute('aria-description','Tab ajoute un retrait. Échap puis Tab, ou Maj et Tab : sortir de l’éditeur.')
 code.onkeydown=e=>{
- if(e.key==='Tab'){
+ const leave=leaveCode;leaveCode=e.key==='Escape'
+ if(e.key==='Tab'&&!e.shiftKey&&!leave){
  e.preventDefault()
  code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end')
  code.dispatchEvent(new Event('input'))

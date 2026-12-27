@@ -72,7 +72,7 @@ function verify(){
  for(const id of Object.keys(catalog))if(id!=='jonction'&&id!=='s3cam'&&!onlyHere.includes(id))trip('essai '+id,validateProject(testProject(id)))
  for(const [f,d] of diagrams)trip(f,importReport(d).data)
  assert.match(roundTrip(validateProject(testProject('s3cam'))).impossible,/Échange indisponible/)
- for(const id of onlyHere)assert.match(roundTrip(validateProject(testProject(id))).impossible,/Wokwi n’a pas de (?:diode|bobine)/)
+ for(const id of onlyHere)assert.match(roundTrip(validateProject(testProject(id))).impossible,/Wokwi n’a pas de (?:diode|bobine|touche tactile)/)
  // LED posée sur la plaque : bornes, polarité, réseaux comptés.
  const led=trip('LED et bouton',validateProject(exampleList()[0].make()))
  assert.ok(led.ends>=8&&led.nets>=4&&led.poles===1,JSON.stringify(led))

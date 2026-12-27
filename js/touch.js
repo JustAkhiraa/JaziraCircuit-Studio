@@ -78,14 +78,14 @@ function pinList(p,done){
  if(!list.length)return
  if(list.length>listLimit)return toast('Touche un trou de la plaque : une loupe s’ouvre.')
  const used=new Set(wires.flatMap(w=>[w[0],w[1]]))
- const box=pinBox('Quelle borne ? · '+p.id,'<div class="pinList">'+list.map(pin=>{const key=p.id+':'+pin.id;return '<button data-key="'+esc(key)+'" class="'+(used.has(key)?'used':'')+'" aria-label="'+esc(pinLabel(key)+(used.has(key)?', déjà reliée':''))+'">'+esc(pin.label||pin.id)+'</button>'}).join('')+'</div>',partLabel(p),done)
+ const box=pinBox('Quelle borne ? · '+tag(p),'<div class="pinList">'+list.map(pin=>{const key=p.id+':'+pin.id;return '<button data-key="'+esc(key)+'" class="'+(used.has(key)?'used':'')+'" aria-label="'+esc(pinLabel(key)+(used.has(key)?', déjà reliée':''))+'">'+esc(pin.label||pin.id)+'</button>'}).join('')+'</div>',partLabel(p),done)
  box.classList.add('sheet')
 }
 // Le même geste que toucher une broche sur le canevas : commencer un fil, ou le terminer.
 function wireFromTouch(key){
  if(!key||!part(key.split(':')[0]))return
  if(drawing){
-  if(key!==drawing.key){remember();wires.push([drawing.key,key,drawing.c,drawing.via,'','',prefs.orthogonal])}
+  if(key!==drawing.key&&!alreadyWired(drawing.key,key)){remember();wires.push([drawing.key,key,drawing.c,drawing.via,'','',prefs.orthogonal])}
   drawing=null;changed()
  }else{
   selected='';clearGroup();drawing={key,c:wireColor(key),via:[]};render()
@@ -108,7 +108,7 @@ function armBox(on){
  $('selectBy').classList.toggle('active',on);$('selectBy').setAttribute('aria-pressed',on)
  if(on)toast('Trace un rectangle autour des pièces.')
 }
-const pressParts=['pot','button','smallButton']
+const pressParts=['pot','button','smallButton','touchPad']
 function installTouch(){
  stage.addEventListener('pointerdown',e=>{
   if(touchTap&&e.pointerId!==touchTap.id){touchTap=null;return}

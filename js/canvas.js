@@ -30,6 +30,8 @@ function undo(from,to){
 const strips=()=>getComputedStyle($('zoom')).display==='grid'
 // Place laissée au montage par les outils, mesurée à chaque cadrage.
 let freeArea=[0,0]
+// Hauteur prise en bas par la palette d'un fil sur téléphone, 0 sinon.
+let wireRoom=0
 function adjust(){
  let w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h||!$('world'))return
@@ -49,6 +51,7 @@ function adjust(){
   const s=stage.getBoundingClientRect(),tools=$('tools')
   if(tools.offsetWidth)high=tools.getBoundingClientRect().bottom-s.top+8
   if(!box&&!exo&&!guided&&innerWidth<=1010)low=68
+  low=Math.max(low,wireRoom)
  }else if(!strips()&&$('tools').offsetWidth){
   // Ordinateur et tablette : le montage commence après la colonne d'outils.
   left=$('tools').getBoundingClientRect().right-stage.getBoundingClientRect().left+8
@@ -105,14 +108,14 @@ function component(p){
  if(plate)art+=plateHoles(p.type)
  const contacts=(layoutPins(p)||[]).map(pin=>{
  let shape=plate?'':isBoard(p)&&p.type!=='esp'?headerArt(pin):pin.label?pinArt(pin):''
- return shape+dot(pin.x,pin.y,7,'transparent',`class="pin" data-key="${p.id}:${pin.id}" data-net="${pin.net||pin.id}" data-name="${pin.name||pin.id}"`)
+ return shape+dot(pin.x,pin.y,7,'transparent',`class="pin" data-key="${p.id}:${pin.id}" data-net="${pin.net||pin.id}" data-name="${esc(typeof pinTitle==='function'?pinTitle(p,pin):pin.name||pin.id)}"`)
  }).join('')
- return `<g data-id="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${p.rot||0})" class="device ${selected===p.id?'selected':''} ${['smallButton','button'].includes(p.type)?'switch':''}">${art}${contacts}</g>`
+ return `<g data-id="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${p.rot||0})" class="device ${selected===p.id?'selected':''} ${['smallButton','button','touchPad'].includes(p.type)?'switch':''}">${art}${contacts}</g>`
 }
 function render(){
  pruneGroup()
  showController()
- if(schematic)stage.innerHTML=defs+'<g id="world">'+schemaArt()+'</g>'
+ if(schematic){stage.innerHTML=defs+'<g id="world"></g>';planPaint()}
  else stage.innerHTML=defs+'<g id="world">'+ruleArt()+parts.map(component).join('')+'<g id="wires">'+cables()+'</g><g id="draft" pointer-events="none"></g></g>'
  if(!schematic){
  // Les extrémités restent cliquables même après la pose d’un premier fil.
@@ -128,7 +131,7 @@ function render(){
  }
  $('world').append(hits)
  }
- $('counts').innerHTML=icon('box')+parts.length+' composants '+icon('wire')+wires.length+' fils'
+ $('counts').innerHTML=icon('box')+countText(parts.length,'composant')+' '+icon('wire')+countText(wires.length,'fil')
  $('undo').disabled=!previous.length
  $('redo').disabled=!next.length
  adjust()
@@ -143,7 +146,7 @@ function properties(){
  if(groupSize()>1||rotation)return groupProperties()
  let p=part(selected),w=selected.startsWith('w')?wires[+selected.slice(1)]:null
  $('props').hidden=!p&&!w
- if(!p&&!w)return
+ if(!p&&!w)return schematic&&planProperties()
  let fields=''
  if(p)fields=moduleFields(p)
  if(isBoard(p))fields=b('activate','Carte qui exécute le code','chip',controller()===p?'Active':'Activer',controller()===p?'chosen':'')
@@ -178,6 +181,7 @@ function properties(){
  if($('value'))resistorControls(p)
  $('remove').onclick=removeSelection
  $('deselect').onclick=()=>{selected='';render()}
+ if(schematic)planProperties()
 }
 function removeSelection(){
  if(groupSize()>1)return removeGroup()
@@ -207,8 +211,10 @@ function freeSpot(p){
  p.x=x0;p.y=y0
 }
 function add(type,xy){
- if(schematic)switchView(false)
+ // Une plaque ou une borne d'alimentation ne se voit pas sur le schéma : retour au câblage.
+ if(schematic&&planSkip.has(type))switchView(false)
  if(!pins[type]){toast('Aperçu du composant · modèle électrique à venir');return}
+ const spot=schematic?xy:null;if(schematic)xy=undefined
  let [x,y,w,h]=catalog[type].box.split(' ').map(Number)
  const first=!parts.length&&!xy
  remember()
@@ -226,8 +232,13 @@ function add(type,xy){
  last.x=Math.round(Math.max(...parts.slice(0,-1).map(p=>p.x+Number(catalog[p.type].box.split(' ')[2])))+42)
  last.y=0
  }
+ if(schematic){
+  const last=parts.at(-1);last.sheet=sheet||last.sheet
+  if(spot){parts.pop();planFreeze();parts.push(last);last.plan=[...spot.map(n=>Math.round(n/10)*10),0]}
+ }
  showCanvas()
  changed()
+ if(schematic)return planReveal(parts.at(-1).id)
  if(models.includes(type)||type==='full'||type==='half'||type==='miniBB')centerAll()
  if(first)moveByClick(parts.at(-1),'Clique sur le canevas pour poser '+catalog[type].name+'.')
 }
@@ -264,18 +275,19 @@ stage.onpointerdown=e=>{
  const hold=touchTap?.id===e.pointerId&&touchTap.part?touchTap:null
  const item=hold?stage.querySelector('#world > [data-id="'+CSS.escape(hold.part)+'"]'):e.target.closest('[data-id]'),wire=hold?null:e.target.closest('[data-wire]'),pin=hold?null:e.target.closest('[data-key]')
  if(placement){placeHere(e);return}
+ if(planDown(e))return
  const p=part(item?.dataset.id)
  if(!schematic&&p&&mode==='select'&&!pin&&!drawing&&modulePress(e,p))return
- if(typeof viewOnly!=='undefined'&&viewOnly&&!(running&&!schematic&&['pot','button','smallButton'].includes(p?.type))){
+ if(typeof viewOnly!=='undefined'&&viewOnly&&!(running&&!schematic&&['pot','button','smallButton','touchPad'].includes(p?.type))){
  drag={pan:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],tap:p?.id||''}
  stage.setPointerCapture(e.pointerId);return
  }
- if((schematic||mode==='pan'||space||e.button===1)&&!(typeof viewOnly!=='undefined'&&viewOnly)){
+ if((mode==='pan'||space||e.button===1)&&!(typeof viewOnly!=='undefined'&&viewOnly)){
  drag={pan:true,x:e.clientX-dx,y:e.clientY-dy}
  }else if(pin&&!(typeof viewOnly!=='undefined'&&viewOnly)){
  let key=pin.dataset.key
  if(drawing){
- if(key!==drawing.key){remember();wires.push([drawing.key,key,drawing.c,drawing.via,"","",prefs.orthogonal])}
+ if(key!==drawing.key&&!alreadyWired(drawing.key,key)){remember();wires.push([drawing.key,key,drawing.c,drawing.via,"","",prefs.orthogonal])}
  drawing=null
  changed()
  }else{
@@ -290,7 +302,7 @@ stage.onpointerdown=e=>{
  return
  }else if(p?.type==='pot'&&running){
  selected=p.id;properties();drag={knob:p}
- }else if(['smallButton','button'].includes(p?.type)&&running){
+ }else if(['smallButton','button','touchPad'].includes(p?.type)&&running){
  clearTimeout(pulseTimer)
  drag={press:p.id,started:performance.now()}
  pressed.add(p.id)
@@ -318,6 +330,7 @@ stage.onpointerdown=e=>{
  stage.setPointerCapture(e.pointerId)
 }
 stage.onpointermove=e=>{
+ if(planMove(e))return
  if(drawing){
  drawing.target=e.target.closest('.pin')?.dataset.key
  drawing.end=drawing.target?endpoint(drawing.target):point(e,true)
@@ -353,6 +366,7 @@ stage.onpointermove=e=>{
  }
 }
 stage.onpointercancel=stage.onpointerup=e=>{
+ if(planUp(e))return
  if(drag?.box){endMarquee(e);if(touchBox)armBox(false)}
  if(drag?.group)endGroupDrag()
  if(drag?.knob)save()
@@ -380,7 +394,27 @@ stage.onwheel=e=>{
  let r=stage.getBoundingClientRect()
  zoomBy(zoom*Math.exp(-e.deltaY*.0018),e.clientX-r.left,e.clientY-r.top)
 }
-const stageObserver=new ResizeObserver(adjust)
+// Téléphone tourné ou fenêtre redimensionnée : un montage que personne n'a déplacé ni zoomé se recadre.
+let lastFit=null
+const fitted=()=>!!lastFit&&lastFit.view.every((v,i)=>Math.abs(v-[zoom,dx,dy][i])<.5)
+function keepFit(){
+ if(fitted()&&innerWidth!==lastFit.width&&!schematic&&!drawing&&!drag)centerAll();else adjust()
+}
+// Téléphone : pendant la pose d'un fil, le montage monte au-dessus de la palette, qui cachait la pièce d'arrivée. Une vue choisie à la main ne bouge pas.
+function roomForWire(on){
+ const before=wireRoom,s=stage.getBoundingClientRect(),el=$('guide')
+ const need=on&&fitted()&&!schematic&&innerWidth<=660&&!strips()&&el?Math.max(0,s.bottom-el.getBoundingClientRect().top+8):0
+ if(need===before)return
+ const m=$('world').getAttribute('transform')?.match(/-?[\d.]+/g)?.map(Number),fit=fitted()
+ wireRoom=need
+ if(fit)return centerAll()
+ // Vue déplacée pendant la pose : elle garde sa place exacte.
+ adjust();if(!m)return
+ zoom*=m[2]/scale;adjust()
+ const now=$('world').getAttribute('transform').match(/-?[\d.]+/g).map(Number)
+ dx+=m[0]-now[0];dy+=m[1]-now[1];adjust()
+}
+const stageObserver=new ResizeObserver(keepFit)
 // Approcher la première patte d'un trou et garder les autres alignées.
 function alignLegs(p){
  if(!snap||!socketTypes.includes(p.type))return
@@ -409,6 +443,7 @@ function centerAll(){
  dx=(300-bounds.x-bounds.width/2)*scale*zoom
  dy=(304-bounds.y-bounds.height/2)*scale*zoom
  adjust()
+ lastFit={view:[zoom,dx,dy],width:innerWidth}
 }
 function resistorControls(p){
  if(lab.lockRes){$("value").disabled=true;$("value").title="Valeur verrouillée dans Atelier";return}

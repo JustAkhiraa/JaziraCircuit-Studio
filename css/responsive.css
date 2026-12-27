@@ -10,7 +10,7 @@ body.focusCode #right{width:100%}
  #tabs button{padding:0 6px}
  #lines,#highlight,#code{font-size:12px}
  #lines{width:40px;padding-right:12px}
- #title{max-width:13vw}
+ #title{max-width:16.5vw}
  header{gap:4px;padding-inline:12px}
  .brand{font-size:15px}
  #export span{display:none}

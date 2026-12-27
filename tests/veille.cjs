@@ -55,7 +55,7 @@ function checks(){
  same(board(sketch('','Serial.println(esp_sleep_enable_ext0_wakeup(GPIO_NUM_5,0));Serial.println(esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER));')).slice(1),['258','259']);assert.match(tips(),/refuse GPIO 5/)
  assert.throws(()=>board(sketch('','esp_sleep_enable_ext0_wakeup(GPIO_NUM_3,0);'),{type:'c3'}),/n’existe pas sur l’ESP32-C3.*esp_deep_sleep_enable_gpio_wakeup/)
  assert.throws(()=>board('esp_deep_sleep_start();',{type:'uno'}),/fonction des ESP32/)
- assert.throws(()=>board('esp_sleep_enable_touchpad_wakeup();'),/n’est pas imitée/)
+ assert.throws(()=>board('esp_sleep_enable_touchpad_wakeup();',{type:'c3'}),/tactile/)
 
  // ── Broches ──
  const lamp=()=>io.lights().L26>0,pwr=(before,after='')=>sketch('','pinMode(26,OUTPUT);'+after+'digitalWrite(26,HIGH);'+before+'if(esp_reset_reason()!=ESP_RST_DEEPSLEEP){delay(200);esp_deep_sleep(1000000);}')

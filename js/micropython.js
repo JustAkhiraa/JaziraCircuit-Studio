@@ -25,7 +25,14 @@ function micropython(sources=files,mainFile='main.py'){
  const main=sources[mainFile]??''
  return vm=>{
   vm.baud=115200
-  let run
+  // Débogueur : lignes du programme, variables de l'appel, lecture d'une expression (debugger.js).
+  let run,passed=false
+  const lines=new Map()
+  Object.assign(vm,{py:true,mainFile,codeLines:lines,
+   pyLocals:rank=>{const p=run.portees()[rank];return p?Object.entries(p).map(([name,v])=>({name,v})):[]},
+   globalsOf:()=>Object.entries(run.globales).filter(([k,v])=>!k.startsWith('__')&&!['native','natif','module','fonction','classe'].includes(v?.t)).map(([name,v])=>({name,v})),
+   evaluate:(text,at)=>{let tree;try{tree=run.arbre(text)}catch(e){throw Error('Expression non comprise : '+text)}pyOnlyReads(tree);const was=[vm.wake,vm.line];try{return {v:run.lire(text,at?.rank??0)}}catch(e){throw Error(e.message)}finally{[vm.wake,vm.line]=was}},
+   pyChange:(text,rank)=>{try{run.changer(text,rank)}catch(e){throw Error(e.message)}}})
   const options={
    pas:true,fichier:mainFile,
    ...(typeof pyDisk==='function'?{disque:(vm.pyDisk=pyDisk(vm,sources)).table,octets:{lire:n=>vm.pyDisk.bytes(n),poser:(n,b)=>vm.pyDisk.put(n,b)}}:{}),
@@ -38,7 +45,8 @@ function micropython(sources=files,mainFile='main.py'){
    modules:name=>pyModule(name,vm,sources,()=>run),
    // Un tour de boucle while sans pause compte 1 ms, comme loop() en C++.
    // Durée de chaque fonction du programme (point 67).
-   appel:(nom,l)=>vm.enter?.(nom,l),
+   appel:(nom,l)=>{const c=vm.enter?.(nom,l);if(c)c.at=l,c.file=null;return c},
+   ligne:(f,l)=>{if(!lines.has(f))lines.set(f,new Set());lines.get(f).add(l)},
    retour:c=>{if(c)vm.leave(c)},
    tour:()=>vm.wake,
    tourFini:before=>{if(vm.wake<=before)vm.wake=Math.max(vm.wake,vm.now)+1},
@@ -53,6 +61,9 @@ function micropython(sources=files,mainFile='main.py'){
   let current=pyStep(run,vm,mainFile,null,sources),finished=current===null
   return ()=>{
    if(finished){vm.wake=Math.max(vm.wake,vm.now+10);return}
+   // Arrêt demandé : l'instruction attend le pas suivant.
+   if(vm.dbg&&!passed&&current!==run.ATTENDRE&&!current.repos&&sources[current.fichier]!=null&&vm.dbg(current.l,null,null,current.fichier)){passed=true;return}
+   passed=false
    if(current!==run.ATTENDRE&&!current.repos){vm.line=current.fichier===mainFile?current.l:vm.line;vm.file=current.fichier;if(sources[current.fichier]!=null)vm.pyLast=current}
    const next=pyStep(run,vm,mainFile,current,sources)
    if(next===null){finished=true;vm.pyEnd?.();vm.wake=Math.max(vm.wake,vm.now+10);return}
@@ -61,6 +72,14 @@ function micropython(sources=files,mainFile='main.py'){
    current=next
   }
  }
+}
+// Une surveillance lit, sans agir : pas d'affectation, seulement des fonctions connues pour ne rien changer.
+const pyReaders=new Set('len abs int float str round min max sum repr type bool hex bin sorted list tuple dict set any all ord chr isinstance value read read_u16 read_uv duty freq get keys values items count index upper lower strip split startswith endswith find join ticks_ms ticks_us ticks_diff temperature humidity'.split(' '))
+function pyOnlyReads(n){
+ if(!n||typeof n!=='object')return
+ if(Array.isArray(n))return n.forEach(pyOnlyReads)
+ if(n.k==='appel'){const name=n.f?.v||n.f?.nom||n.f?.brut||'';if(!pyReaders.has(name)||['value','duty','freq'].includes(name)&&n.args?.length)throw Error((name||'Cette fonction')+'() pourrait agir sur le programme. Surveille plutôt une variable.')}
+ for(const k in n)if(k!=='l')pyOnlyReads(n[k])
 }
 // Une instruction. Une erreur d'un autre fichier garde son nom et sa ligne dans le message.
 // Une erreur levée dans un module de la carte montre la ligne du projet qui l'a appelé.
@@ -113,6 +132,7 @@ function pyModule(name,vm,sources,getRun){
    _broche:fn('_broche',([x],_,l)=>V.Ent(pin(x,l))),
    _mode:fn('_mode',([p,mode,pull],_,l)=>{
     const m=n(mode,l),u=n(pull,l)
+    if((m===3||m===7)&&pinInputOnly(vm.model||'esp',n(p,l)))throw new V.Erreur('pin can only be input : GPIO '+n(p,l)+' est une entrée seulement. Choisis une autre broche.',l,'ValueError')
     hw('pinMode',[n(p,l),m===3||m===7?1:u===2?2:u===1?3:0])
    }),
    _ecrire:fn('_ecrire',([p,v],_,l)=>{hw('digitalWrite',[n(p,l),V.vrai(v)?1:0])}),
@@ -125,6 +145,13 @@ function pyModule(name,vm,sources,getRun){
    }),
    _pwm:fn('_pwm',([p,f,d,max],_,l)=>{hw('pulseDuty',[n(p,l),n(f,l),n(d,l),n(max,l)])}),
    _pwm_ns:fn('_pwm_ns',([p,f,d],_,l)=>{hw('pulseNs',[n(p,l),n(f,l),n(d,l)])}),
+   _touche:fn('_touche',([p,seuil],_,l)=>{
+    const id=n(p,l),c=typeof touchChip==='function'?touchChip(vm.model):null
+    if(!c)throw new V.Erreur('Cette puce n’a pas de capteur tactile.',l,'AttributeError')
+    if(touchNumber(c,id)<0)throw new V.Erreur('invalid pin for touchpad. Broches tactiles : '+touchPins(c).join(', ')+'.',l,'ValueError')
+    if(seuil&&seuil.t!=='none')(touchOf(vm).pads??=new Map()).set(id,n(seuil,l))
+    return V.Ent(touchRead(vm,id))
+   }),
    _adc:fn('_adc',([p],_,l)=>V.Ent(hw('analogRead',[n(p,l)]))),
    _scan:fn('_scan',([sda,scl],_,l)=>list(hw('scanBus',[n(sda,l),n(scl,l)]).map(V.Ent))),
    _impulsion:fn('_impulsion',([p,level,timeout],_,l)=>V.Ent(Math.round(hw('pulseIn',[n(p,l),n(level,l),n(timeout,l)])))),
@@ -158,8 +185,8 @@ function pyModule(name,vm,sources,getRun){
    sleep:fn('sleep',([t],_,l)=>{sleep(n(t,l)*1000)}),
    sleep_ms:fn('sleep_ms',([t],_,l)=>{sleep(n(t,l))}),
    sleep_us:fn('sleep_us',([t],_,l)=>{sleep(n(t,l)/1000)}),
-   ticks_ms:fn('ticks_ms',()=>V.Ent(Math.floor(ms()-(vm.born||0)))),
-   ticks_us:fn('ticks_us',()=>V.Ent(Math.floor((ms()-(vm.born||0))*1000))),
+   ticks_ms:fn('ticks_ms',()=>V.Ent(Math.floor(ms()-(vm.born||0)-(vm.still||0)))),
+   ticks_us:fn('ticks_us',()=>V.Ent(Math.floor((ms()-(vm.born||0)-(vm.still||0))*1000))),
    ticks_cpu:fn('ticks_cpu',()=>V.Ent(Math.floor(ms()*240000))),
    ticks_diff:fn('ticks_diff',([a,b],_,l)=>V.Ent(n(a,l)-n(b,l))),
    ticks_add:fn('ticks_add',([a,b],_,l)=>V.Ent(n(a,l)+n(b,l))),
@@ -347,6 +374,15 @@ class PWM:
         _pwm_ns(self._id, self._freq, ns)
     def deinit(self):
         _ecrire(self._id, 0)
+
+class TouchPad:
+    def __init__(self, pin):
+        self._id = _id_de(pin)
+        _touche(self._id)
+    def read(self):
+        return _touche(self._id)
+    def config(self, seuil):
+        _touche(self._id, seuil)
 
 class ADC:
     ATTN_0DB = 0

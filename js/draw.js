@@ -1,5 +1,12 @@
 // Géométrie commune aux vignettes et au montage.
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+// Deux listes de lignes : combien sont identiques au début, puis à la fin. Le reste a changé.
+function changedRows(old,rows){
+ let from=0,same=0
+ while(from<rows.length&&from<old.length&&rows[from]===old[from])from++
+ while(same<rows.length-from&&same<old.length-from&&rows[rows.length-1-same]===old[old.length-1-same])same++
+ return [from,same]
+}
 const rect=(x,y,w,h,fill,r=0,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`
 const dot=(x,y,r,fill,more='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`
 const path=(d,c,w=1,more='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${more}/>`
