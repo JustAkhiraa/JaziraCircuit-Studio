@@ -65,6 +65,18 @@ function verify(){
  assert.equal(filterProjects(all,{status:''}).length,1)
  assert.equal(filterProjects(all,{q:'tricolore'}).length,1)
 
+ // Projets vides : cachés, jamais effacés. Au moindre contenu, le projet reste visible.
+ const vide=blankProject(),visible=plus=>!isBlankProject({...vide,...plus})
+ assert.ok(isBlankProject(vide));assert.ok(isBlankProject({...vide,name:'Sans titre',lab:{net:{}},tags:[],status:'',profiles:[],enabledLibs:['Servo'],savedAt:5}))
+ assert.ok(isBlankProject(JSON.parse(JSON.stringify(validateProject(vide)))),'un projet vide relu reste vide')
+ assert.ok(visible({name:'Robot'}));assert.ok(visible({files:{...vide.files,'sketch.ino':'// essai'}}));assert.ok(visible({files:{...vide.files,'notes.h':'#define A 1'}}))
+ assert.ok(visible({tags:['Cours']}));assert.ok(visible({status:'todo'}));assert.ok(visible({lab:{notes:'à finir'}}));assert.ok(visible({parts:[{id:'a',type:'led'}]}));assert.ok(visible({garde:{inconnu:1}}))
+ for(const bad of [null,{},{parts:[],wires:[]},{...vide,parts:'x'},{...vide,files:null}])assert.equal(isBlankProject(bad),false,'un projet abîmé reste visible')
+ save(projectPrefix+'v1',vide);save(projectPrefix+'v2',vide);save('ocs-history-'+projectPrefix+'v2',[{label:'Hier',data:list[0].make()}])
+ const everyone=savedProjects();assert.equal(everyone.length,5)
+ assert.deepEqual(everyone.filter(emptyProject).map(p=>p.key),[projectPrefix+'v1'],'un projet vidé qui garde une version remplie reste visible')
+ for(const k of [projectPrefix+'v1',projectPrefix+'v2','ocs-history-'+projectPrefix+'v2'])localStorage.removeItem(k)
+
  // 7. Corbeille : retrait, restauration au même emplacement, suppression définitive.
  assert.ok(trashProject(projectPrefix+'a'))
  assert.equal(localStorage.getItem(projectPrefix+'a'),null)

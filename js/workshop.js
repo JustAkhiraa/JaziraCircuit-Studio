@@ -60,12 +60,12 @@ function register(group,title,handler,symbol='layers',help=''){
 function workshop(){
  const dialog=panel('Atelier',`<input id="lookup" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Chercher une commande…" aria-label="Commande"><div id="actions"></div>`,true)
  function filter(){
- const q=normalize(val('lookup'))
+ const q=val('lookup').trim()
  let group=''
- $('actions').innerHTML=actions.map(({group:g,title,symbol,help},i)=>{
+ $('actions').innerHTML=findActions(actions,q).map(({place:i,group:g,action:{title,symbol}})=>{
  if(typeof viewOnly!=='undefined'&&viewOnly&&!viewActions.has(title))return ''
- if(!normalize(g+' '+title+' '+help).includes(q))return ''
- const head=group!==g?'<h3>'+esc(g)+'</h3>':''
+ // Une recherche donne une liste courte, sans titres de groupe.
+ const head=!q&&group!==g?'<h3>'+esc(g)+'</h3>':''
  group=g
  return head+`<button data-action="${i}">${icon(symbol)}<span>${esc(title)}</span></button>`
  }).join('')||note('Aucun outil trouvé.')

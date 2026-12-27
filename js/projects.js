@@ -29,6 +29,8 @@ function savedProjects(){
  }catch{}
  return list.sort((a,b)=>b.savedAt-a.savedAt||a.name.localeCompare(b.name,'fr'))
 }
+// Un projet vide reste rangé, mais ne s'affiche pas. Celui qui garde une ancienne version remplie reste visible.
+const emptyProject=p=>isBlankProject(p.data)&&readStore('ocs-history-'+p.key,[]).every(v=>isBlankProject(v?.data))
 function filterProjects(list,f={}){
  const q=plainText(f.q||'')
  return list.filter(p=>(!f.tag||p.tags.includes(f.tag))&&(!f.board||p.board===f.board)&&(!f.lang||p.lang===f.lang)&&(f.status==null||f.status==='*'||p.status===f.status)&&(!q||plainText(p.name+' '+p.tags.join(' ')).includes(q)))
@@ -77,9 +79,9 @@ function installProjects(){
  logo.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openProjects()}}
 }
 function openProjects(filters={status:'*'}){
- let all
- try{localStorage.length;all=savedProjects()}catch{toast('Sauvegarde locale indisponible. Utilise Exporter.');return}
- const facet=field=>[...new Set(all.flatMap(p=>field==='tag'?p.tags:[p[field]]))].sort((a,b)=>a.localeCompare(b,'fr'))
+ let all,empty
+ try{localStorage.length;all=savedProjects();empty=new Set(all.filter(emptyProject).map(p=>p.key))}catch{toast('Sauvegarde locale indisponible. Utilise Exporter.');return}
+ const filled=all.filter(p=>!empty.has(p.key)),facet=field=>[...new Set(filled.flatMap(p=>field==='tag'?p.tags:[p[field]]))].sort((a,b)=>a.localeCompare(b,'fr'))
  const drafts=pendingDrafts(),bin=trashItems()
  const d=panel('Mes projets',`<div class="startRow">${action('newDesign','Carte et langage','plus','primary')}${action('blankStart','Projet vide','box')}${action('loadJSON','Importer','download')}${action('showExamples','Exemples','book')}${action('copy','Dupliquer','layers')}${action('versions','Versions','save')}</div>
  <details class="tagBox"><summary>${icon('pen')}Étiquettes de ce projet</summary>${input('tagsInput','Cours ou étiquettes, séparés par des virgules',projectTags.join(', '),'text','maxlength="200" placeholder="Physique, Groupe B"')}${pick('statusInput','Statut',projectStates,projectStatus)}${action('saveTags','Enregistrer les étiquettes','check')}</details>
@@ -87,14 +89,18 @@ function openProjects(filters={status:'*'}){
  <div class="filters"><label class="find6">${icon('search')}<input id="projectSearch" type="search" placeholder="Rechercher un projet…" aria-label="Rechercher un projet" value="${esc(filters.q||'')}"></label>
  ${pick('filterTag','Cours',[['','Tous'],...facet('tag')],filters.tag||'')}${pick('filterBoard','Carte',[['','Toutes'],...facet('board')],filters.board||'')}${pick('filterLang','Langage',[['','Tous'],'C++','MicroPython'],filters.lang||'')}${pick('filterStatus','Statut',[['*','Tous'],...projectStates],filters.status??'*')}</div>
  <p id="projectCount" role="status"></p><div id="projectList" class="projectList"></div>
+ ${empty.size?`<button class="filePick" id="emptyToggle">${icon('eye')}<span></span></button>`:''}
  <button class="filePick" id="openTrash">${icon('trash')}Corbeille · ${bin.length} projet${bin.length>1?'s':''}</button><p>Enregistrés dans ce navigateur. Exporte le JSON pour garder une copie du montage et des programmes.</p>`,true)
  d.classList.add('projects10')
- const current=()=>({q:val('projectSearch'),tag:val('filterTag'),board:val('filterBoard'),lang:val('filterLang'),status:val('filterStatus')})
+ const current=()=>({q:val('projectSearch'),tag:val('filterTag'),board:val('filterBoard'),lang:val('filterLang'),status:val('filterStatus'),empty:showEmpty})
+ let showEmpty=!!filters.empty
  function fill(){
-  const shown=filterProjects(all,current())
-  $('projectCount').textContent=shown.length+' sur '+all.length+' projet'+(all.length>1?'s':'')
-  $('projectList').innerHTML=shown.map(p=>`<div class="projectRow"><button class="filePick" data-open="${esc(p.key)}">${icon('box')}<span><b>${esc(p.name)}</b><small>${esc([p.board,p.lang,projectStates.find(s=>s[0]===p.status)[1],...p.tags].join(' · '))} · ${esc(whenText(p.savedAt))}</small></span>${p.key===storageKey?icon('check'):''}</button>${b('trash'+esc(p.key),'Mettre « '+esc(p.name)+' » à la corbeille','trash','','trashRow')}</div>`).join('')||note('Aucun projet ne correspond. Modifie les filtres.')
+  const pool=showEmpty?all:filled,shown=filterProjects(pool,current())
+  $('projectCount').textContent=pool.length?shown.length+' sur '+pool.length+' projet'+(pool.length>1?'s':''):''
+  if(empty.size)$('emptyToggle').querySelector('span').textContent=(showEmpty?'Cacher ':'Montrer ')+(empty.size>1?'les '+empty.size+' projets vides':'le projet vide')
+  $('projectList').innerHTML=shown.map(p=>`<div class="projectRow"><button class="filePick" data-open="${esc(p.key)}">${icon('box')}<span><b>${esc(p.name)}</b><small>${esc([p.board,p.lang,projectStates.find(s=>s[0]===p.status)[1],...p.tags].join(' · '))} · ${esc(whenText(p.savedAt))}</small></span>${p.key===storageKey?icon('check'):''}</button>${b('trash'+esc(p.key),'Mettre « '+esc(p.name)+' » à la corbeille','trash','','trashRow')}</div>`).join('')||note(pool.length?'Aucun projet ne correspond. Modifie les filtres.':'Aucun projet pour l’instant. Pose une première pièce : ton projet apparaîtra ici.')
  }
+ if(empty.size)$('emptyToggle').onclick=()=>{showEmpty=!showEmpty;fill()}
  for(const id of ['projectSearch','filterTag','filterBoard','filterLang','filterStatus'])$(id).oninput=fill
  $('projectList').onclick=e=>{
   const open=e.target.closest('[data-open]'),bin=e.target.closest('.trashRow')

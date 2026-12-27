@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.14.0, licence MIT.
+Atelier de circuits pour navigateur. Version 0.14.1, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 
@@ -217,6 +217,7 @@ Ces fonctions sont dans la source depuis la publication 0.9.
 - Corbeille : un projet supprimé y reste 30 jours, avec son code et son câblage. La suppression définitive demande deux clics.
 - Si le même projet change dans un autre onglet, cet onglet suspend ses enregistrements. Il propose de reprendre la version récente ou d'enregistrer une copie.
 - Mes projets : étiquettes libres (cours, groupe) et statut. Filtres par étiquette, carte, langage et statut. Recherche par nom.
+  Les projets encore vides sont cachés, pas effacés. Le bouton « Montrer les projets vides » les affiche.
 - Renommer un fichier met à jour les `#include` et les `import` reconnus. Les autres mentions sont listées, avec un lien vers chaque ligne.
 
 ## Sélection de groupe
@@ -298,6 +299,8 @@ Limite : Safari n'annonce pas encore le pli de l'iPhone Duo. Ouvert, il reçoit 
   code, ces touches agissent sur le texte. Ctrl ou Cmd et Z annule.
 - Dans l'éditeur de code, Tab ajoute un retrait. Pour en sortir au clavier :
   Échap puis Tab, ou Maj et Tab.
+- Atelier (Cmd K ou Ctrl K) : les huit commandes les plus utiles sont en haut, les autres sont rangées en onze groupes.
+  La recherche accepte « wifi » pour « Wi-Fi » et les mots dans n’importe quel ordre.
 - Utilise la molette pour zoomer, le bouton central ou la main
   pour déplacer la vue. Les commandes du bas recentrent le dessin.
 - Dépose une résistance, une diode ou un condensateur sur un fil : la pièce

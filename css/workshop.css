@@ -79,7 +79,7 @@ body .part span,body summary,body .panel label{font-size:var(--textLabel,12px);w
 
 #startDesign{margin-left:auto;color:var(--accent)}
 #startDesign+#collapse{margin-left:2px}
-#newDesign{background:var(--wash);color:var(--accent);margin-bottom:14px}
+#newDesign{background:var(--wash);color:var(--accent)}
 .families,.pickerModes{display:flex;flex-wrap:wrap;gap:6px}
 .pickerModes{position:sticky;top:54px;background:var(--base);padding:4px 0 10px;z-index:1}
 .pickerModes button{flex:1;font-size:12px}

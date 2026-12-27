@@ -1,6 +1,14 @@
 // Accueil : canevas vide, exemples et aperçus. Aucun exemple n'est chargé sans demande.
 const blankSources={'sketch.ino':'void setup() {\n  \n}\n\nvoid loop() {\n  delay(50);\n}','main.py':'from machine import Pin\nfrom time import sleep_ms\n\nwhile True:\n    sleep_ms(50)'}
 function blankProject(name='Nouveau projet'){return {name,parts:[],wires:[],files:{...blankSources},activeFile:'sketch.ino'}}
+// Vide : rien n'a été posé, écrit, nommé ni réglé. Au moindre doute, le projet compte comme rempli.
+const hollow=v=>v==null||v===''||v===false||typeof v==='object'&&Object.values(v).every(hollow)
+function isBlankProject(data){
+ if(!data||!Array.isArray(data.parts)||!Array.isArray(data.wires)||!data.files||typeof data.files!=='object')return false
+ if(!['','Nouveau projet','Sans titre'].includes(String(data.name??'').trim()))return false
+ if(![data.parts,data.wires,data.tags,data.status,data.lab,data.profiles,data.params,data.garde].every(hollow))return false
+ return Object.entries(data.files).every(([name,text])=>[String(blankSources[name]??'').trim(),''].includes(String(text??'').trim()))
+}
 const exampleLevels=['Débutant','Intermédiaire','Avancé']
 // Chaque exemple est construit au clic, puis copié dans un projet séparé.
 function exampleList(){

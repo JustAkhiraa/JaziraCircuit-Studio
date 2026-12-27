@@ -1,4 +1,4 @@
-# Fonctions de JaziraCircuit Studio 0.14.0
+# Fonctions de JaziraCircuit Studio 0.14.1
 
 [x] Disponible en local. [~] Couverture partielle. Consulter README.md pour les limites du modèle. Ces indications décrivent les fonctions du code, sans garantir chaque cas d’usage.
 

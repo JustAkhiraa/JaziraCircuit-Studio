@@ -11,7 +11,23 @@ const source=order.filter(n=>wanted.has(n)).map(n=>read('js/'+n+'.js')).join('\n
 const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
 const said=[]
 runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastLog,lastPress,running=false,firmware7=null;const escapeText=s=>s,pressed=new Set(),testButton=()=>parts.find(p=>p.type==='button'),testLED=()=>part('D'),storageKey='essai',$=()=>null,save=()=>{},remember=()=>{},changed=()=>{};saveFile=()=>{files[activeFile]=code.value};(${verify.toString()})()`,{assert,console,said,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:t=>said.push(t),setTimeout,clearTimeout,TextEncoder,structuredClone,navigator:{userAgent:'Essai'}})
-console.log('Éditeur rapide, LED à l’envers, broche oubliée, fil en double, trous de plaque, niveaux des exemples, liaisons des cartes et journal après la veille vérifiés.')
+// Atelier : chaque commande a une place, une seule, et les plus utiles sont en haut.
+{
+ const names=order.map(n=>[n,read('js/'+n+'.js')]),made=names.flatMap(([,s])=>[...s.matchAll(/register\('([^']+)','([^']+)'/g)].map(([,group,title])=>({group,title,help:''})))
+ const c={list:made};runInNewContext("const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');"+read('js/workshop-order.js')+';this.all=orderedActions(list);this.names=workshopOrder;this.find=q=>findActions(list,q).map(x=>x.action.title);this.extra=orderedActions([...list,{group:"Montage",title:"Nouvel outil"},{group:"Autre",title:"À part"}])',c)
+ const titles=[...c.names].flatMap(([,t])=>[...t]),known=new Set(made.map(m=>m.title))
+ assert.equal(new Set(titles).size,titles.length,'une commande est rangée deux fois')
+ assert.deepEqual(made.filter(m=>!titles.includes(m.title)).map(m=>m.title),[],'commandes sans place dans workshop-order.js')
+ assert.deepEqual(titles.filter(t=>!known.has(t)),[],'commandes rangées qui n’existent plus')
+ assert.equal(c.all.length,made.length);assert.equal(new Set(c.all.map(x=>x.place)).size,made.length)
+ assert.ok(c.all.every(x=>made[x.place].title===x.action.title),'un bouton ouvrirait une autre commande')
+ const heads=c.all.map(x=>x.group).filter((g,i,l)=>g!==l[i-1]);assert.equal(new Set(heads).size,heads.length,'un groupe revient deux fois')
+ assert.equal(heads[0],'Souvent utiles')
+ const extra=c.extra.filter(x=>x.group==='Montage');assert.equal(extra.at(-1).action.title,'Nouvel outil');assert.equal(c.extra.at(-1).action.title,'À part')
+ assert.equal(c.find('wifi')[0],'Réseau Wi-Fi et services');assert.equal(c.find('debog')[0],'Débogueur');assert.equal(c.find("l'exercice")[0],'Bilan de l’exercice')
+ assert.equal(c.find('fils ranger')[0],'Ranger les fils');assert.deepEqual([...c.find('zzz')],[])
+}
+console.log('Commandes de l’Atelier, éditeur rapide, LED à l’envers, broche oubliée, fil en double, trous de plaque, niveaux des exemples, liaisons des cartes et journal après la veille vérifiés.')
 
 function verify(){
  // Seules les lignes changées se redessinent.

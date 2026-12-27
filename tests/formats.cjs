@@ -82,7 +82,9 @@ function verify(){
  // ── 85. Catalogue : révision, licence, journal, révisions gardées avec le projet ──
  for(const t of Object.keys(catalog).filter(t=>pins[t])){const m=modelVersions[t];assert.ok(m&&m.r.length,t+' sans fiche');assert.ok(m.r.every(([s,x],i)=>modelSteps[s]&&x&&(!i||s>=m.r[i-1][0])),t)}
  for(const [d,v] of modelSteps)assert.ok(/^\d{4}-\d\d-\d\d$/.test(d)&&v)
- assert.equal(modelSteps.at(-1)[1],appVersion,'la dernière étape porte la version du studio')
+ // Une version qui ne change aucun modèle n'ajoute pas d'étape : la dernière ne doit pas dépasser celle du studio.
+ const rank=v=>v.split('.').reduce((n,x)=>n*1000+ +x,0)
+ assert.ok(rank(modelSteps.at(-1)[1])<=rank(appVersion),'une étape des modèles dépasse la version du studio')
  same(usedRevisions([{type:'led'},{type:'led'},{type:'inconnu'}]),{led:modelRevision('led')})
  same(revisionChanges({led:modelRevision('led')}),[])
  const news=revisionChanges({bone:3,led:99,laser:2});same(news.map(n=>[n.type,n.from,n.to]),[['bone',3,modelRevision('bone')],['led',99,modelRevision('led')]]);assert.match(news[0].text,/46 broches ajoutées/);assert.match(news[1].text,/plus récent/)
