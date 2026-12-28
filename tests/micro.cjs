@@ -2,14 +2,10 @@
 // Les sorties attendues de tests/micro-cas.json viennent du vrai Python (outils/micropython-cas.py).
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
+const { jouer }=require('./charger.cjs')
 const cases=JSON.parse(readFileSync(join(__dirname,'micro-cas.json'),'utf8'))
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,cases,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,URL,performance})
+jouer(checks,{plus:{cases}})
 function checks(){
  let count=0
  const group=(name,fn)=>{fn();count++;console.log('·',name)}
@@ -19,7 +15,7 @@ function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...modules.map(p=>({x:400,y:0,rot:0,enabled:true,...p}))]
   wires=links.map(([a,b])=>[a,pinOf('A',b),'#2563eb',[]]);lab={busTime}
   files={'main.py':text,'sketch.ino':'',...extra};activeFile='main.py';code.value=text
-  vm=null;pressed=new Set();prepareRun();startTrace(io)
+  vm=null;pressed.clear();prepareRun();startTrace(io)
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const out=()=>vm.log.map(e=>e.text).join('')

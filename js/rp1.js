@@ -149,8 +149,6 @@ function rp1Registers(vm,n){
  const status=((irq?1<<29|1<<28:0)|(p.level?1<<23:1<<22)|p.events|(p.level?1<<19|1<<18|1<<17:0)|(p.oe?1<<13|1<<12:0)|(p.oe&&p.out?1<<9|1<<8:0))>>>0
  return {status,ctrl,pad,addresses:{status:0x400d0000+n*8,ctrl:0x400d0004+n*8,pad:0x400f0004+n*4}}
 }
-// Autorisations d'interruption vers le processeur, une par broche (PCIE_INTE).
-const rp1Enabled=vm=>vm.rp1.pins.reduce((v,p,n)=>p.mask?(v|1<<n)>>>0:v,0)
 const rp1Has=type=>type==='pi5'
 // Registres lus en français : un intitulé, une valeur et les bits qui comptent.
 function rp1Decode(vm,n){

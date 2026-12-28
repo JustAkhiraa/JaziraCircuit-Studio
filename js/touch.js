@@ -85,8 +85,7 @@ function pinList(p,done){
 function wireFromTouch(key){
  if(!key||!part(key.split(':')[0]))return
  if(drawing){
-  if(key!==drawing.key&&!alreadyWired(drawing.key,key)){remember();wires.push([drawing.key,key,drawing.c,drawing.via,'','',prefs.orthogonal])}
-  drawing=null;changed()
+  endWire(key)
  }else{
   selected='';clearGroup();drawing={key,c:wireColor(key),via:[]};render()
   const el=stage.querySelector('.pin[data-key="'+CSS.escape(key)+'"]')
@@ -95,7 +94,7 @@ function wireFromTouch(key){
 }
 // Bouton « Relier » de la barre d'une pièce, affiché seulement sur un écran tactile (css/adaptive.css).
 function touchProperties(p){
- if(!p||typeof viewOnly!=='undefined'&&viewOnly)return
+ if(!p||viewOnly)return
  $('props').querySelector('b').insertAdjacentHTML('afterend',b('linkPart','Relier une borne de cette pièce','wire','Relier'))
  $('linkPart').onclick=()=>pinList(p,wireFromTouch)
 }
@@ -113,7 +112,7 @@ function installTouch(){
  stage.addEventListener('pointerdown',e=>{
   if(touchTap&&e.pointerId!==touchTap.id){touchTap=null;return}
   const finger=e.pointerType==='touch'
-  if(!finger&&!touchAssist(e)||e.button>0||schematic||placement||pendingTap||(typeof probe!=='undefined'&&probe)||(typeof junctionPick!=='undefined'&&junctionPick)||(typeof meterMode!=='undefined'&&meterMode)||viewOnly)return
+  if(!finger&&!touchAssist(e)||e.button>0||schematic||placement||pendingTap||probe||junctionPick||meterMode||viewOnly)return
   // Le bouton de la main peut être caché sur téléphone : on n'y reste pas bloqué.
   if(mode==='pan'&&!$('pan').offsetWidth)$('select').click()
   if(mode!=='select'&&!drawing)return

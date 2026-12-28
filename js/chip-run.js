@@ -6,7 +6,9 @@ let chipReport=[]
 const chipBudget=()=>({steps:Math.max(1000,Math.min(20000000,Math.round(+lab.chipSteps)||1000000)),pages:Math.max(1,Math.min(256,Math.round(+lab.chipPages)||16))})
 const chipName=p=>p.chipLabel||String(p.rawType||'').replace(/^chip-/,'')||'sans nom'
 const chipBytes=p=>Uint8Array.from(atob(p.wasm),c=>c.charCodeAt(0))
-const chipEncode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
+// Un caractère par octet, par morceaux : un appel unique dépasserait la limite d'arguments.
+const bytesText=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.slice(i,i+8192));return s}
+const toBase64=bytes=>btoa(bytesText(bytes))
 // Description .chip.json : contacts (32 au plus), réglages et écran.
 function chipSpec(text){
  let d;try{d=JSON.parse(text)}catch{throw Error('Fichier .json illisible.')}
@@ -134,7 +136,7 @@ function startChips(clock=0){
  if(chipRuns.size)syncChips(clock)
 }
 function stopChips(){
- chipReport=[...chipRuns.values()].map(chipState);chipRuns.clear();if(typeof io!=='undefined'&&io)io.chipEdge=null
+ chipReport=[...chipRuns.values()].map(chipState);chipRuns.clear();if(io)io.chipEdge=null
 }
 const chipState=run=>({id:run.p.id,name:run.name,worst:run.meter.spent(),limits:run.meter.limits,memory:run.meter.memory(),logs:run.logs.slice(-12)})
 // Sorties des puces, reprises par le calcul du montage.

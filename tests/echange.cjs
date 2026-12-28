@@ -1,18 +1,13 @@
 // Exécuter avec node tests/echange.cjs. Import Wokwi (81), connexions à l'aller-retour (82), champs gardés (83).
 const { readFileSync, readdirSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
 const root=join(__dirname,'..')
-const base=readFileSync(join(__dirname,'accueil.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
 // L'ordre des scripts est celui de index.html.
-const order=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set([...base,'cross','fixtures','share','net-examples','formats','import-check','module-wasm','native'])
-const source=order.filter(n=>wanted.has(n)).map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
-const store={getItem:()=>null,setItem(){},removeItem(){},length:0,key:()=>null}
 const walk=d=>readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(d,e.name)):e.name==='diagram.json'?[join(d,e.name)]:[])
 const diagrams=[...walk(join(root,'exemples')),...walk(join(root,'Natif'))].map(f=>[f.slice(root.length+1),JSON.parse(readFileSync(f,'utf8'))])
-runInNewContext(source+';let code={value:""},vm=null,io=null;('+verify+')()',{console,assert,diagrams,localStorage:store,sessionStorage:store,crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,atob,btoa})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','import-check'],plus:{diagrams},lance:false})
 
 function verify(){
  const plain=v=>JSON.parse(JSON.stringify(v)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m)

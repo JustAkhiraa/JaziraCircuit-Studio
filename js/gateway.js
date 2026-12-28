@@ -44,7 +44,7 @@ function gatePanel(){
   note('Dans la simulation, localhost désigne ton ordinateur si tu l’autorises ici. Sur une vraie carte, écris plutôt l’adresse de ton ordinateur sur le réseau.')+
   note('Le programme simulé envoie alors de vraies demandes : ce qu’il écrit part vers ces adresses. La passerelle se ferme quand tu recharges la page.'),true)
  const show=()=>{$('gwState').textContent=gateState.on?'Ouverte vers '+gateState.allow.join(', ')+'. '+gateState.count+' échange'+(gateState.count>1?'s':'')+' réel'+(gateState.count>1?'s':'')+' depuis l’ouverture.':'Fermée. Aucun échange réel n’est possible.'}
- live6('gwState',show)
+ livePanel('gwState',show)
  const store=next=>{lab.net={...(lab.net||{}),allow:next};if(gateState.on)gateState.allow=next;save();gateBadge();gatePanel()}
  list.forEach((o,i)=>$('gwDel'+i).onclick=()=>store(list.filter(x=>x!==o)))
  $('gwAdd').onclick=()=>{const o=gateOrigin(val('gwNew'));if(!o)return notice('Écris une adresse sans chemin : http://localhost:3000, mqtt://localhost:1883 ou ws://localhost:8080.');if(list.includes(o))return notice('Cette adresse est déjà autorisée.');if(list.length>=12)return notice('12 destinations au plus.');store([...list,o])}
@@ -58,7 +58,7 @@ function gatePanel(){
   try{
    const r=await gateCall('/etat',{}),missing=list.filter(o=>!(r.destinations||[]).includes(o))
    if(missing.length)return notice('La passerelle n’a pas été lancée pour : '+missing.join(', ')+'. Relance-la avec la commande ci-dessus.')
-   Object.assign(gateState,{on:true,allow:list,count:0,busy:0});if(typeof io!=='undefined'&&io?.lan)io.lan.gate=gateState
+   Object.assign(gateState,{on:true,allow:list,count:0,busy:0});if(io?.lan)io.lan.gate=gateState
    gateBadge();gatePanel();notice('Passerelle ouverte.')
   }catch(e){notice(e.message)}
  }
@@ -66,3 +66,5 @@ function gatePanel(){
  $('gwNet').onclick=()=>netPanel('log')
 }
 register('Simulation','Passerelle locale',()=>gatePanel(),'wifi','internet vrai service http mqtt websocket broker autoriser destination réseau réel')
+// Chaque simulation a son réseau : la passerelle quitte l'ancien et se branche au nouveau, sauf pendant un essai.
+onStep('lan',lan=>{if(gateState.lan)gateState.lan.over=true;gateState.lan=lan;if(!trialRun)lan.gate=gateState})

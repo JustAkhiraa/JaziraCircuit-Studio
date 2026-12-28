@@ -9,7 +9,6 @@ const bleMtu={bluedroid:23,nimble:256,btstack:256,telephone:185,objet:64}
 const bleEvery=40        // Intervalle d'une liaison, en ms (NimBLE demande 20 à 40 ms).
 const bleLost=4000       // Une liaison muette est déclarée perdue après 4 s.
 const bleDelay=5         // Retard moyen ajouté à chaque annonce par la norme (0 à 10 ms).
-const bleProps={diffusion:1,lire:2,ecrireVite:4,ecrire:8,avertir:16,confirmer:32}
 const bleReasons={8:'liaison perdue',19:'fermée par l’autre côté',22:'fermée ici',62:'liaison refusée'}
 
 // ── Identifiants (UUID) et octets ──────────────────────────────────────
@@ -94,7 +93,12 @@ const bleWho=n=>n.kind==='telephone'?'Téléphone':n.name||n.mac
 // Puissance reçue : fixe pour une paire d'appareils, avec une petite variation à chaque annonce.
 function bleRssi(lan,a,b){const [x,y]=[a.owner,b.owner].sort();let h=7;for(const c of x+'|'+y)h=h*31+c.charCodeAt(0)>>>0;return -46-h%18+Math.round(netRandom(lan,'ble|'+x+'|'+y)*6-3)}
 const bleLog=(lan,t,node,what,more={})=>log(lan,{t,owner:node.kind==='telephone'?'telephone':node.owner,proto:'Bluetooth',dest:'',what,...more})
-const bleTell=(node,t,run)=>{node.events.push({t,run});if(node.events.length>2000)node.events.splice(0,500)}
+// Prévient un objet radio (Bluetooth, Zigbee ou Thread) : l'appel aura lieu à l'instant t.
+const radioTell=(node,t,run)=>{node.events.push({t,run});if(node.events.length>2000)node.events.splice(0,500)}
+// Sort les événements échus. Un événement daté plus tôt peut arriver après un autre : l'heure décide.
+function radioDue(node,until,out){
+ for(let k=0;k<node.events.length;)if(node.events[k].t<=until)out.push({...node.events.splice(k,1)[0],ble:true});else k++
+}
 
 // ── Annonce ────────────────────────────────────────────────────────────
 function bleStart(lan,node,{data,answer=null,every=40,connectable=true,scannable=true},t){

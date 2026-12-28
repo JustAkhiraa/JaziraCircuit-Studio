@@ -70,7 +70,7 @@ function* wsClientMethod(vm,s,op,args,o){
    yield* tell({text:'TEXT',bin:'BIN',pong:'PONG'}[m.op],m.data);return 0
   }
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── WebSocketsServer ───────────────────────────────────────────────────
@@ -114,7 +114,7 @@ function* wsServerMethod(vm,s,op,args,o){
    return 0
   }
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── Essai depuis le studio : un client ouvert à la main ────────────────

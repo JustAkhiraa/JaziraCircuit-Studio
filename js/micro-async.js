@@ -88,7 +88,7 @@ function asyncModule(name,vm,fn,getRun){
   ticks_add:fn('ticks_add',([a,b],_,l)=>V.Ent(V.num(a)+V.num(b))),
   ticks_diff:fn('ticks_diff',([a,b],_,l)=>V.Ent(V.num(a)-V.num(b)))
  }
- return {vars,source:asyncSource+(typeof asyncStreams==='string'?asyncStreams:'')}
+ return {vars,source:asyncSource}
 }
 const asyncSource=`class CancelledError(BaseException):
     pass

@@ -61,7 +61,7 @@ function pinJobsOf(type,pin){
  if(/^(?:A?GND|VSS)\b/.test(label))add('masse',label)
  else if(n==null&&/^(?:5V|VIN|3V3|3\.3V|VBUS|VSYS|VCC|1V8|IOREF|VDD)/.test(label))add('alim',label)
  if(n==null)return list
- const wire=typeof wirePins==='undefined'?null:wirePins[type],spi=typeof spiPins==='undefined'?null:spiPins[type]
+ const wire=wirePins[type],spi=spiPins[type]
  const bus=()=>{if(wire?.[0]===n)add('i2c','SDA');if(wire?.[1]===n)add('i2c','SCL');if(spi)['MOSI','SCK','MISO'].forEach((k,i)=>{if(spi[i]===n)add('spi',k)})}
  const chip=pinChips[pinChipOf[type]],avr=pinAvr[type],stm=pinStm[type]
  if(chip){
@@ -88,15 +88,15 @@ function pinJobsOf(type,pin){
  }else if(/^pico/.test(type)){
   if(n>=26&&n<=28)add('adc','ADC'+(n-26))
   for(const j of picoJobs(n))add(j.kind,j.text,j.kind==='pwm'||j.kind==='i2c'&&!!wire?.includes(n)||j.kind==='spi'&&!!spi?.includes(n)||j.kind==='uart'&&n<2)
- }else if(type==='pi5'&&typeof rp1Functions==='function'){
+ }else if(type==='pi5'){
   for(const f of rp1Functions(n)){
    const m=f.match(/^(I2C\d)_(SDA|SCL)$|^(SPI\d)_(SCLK|SIO\[[01]\]|CSn\[0\])$|^(UART\d)_(TX|RX)$|^(PWM\d)\[(\d)\]$/);if(!m)continue
    if(m[1])add('i2c',m[1]+' '+m[2],!!wire?.includes(n));if(m[3])add('spi',m[3]+' '+({SCLK:'SCK','SIO[0]':'MOSI','SIO[1]':'MISO','CSn[0]':'CS'})[m[4]],!!spi?.includes(n));if(m[5])add('uart',m[5]+' '+m[6],n===14||n===15);if(m[7])add('pwm',m[7]+' voie '+m[8])
   }
- }else if(typeof muxFns==='function'&&muxHas(type)){
-  if(typeof analogPins!=='undefined'&&analogPins[type]?.has(n))add('adc','ADC, 1,8 V au plus')
+ }else if(muxHas(type)){
+  if(analogPins[type]?.has(n))add('adc','ADC, 1,8 V au plus')
   for(const f of muxFns(type,n))if(f.kind)add(f.kind==='I2C'?'i2c':f.kind==='SPI'?'spi':f.kind==='UART'?'uart':'pwm',f.unit+(f.role?' '+f.role:''),f.kind==='PWM'||f.kind==='I2C'&&!!wire?.includes(n)||f.kind==='SPI'&&!!spi?.includes(n))
-  if(typeof pwmPins!=='undefined'&&pwmPins[type]?.has(n)&&!list.some(j=>j.kind==='pwm'))add('pwm','PWM')
+  if(pwmPins[type]?.has(n)&&!list.some(j=>j.kind==='pwm'))add('pwm','PWM')
   bus()
  }else bus()
  return list
@@ -135,18 +135,19 @@ const pinHalf=new Set(['uno','nano','mega','tiny','latte','delta','stm64','stm32
 const pinOf=(type,n)=>(pins[type]||[]).find(p=>p.num===n)
 const pinInputOnly=(type,n)=>pinHas(pinChips[pinChipOf[type]]?.only,n)
 const pinWrites=new Set(['digitalWrite','analogWrite','ledcWrite','tone','servoWrite','pulseDuty','pulseNs'])
-function pinTell(vm,text){const id=(vm.port?.owner||controller())?.id;if(id&&typeof partTip==='function')partTip(vm,id,text)}
+function pinTell(vm,text){const id=(vm.port?.owner||controller())?.id;if(id)partTip(vm,id,text)}
+const pinInputNote=n=>'GPIO '+n+' est une entrée seulement : cette broche ne peut pas commander une pièce. Choisis une autre broche.'
 // Rend null (rien à changer), « rien » (l'appel est sans effet) ou le nouvel appel [fonction, arguments].
 function pinGate(vm,call,args){
  const type=vm.model||'esp',n=+args[0]
  if(call==='pinMode'&&pinInputOnly(type,n)){
   const mode=+args[1]
-  if(mode===1){pinTell(vm,'GPIO '+n+' est une entrée seulement : cette broche ne peut pas commander une pièce. Choisis une autre broche.');return ['pinMode',[n,0]]}
+  if(mode===1){pinTell(vm,pinInputNote(n));return ['pinMode',[n,0]]}
   if(mode>1&&pinChipOf[type]==='esp'){pinTell(vm,'GPIO '+n+' n’a pas de résistance de rappel interne. Ajoute une résistance de 10 kΩ, ou choisis une autre broche.');return ['pinMode',[n,0]]}
   return null
  }
  if(!pinWrites.has(call))return null
- if(pinInputOnly(type,n)){pinTell(vm,'GPIO '+n+' est une entrée seulement : cette broche ne peut pas commander une pièce. Choisis une autre broche.');return 'rien'}
+ if(pinInputOnly(type,n)){pinTell(vm,pinInputNote(n));return 'rien'}
  if(call==='analogWrite'&&pinHalf.has(type)){
   const pin=pinOf(type,n);if(!pin||pinCan(type,pin,'pwm'))return null
   const v=+args[1]||0
@@ -154,4 +155,13 @@ function pinGate(vm,call,args){
   return ['digitalWrite',[n,v>=128?1:0]]
  }
  return null
+}
+const pinNaming=()=>pinNamings.some(([k])=>k===prefs.naming)?prefs.naming:'nom'
+// Texte lu au survol et dans les listes.
+function pinTitle(p,pin){
+ const name=pin.name||pin.label||pin.id;if(!isBoard(p))return name
+ const naming=pinNaming(),head=naming==='nom'?name:naming==='position'?'Position '+pinSpot(p.type,pin)+' · '+name:pin.num==null?name:pinInCode(p.type,pin)+' dans le programme · '+name
+ if(!prefs.pinShow)return head
+ const jobs=pinJobs(p.type,pin).filter(j=>prefs.pinShow==='tout'||j.kind===prefs.pinShow).filter(j=>!name.includes(j.text)).slice(0,5)
+ return head+(jobs.length?' · '+jobs.map(j=>j.text).join(', '):'')
 }

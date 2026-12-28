@@ -1,8 +1,8 @@
 // Écran « Bluetooth et téléphone virtuel » : cartes, téléphone, liaison texte, objets voisins et échanges. La logique est dans ble.js et ble-phone.js.
 const blePanelView={hex:new Set(),texts:new Map()}
-const bleLan=()=>vm&&typeof io!=='undefined'?io?.lan:null
+const bleLan=()=>vm?io?.lan:null
 // Un repère qui ne change que si la structure change : les champs et le bouton touché restent en place.
-const bleLive=(id,key,html,bind)=>live6(id,el=>{const k=key();if(el.dataset.key!==k){el.dataset.key=k;el.innerHTML=html();bind?.(el)}})
+const bleLive=(id,key,html,bind)=>livePanel(id,el=>{const k=key();if(el.dataset.key!==k){el.dataset.key=k;el.innerHTML=html();bind?.(el)}})
 const bleSet=(id,text,cls)=>{const el=$(id);if(!el)return;if(el.textContent!==text)el.textContent=text;if(cls!=null&&el.className!==cls)el.className=cls}
 const bleButton=(id,text)=>{const s=$(id)?.querySelector('span');if(s&&s.textContent!==text)s.textContent=text}
 const bleCards=()=>[...(bleLan()?.ble?.nodes.values()||[])].filter(n=>part(n.owner))
@@ -22,9 +22,8 @@ function blePanel(){
   '<h3>Échanges</h3><div id="bpLog" class="netScroll" tabindex="0" role="log" aria-label="Échanges Bluetooth"></div>'+
   '<details><summary>Ce qui n’est pas simulé</summary>'+note('L’appairage, le chiffrement, les adresses privées, les annonces étendues, le mesh, les manettes et l’audio. En MicroPython, la bibliothèque aioble n’est pas imitée.')+note('Les durées sont calculées avec les intervalles de la norme : une liaison échange toutes les 40 à 45 ms. Elles n’ont pas encore été comparées à une vraie carte.')+'</details>',true)
  const go=f=>{const lan=bleLan();if(!lan)return notice('Démarre d’abord la simulation.');lan.run(vm.now);f(lan,phoneOf(lan),vm.now)}
- $('bpRun').onclick=()=>$('run').click()
+ runButton('bpRun')
  $('bpExamples').onclick=()=>exampleGallery('bluetooth')
- live6('bpRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
  netLive('bpCards',()=>{
   if(!vm)return note('Démarre la simulation pour voir les cartes qui emploient le Bluetooth.')
   const list=bleCards(),serial=phoneCards(bleLan())
@@ -35,7 +34,7 @@ function blePanel(){
  $('bpScan').onclick=()=>go((lan,p,t)=>phoneScan(lan,t))
  $('bpLeave').onclick=()=>go((lan,p,t)=>phoneLeave(lan,t))
  $('bpFar').onclick=()=>go((lan,p,t)=>{const was=p.node.far;bleFar(lan,p.node,!was,t);notice(was?'Le téléphone est revenu près de la carte.':'Le téléphone s’éloigne. Une liaison muette est perdue après 4 secondes.')})
- live6('bpSaid',el=>{
+ livePanel('bpSaid',el=>{
   const lan=bleLan(),p=lan?.ble?.nodes.get(phoneOwner)?.phone
   $('bpScan').disabled=$('bpFar').disabled=!vm;$('bpLeave').disabled=!p?.link
   bleButton('bpScan',p?.node.scan?'Arrêter la recherche':'Chercher');bleButton('bpFar',p?.node.far?'Rapprocher':'Éloigner')
@@ -46,7 +45,7 @@ function blePanel(){
  const found=()=>{const p=bleLan()?.ble?.nodes.get(phoneOwner)?.phone;return p&&!p.link?[...p.found.values()]:[]}
  bleLive('bpFound',()=>found().map(f=>f.mac+f.name+f.connectable).join('|'),()=>found().map((f,i)=>'<section class="netCard"><div><strong>'+esc(f.name||'Sans nom')+'</strong><p id="bpSeen'+i+'"></p><p><code>'+esc(f.mac)+'</code>'+(f.uuids.length?' · '+f.uuids.map(u=>esc(bleNamed(u))).join(', '):'')+(f.maker?' · données du fabricant <code>'+esc(bleHex(f.maker))+'</code>':'')+'</p></div>'+(f.connectable?b('bpJoin'+i,'Se connecter à '+(f.name||f.mac),'link','Se connecter'):'<p>Sans connexion</p>')+'</section>').join(''),
   ()=>found().forEach((f,i)=>{if($('bpJoin'+i))$('bpJoin'+i).onclick=()=>go((lan,p,t)=>phoneConnect(lan,f.mac,t))}))
- live6('bpFound',()=>found().forEach((f,i)=>bleSet('bpSeen'+i,f.rssi+' dBm, '+bleWatts(f.rssi)+' · '+f.count+' annonce'+(f.count>1?'s':'')+' reçue'+(f.count>1?'s':''))))
+ livePanel('bpFound',()=>found().forEach((f,i)=>bleSet('bpSeen'+i,f.rssi+' dBm, '+bleWatts(f.rssi)+' · '+f.count+' annonce'+(f.count>1?'s':'')+' reçue'+(f.count>1?'s':''))))
  // Services de l'appareil relié.
  const services=()=>{const p=bleLan()?.ble?.nodes.get(phoneOwner)?.phone;return p?.link?p.services:[]},chars=()=>services().flatMap(s=>s.chars)
  const rights=p=>[[2,'lecture'],[4,'écriture sans accusé'],[8,'écriture'],[16,'notification'],[32,'indication']].filter(([k])=>p&k).map(([,t])=>t).join(', ')
@@ -64,7 +63,7 @@ function blePanel(){
    $('bpSend'+h).onclick=send;$('bpText'+h).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}
    $('bpHex'+h).onchange=()=>blePanelView.hex[$('bpHex'+h).checked?'add':'delete'](key)
   }))
- live6('bpServices',()=>chars().forEach(c=>{
+ livePanel('bpServices',()=>chars().forEach(c=>{
   const h=c.handle,mean=c.value?bleMeaning(c.uuid,c.value):''
   bleSet('bpVal'+h,c.value?(mean?mean+' · ':'')+bleShow(c.value)+(c.count?' · '+c.count+' reçue'+(c.count>1?'s':''):''):'')
   bleSet('bpMsg'+h,c.error||c.sent||'',c.error||/^Refusé/.test(c.sent||'')?'warn':'');bleButton('bpSub'+h,c.follow?'Se désabonner':'S’abonner')
@@ -78,7 +77,7 @@ function blePanel(){
    const say=()=>{const text=val('bpSay');if(!text)return;go((lan,p,t)=>{if(!p.serial.link)return notice('Relie d’abord le téléphone à la carte.');phoneSay(lan,text+'\n',t);$('bpSay').value=''})}
    $('bpSayGo').onclick=say;$('bpSay').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();say()}}
   })
- live6('bpSerial',()=>{
+ livePanel('bpSerial',()=>{
   const mine=lines();cards().forEach((s,i)=>{const on=mine?.link?.with===s;bleSet('bpPair'+i,on?'Relié au téléphone':s.link?'Relié à « '+s.link.with.name+' »':'Libre');bleButton('bpLink'+i,on?'Couper':'Relier')})
   const box=$('bpTalk');if(!box)return
   const text=(mine?.lines||[]).map(l=>(l.mine?'→ ':'')+l.text).join('').slice(-6000);if(box.textContent!==text){box.textContent=text;box.scrollTop=box.scrollHeight}
@@ -86,7 +85,7 @@ function blePanel(){
  for(const k of Object.keys(bleObjects))$('bpObj_'+k).onchange=()=>{
   const list=cleanObjects(Object.keys(bleObjects).filter(x=>$('bpObj_'+x).checked))
   lab.net={...(lab.net||{}),ble:list};if(!list.length)delete lab.net.ble
-  save();notice(vm?'Pris en compte au prochain démarrage : arrête la simulation, puis relance.':'Objets voisins enregistrés.')
+  save();savedForNext('Objets voisins enregistrés.')
  }
  netLive('bpLog',()=>{const l=(bleLan()?.journal||[]).filter(e=>/^Bluetooth/.test(e.proto)).slice(-60).reverse();return l.length?'<ul class="netList">'+l.map(e=>'<li class="'+(e.error?'warn':'')+'"><b>'+esc(netTime(e.t))+'</b> '+esc([netName(e.owner),e.what,e.dest&&'vers '+e.dest,e.error||e.status].filter(Boolean).join(' · '))+'</li>').join('')+'</ul>':note('Rien pour l’instant.')})
 }

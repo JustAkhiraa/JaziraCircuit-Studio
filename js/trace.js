@@ -567,3 +567,36 @@ function checkTolerance(samples,curve,{dv=.1,dt=0}={}){
  })
  return {rows,zones,worst,share:time?100*(1-bad/time):rows.some(r=>r.out)?0:100,first:zones[0]?.from??null}
 }
+
+// ── Réglages enregistrés avec le projet ────────────────────────────────
+function cleanScope(source){
+ const out={},key=/^[\w:+.-]{1,90}$/,num=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d,byte=v=>Number.isInteger(v)&&v>=0&&v<256?v:null
+ if(source.names&&typeof source.names==='object'){
+  const list=Object.entries(source.names).filter(([k,v])=>/^[a-zA-Z][\w-]{0,80}:[\w+.-]{1,48}$/.test(k)&&cleanName(v)).slice(0,60)
+  if(list.length)out.names=Object.fromEntries(list.map(([k,v])=>[k,cleanName(v)]))
+ }
+ const pins=(o,names)=>Object.fromEntries(names.filter(n=>key.test(o?.[n]??'')).map(n=>[n,String(o[n])]))
+ const serial=o=>({baud:num(o?.baud,50,4e6,115200),bits:num(o?.bits,5,8,8),parity:['N','E','O'].includes(o?.parity)?o.parity:'N',stop:o?.stop===2?2:1})
+ const s=source.scope
+ if(s&&typeof s==='object'){
+  const t=s.trig||{},kinds=['edge','pattern','i2c','spi','uart','serial','error'],trig={kind:kinds.includes(t.kind)?t.kind:'edge'}
+  Object.assign(trig,pins(t,['key','sda','scl','mosi','sck','miso','cs']),{dir:['up','down','both'].includes(t.dir)?t.dir:'up',way:['','read','write','nack'].includes(t.way)?t.way:'',address:byte(t.address),value:byte(t.value),error:!!t.error,text:String(t.text||'').slice(0,80),hold:num(+t.hold,0,1e6,0),...serial(t)})
+  trig.bits=Object.fromEntries(Object.entries(t.bits||{}).filter(([k,v])=>key.test(k)&&['0','1'].includes(v)).slice(0,8))
+  out.scope={keys:Array.isArray(s.keys)?s.keys.map(String).filter(k=>key.test(k)).slice(0,8):null,analog:key.test(s.analog||'')?String(s.analog):'',span:num(s.span,.01,60000,100),pre:num(s.pre,0,95,25),mode:s.mode==='each'?'each':'once',stop:s.stop!==false,trig,
+   bus:{kind:['uart','i2c','spi'].includes(s.bus?.kind)?s.bus.kind:'',...pins(s.bus,['key','sda','scl','mosi','sck','miso','cs']),...serial(s.bus)}}
+ }
+ const faults=cleanFaults(source.faults)
+ if(faults.length)out.faults=faults
+ const c=source.curve
+ if(c&&typeof c==='object'&&['flat','points','square','rc','reference'].includes(c.kind)){
+  out.curve={kind:c.kind,text:String(c.text||'').slice(0,20000),dv:num(c.dv,0,100,.1),dt:num(c.dt,0,1e5,0)}
+  for(const [n,d] of [['v',3.3],['v0',0],['high',3.3],['low',0],['period',1000],['duty',50],['start',0],['tau',100]])out.curve[n]=num(c[n],n==='period'||n==='tau'?1e-3:-1e4,1e7,d)
+  if(key.test(c.key||''))out.curve.key=String(c.key)
+ }
+ return out
+}
+function refreshLabels(){
+ try{traceLabels=Object.keys(lab.names||{}).length?traceNames(io?.root&&vm?io:network(new Set())).labels:{}}catch{traceLabels={}}
+}
+// Texte envoyé à la carte depuis le moniteur série.
+function receiveTrace(text){if(io?.trace&&vm)traceUART(io.trace,vm.now,serialKey(controller()?.type,true),utf8(text),vm.baud,vm.format||serialFormat8)}

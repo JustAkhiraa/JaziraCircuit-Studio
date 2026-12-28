@@ -101,8 +101,7 @@ function bleOf(vm){
 // Événements dont l'heure est passée, pour netEvents().
 function bleEvents(vm,until,out){
  const n=lanOf(vm).ble?.nodes.get(netOwner(vm))
- // Un événement daté plus tôt peut arriver après un autre : l'heure décide.
- if(n)for(let k=0;k<n.events.length;)if(n.events[k].t<=until)out.push({...n.events.splice(k,1)[0],ble:true});else k++
+ if(n)radioDue(n,until,out)
  if(vm.btCalls)out.push(...vm.btCalls.splice(0).map(e=>({...e,ble:true})))
  out.sort((a,b)=>a.t-b.t)
 }
@@ -116,14 +115,14 @@ const bleParam=(link,node,extra={})=>{
 }
 const bleState=vm=>vm.bleLib??={server:null,scan:null,adv:null,clients:[],ready:false}
 function bleServerHooks(vm,node,o){
- const s=o.s,tell=(t,op,args,then)=>bleTell(node,t,()=>{bleCall(vm,s.on,op,args());then?.()})
+ const s=o.s,tell=(t,op,args,then)=>radioTell(node,t,()=>{bleCall(vm,s.on,op,args());then?.()})
  node.hook={
   connect(link,t){link.sid=s.next++;tell(t,'onConnect',()=>[o,bleParam(link,node)])},
   mtu(link,mtu,t){tell(t,'onMtuChanged',()=>[o,bleParam(link,node),mtu])},
   disconnect(link,reason,t){tell(t,'onDisconnect',()=>[o,bleParam(link,node,{reason})],()=>{if(s.again)bleAdvertise(vm,bleAdvObject(vm))})},
-  read(c,link,t){const on=(c.char?c:c).on;if(on)bleTell(node,t,()=>bleCall(vm,on,'onRead',[c.obj,bleParam(link,node)]))},
-  write(c,link,t,bytes){if(c.on)bleTell(node,t,()=>bleCall(vm,c.on,'onWrite',[c.obj,bleParam(link,node,{bytes})]))},
-  subscribe(c,link,v,t){if(c.on)bleTell(node,t,()=>bleCall(vm,c.on,'onSubscribe',[c.obj,bleParam(link,node),v]))}
+  read(c,link,t){const on=(c.char?c:c).on;if(on)radioTell(node,t,()=>bleCall(vm,on,'onRead',[c.obj,bleParam(link,node)]))},
+  write(c,link,t,bytes){if(c.on)radioTell(node,t,()=>bleCall(vm,c.on,'onWrite',[c.obj,bleParam(link,node,{bytes})]))},
+  subscribe(c,link,v,t){if(c.on)radioTell(node,t,()=>bleCall(vm,c.on,'onSubscribe',[c.obj,bleParam(link,node),v]))}
  }
 }
 function bleAdvObject(vm){return bleState(vm).adv??=bleObj('BLEAdvertising',{uuids:[],answer:true,min:0,max:0,appearance:0,custom:null,reply:null,connectable:true,name:null})}
@@ -193,9 +192,8 @@ function* bleAsk(vm,start){
  yield* netUntil(vm,()=>got,netClock(vm)+35000)
  return got||{error:14}
 }
-const bleFlat=u=>u.net?u.s:u
 function* bleMethod(vm,s,op,args,o,ts=[]){
- const [a,b,c]=args,cls=o.cls
+ const [a,b]=args,cls=o.cls
  if(cls==='BLEUUID')return ({toString:()=>s.empty?'<NULL>':s.text,equals:()=>+bleSame(s,bleKey(a)),to128:()=>bleId({text:s.text,bits:128}),to16:()=>bleId({text:s.text,bits:16}),bitSize:()=>s.bits}[op]||(()=>{throw unknownBle(cls,op)}))()
  if(cls==='BLEAddress')return ({toString:()=>s.mac,equals:()=>+(s.mac===bleMacOf(a)),getNative:()=>macBytes(s.mac),getType:()=>0}[op]||(()=>{throw unknownBle(cls,op)}))()
  if(cls==='BLESecurity'){bleOf(vm).notes.add('L’appairage (BLESecurity, code à six chiffres, chiffrement) n’est pas imité : toute connexion est acceptée.');return 0}
@@ -375,7 +373,7 @@ function* bleScanMethod(vm,node,s,op,args){
     found:r=>{
      const old=s.out.s.list.get(r.mac);if(old&&!s.again)return
      const d=bleDeviceOf(r,vm.bleLib?.scan);s.out.s.list.set(r.mac,d)
-     if(s.on)bleTell(node,r.t,()=>{if(node.scan===mine||mine.kept)bleCall(vm,s.on,'onResult',[d])})
+     if(s.on)radioTell(node,r.t,()=>{if(node.scan===mine||mine.kept)bleCall(vm,s.on,'onResult',[d])})
     },
     done:u=>{if(fn)node.events.push({t:u,name:fn,args:[s.out]})}},t)
    if(free)return 1
@@ -399,7 +397,7 @@ function* bleRemote(vm,node,s,op,args,o,ts){
    const wait=op==='connectTimeout'?b:c,limit=Math.min(30000,+wait>0?+wait:30000),r=yield* bleAsk(vm,done=>bleConnect(lan,node,s.mac,t,t+limit,(u,link)=>done({link})))
    if(!r.link)return 0
    s.link=r.link
-   s.link.on={down:(l,why,u)=>bleTell(node,u,()=>{s.link=null;bleCall(vm,s.on,'onDisconnect',[o])}),notify:(k,bytes,confirm,u)=>{const x=s.known?.get(k.handle);if(x?.s.fn)node.events.push({t:u,name:x.s.fn,args:[x,bytes.slice(),bytes.length,confirm?0:1]})}}
+   s.link.on={down:(l,why,u)=>radioTell(node,u,()=>{s.link=null;bleCall(vm,s.on,'onDisconnect',[o])}),notify:(k,bytes,confirm,u)=>{const x=s.known?.get(k.handle);if(x?.s.fn)node.events.push({t:u,name:x.s.fn,args:[x,bytes.slice(),bytes.length,confirm?0:1]})}}
    if(s.on)yield* vm.flowOn(s.on,'onConnect',[o])
    return +!!s.link?.up
   }

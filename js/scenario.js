@@ -3,7 +3,6 @@
 // Temps en millisecondes simulées. « from » est le rang d'un geste : le temps part alors de lui.
 let exercises=[],gestures=[],testsRun=[],recording=false,recordStart=0,previousHands='',runs=0,liveTrial=null,pendingTrial=null
 const testWhats={led:'Une LED',niveau:'L’état d’une broche',tension:'Une tension',courant:'Un courant',serie:'Le moniteur série',ecran:'Un écran',calcul:'Une variable du programme',rythme:'Un clignotement'}
-const testModes={a:'à un instant précis',avant:'en moins de',toujours:'pendant tout',jamais:'jamais pendant'}
 const modesOf=what=>what==='rythme'?['toujours']:what==='serie'?['avant','a','jamais']:['avant','a','toujours','jamais']
 
 // ── Gestes ─────────────────────────────────────────────────────────────
@@ -23,7 +22,7 @@ const gestureNow=(p,key)=>key==='press'?+pressed.has(p.id):onOffKeys.includes(ke
 const gestureOk=g=>g&&Number.isFinite(g.t)&&g.t>=0&&g.t<=3600000&&typeof g.id==='string'&&/^\S{1,60}$/.test(g.id)&&typeof g.key==='string'&&/^\w{1,20}$/.test(g.key)&&(textKeys.includes(g.key)?typeof g.value==='string'&&g.value.length<=200:Number.isFinite(g.value))
 function applyGesture(g){
  if(g.key==='texte'){
-  vm.rx+=g.value+'\n';if(typeof receiveTrace==='function')receiveTrace(g.value+'\n')
+  vm.rx+=g.value+'\n';receiveTrace(g.value+'\n')
   vm.log.push({t:vm.now,text:'› '+g.value+'\n'});return
  }
  const p=part(g.id);if(!p||!gestureFields(p).some(([k])=>k===g.key))return
@@ -183,11 +182,10 @@ function checkExercise(t,brightness){
 // Au lancement (bench.js) : l'essai demandé, ou les vérifications à refaire chaque fois.
 function beginExercise(){
  runs++;gestures=[];recordStart=0;previousHands='';testsRun=[]
- const auto=pendingTrial||viewOnlyRun()?[]:scenarioList().filter(s=>s.auto).flatMap(s=>s.tests.filter(x=>x.from==null))
+ const auto=pendingTrial||viewOnly?[]:scenarioList().filter(s=>s.auto).flatMap(s=>s.tests.filter(x=>x.from==null))
  liveTrial=pendingTrial||(auto.length?{...newTrial({name:'Vérifications du lancement',events:[],tests:auto}),auto:true}:null);pendingTrial=null
  exercises=liveTrial?liveTrial.events.slice():[]
 }
-const viewOnlyRun=()=>typeof viewOnly!=='undefined'&&viewOnly
 function trialResult(t,error=''){
  const list=t.tests.map(k=>({ok:k.done&&k.ok,what:testText(k.x),text:k.done?k.text:error||'pas atteint'}))
  return {name:t.name,ok:!error&&list.every(r=>r.ok),error,list,passed:list.filter(r=>r.ok).length}
@@ -195,12 +193,12 @@ function trialResult(t,error=''){
 // Joue un scénario d'un trait sur une copie du montage. Le montage à l'écran et le projet enregistré ne bougent pas.
 function runScenario(s,{budget=8000}={}){
  halt()
- const was=[parts,wires,lab,save,toast,running],gate=typeof gateState==='undefined'?null:gateState,open=gate?.on
+ const was=[parts,wires,lab,running]
  let error='',t
  try{
-  parts=structuredClone(parts);wires=structuredClone(wires);lab=structuredClone(lab);save=()=>{};toast=()=>{}
-  // Ni arrêt du débogueur ni service extérieur pendant un essai.
-  if(gate)gate.on=false
+  parts=structuredClone(parts);wires=structuredClone(wires);lab=structuredClone(lab)
+  // Ni enregistrement, ni message, ni service extérieur, ni arrêt du débogueur pendant un essai.
+  trialRun=true
   delete lab.debug;pressed.clear();running=true
   pendingTrial=newTrial(s);t=pendingTrial
   prepareRun()
@@ -210,6 +208,6 @@ function runScenario(s,{budget=8000}={}){
    if(performance.now()-real>budget){error='Calcul trop long : utilise « Regarder ».';break}
   }
  }catch(e){error='Le programme s’est arrêté'+(e.line?' ligne '+e.line:'')+' : '+e.message}
- finally{if(gate)gate.on=open;[parts,wires,lab,save,toast,running]=was;pressed.clear();liveTrial=null;pendingTrial=null;exercises=[];vm=null;halt()}
+ finally{trialRun=false;[parts,wires,lab,running]=was;pressed.clear();liveTrial=null;pendingTrial=null;exercises=[];vm=null;halt()}
  return trialResult(t,error)
 }

@@ -1,12 +1,6 @@
 // Exécuter avec node tests/consommation.cjs. Temps par état, courants des fiches, moyenne, batterie, et veille du Pico.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
+const { jouer }=require('./charger.cjs')
 function checks(){
  const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b)
  const advance=ms=>{const end=vm.now+ms;let n=0;while(vm.now<end-1e-9&&++n<4000)runTo(Math.min(end,vm.now+25),false)}
@@ -14,7 +8,7 @@ function checks(){
  const board=(type,text,ms,pin)=>{
   const name=/^(?:import|from)/.test(text)?'main.py':'sketch.ino',at=n=>'A:'+pins[type].find(p=>p.num===n).id,gnd='A:'+pins[type].find(p=>p.net==='GND').id
   parts=[{id:'A',type,x:0,y:0,rot:0,active:true},{id:'B',type:'button',x:300,y:0,rot:0}];wires=pin==null?[]:[['B:1',at(pin),2,[]],['B:2',gnd,1,[]]]
-  lab={};files={[name]:text};activeFile=name;code.value=text;vm=null;pressed=new Set();prepareRun();advance(ms)
+  lab={};files={[name]:text};activeFile=name;code.value=text;vm=null;pressed.clear();prepareRun();advance(ms)
  }
  const bill=(o={})=>{const r=powerReport(vm,o);assert.ok(Math.abs(r.total-vm.now)<1e-6,'tout le temps est compté : '+r.total+' sur '+vm.now);return {...r,by:Object.fromEntries(r.rows.map(x=>[x.state,x]))}}
  const near=(a,b,part,what)=>assert.ok(Math.abs(a-b)<=Math.abs(b)*part,what+' : '+a+' au lieu de '+b)
@@ -48,6 +42,4 @@ function checks(){
  board('pico','import machine\nmachine.lightsleep()',100);assert.match(tips(),/aucune n’est surveillée/)
  console.log('Consommation : états, moyennes, batterie, AVR, valeurs non publiées et Pico OK')
 }
-runInNewContext(source+`
-;var code={value:''},vm,io,lastSample,lastLog,samples,lastPress,pressed=new Set(),toast=()=>{},testButton=()=>null
-;(${checks.toString()})()`,{assert,console,structuredClone,TextEncoder,TextDecoder,localStorage:store(),sessionStorage:store()})
+jouer(checks)

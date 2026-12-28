@@ -17,7 +17,8 @@ function oledOp(args,m){
  if(!o)throw Error('Écran OLED inconnu : déclare Adafruit_SSD1306 avant de l’utiliser.')
  const {w,h,buf}=o,side=o.turn&1,W=side?h:w,H=side?w:h
  // Écran tourné : la bibliothèque échange les axes avant d'écrire dans sa mémoire.
- const set=(x,y,c=o.color)=>{x=Math.round(x);y=Math.round(y);if(o.turn===1)[x,y]=[w-1-y,x];else if(o.turn===2){x=w-1-x;y=h-1-y}else if(o.turn===3)[x,y]=[y,h-1-x];if(x>=0&&x<w&&y>=0&&y<h){const i=y*w+x;buf[i]=c===2?buf[i]^1:c?1:0}}
+ const spot=(x,y)=>o.turn===1?[w-1-y,x]:o.turn===2?[w-1-x,h-1-y]:o.turn===3?[y,h-1-x]:[x,y]
+ const set=(x,y,c=o.color)=>{[x,y]=spot(Math.round(x),Math.round(y));if(x>=0&&x<w&&y>=0&&y<h){const i=y*w+x;buf[i]=c===2?buf[i]^1:c?1:0}}
  const hline=(x,y,n,c)=>{for(let k=0;k<n;k++)set(x+k,y,c)}
  const line=(x0,y0,x1,y1,c)=>{
   // Tracé de Bresenham : pente forte, axes échangés ; points de gauche à droite.
@@ -67,7 +68,7 @@ function oledOp(args,m){
    return 0
   }
   case 'writePixel':set(a[0],a[1],a[2]);return 0
-  case 'getPixel':{let [x,y]=a.map(Math.round);if(o.turn===1)[x,y]=[w-1-y,x];else if(o.turn===2){x=w-1-x;y=h-1-y}else if(o.turn===3)[x,y]=[y,h-1-x];return x>=0&&x<w&&y>=0&&y<h?buf[y*w+x]:0}
+  case 'getPixel':{const [x,y]=spot(Math.round(a[0]),Math.round(a[1]));return x>=0&&x<w&&y>=0&&y<h?buf[y*w+x]:0}
   case 'drawChar':drawGlyph(set,a[0],a[1],a[2]&255,a[3],a[4]===a[3]?null:a[4],Math.max(1,a[5]||1));return 0
   case 'setFont':if(!a[0])return 0;throw Error('Les polices ajoutées (setFont) ne sont pas imitées. Garde la police d’origine et change setTextSize().')
   case 'getRotation':return o.turn

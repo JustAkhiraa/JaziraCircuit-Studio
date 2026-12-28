@@ -10,7 +10,7 @@ const microBytes=(V,x,l,what='des octets')=>{
 function microWire(model,id){
  if(/^pico/.test(model))return id===1?[6,7]:[4,5]
  if(/^esp(38)?$/.test(model))return id===1?[26,25]:[19,18]
- return (typeof wirePins==='undefined'?null:wirePins[model])||[21,22]
+ return (wirePins[model])||[21,22]
 }
 function microHardware(vm,fn,n,getRun){
  const V=PYMINI.valeurs,hw=(call,args)=>vm.call(call,args)
@@ -65,7 +65,7 @@ function microHardware(vm,fn,n,getRun){
   _garde_nourrir:fn('_garde_nourrir',()=>{hw('wdt_reset',[])}),
   reset:fn('reset',()=>{vm.restart='machine.reset()';vm.wake=Math.max(vm.wake,vm.now)+1}),
   soft_reset:fn('soft_reset',()=>{vm.restart='machine.soft_reset()';vm.wake=Math.max(vm.wake,vm.now)+1}),
-  unique_id:fn('unique_id',()=>V.Oct(typeof macOf==='function'&&typeof netStation==='function'&&/^esp/.test(vm.model||'')?macOf({ssid:netOwner(vm)}).split(':').map(x=>parseInt(x,16)):[0xE6,0x61,0x40,0x31,0x07,0x1B,0x5C,0x21]))
+  unique_id:fn('unique_id',()=>V.Oct(/^esp/.test(vm.model||'')?macOf({ssid:netOwner(vm)}).split(':').map(x=>parseInt(x,16)):[0xE6,0x61,0x40,0x31,0x07,0x1B,0x5C,0x21]))
  }
 }
 const microHardwareSource=`

@@ -42,7 +42,7 @@ function avrNap(vm){
   // Horloge arrêtée : millis() et les compteurs n'ont pas avancé.
   if(!idle){const still=now-t;vm.still=(vm.still||0)+still;for(const j of jobs)j.shift(still);for(const m of Object.values(a.tm))m.base+=still;if(mode===2||mode===3)vm.wake=now+avrRise}
  }
- if(typeof powerMark==='function')powerMark(vm,t)
+ powerMark(vm,t)
  vm.wake=t;vm.sleep=s;if(!idle)vm.port.trace?.marks.push({t,kind:'sleep',text:s.name})
 }
 function avrSleepCpu(vm){
@@ -60,7 +60,7 @@ function avrLowPower(vm,name,mode,period,adc){
 }
 // Fin d'une veille de LowPower : la bibliothèque arrête le chien de garde et rend son état à l'ADC.
 function avrLowBack(vm){const a=vm.regs,l=a.low;a.low=null;if(l.dog)avrDog(vm,false,false,0);a.reg.ADCSRA|=l.adc}
-if(typeof sleepNames!=='undefined'){
+{
  const u8={k:'int',bits:8,un:1},cell={k:'ptr',of:u8},need=(name,run)=>(vm,...v)=>{avrNeed(vm,name);return run(vm,...v)}
  const add=(kind,name,run,stop)=>{sleepNames[name]=[kind,need(name,run),stop]}
  add('void','set_sleep_mode',(vm,mode)=>{vm.regs.mode=mode&(vm.regs.id==='t85'?24:14)})

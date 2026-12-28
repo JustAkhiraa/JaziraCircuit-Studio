@@ -1,6 +1,6 @@
 // Écran « Fonctions des broches » : qui tient chaque broche d'une carte Linux, bus ouverts, broches possibles. La logique est dans pinmux.js.
 const muxChoice={}
-const muxRunning=()=>[vm,...(typeof others==='undefined'?[]:others.map(o=>o.run))].filter(m=>m?.mux)
+const muxRunning=()=>[vm,...others.map(o=>o.run)].filter(m=>m?.mux)
 // Réglage de la vraie carte. Raspberry Pi : noms relus dans la liste des overlays du noyau.
 function muxEnable(type,unit){
  const [,kind,n]=/^(I2C|SPI|UART)(\d+)/.exec(unit)||[]
@@ -12,7 +12,7 @@ function muxEnable(type,unit){
 function muxPanel(){
  const board=[controller(),...parts].find(p=>p&&muxHas(p.type))
  if(!board)return panel('Fonctions des broches',note('Cet écran sert aux cartes Linux : Raspberry Pi 4, Orange Pi, Banana Pi et BeagleBone. Une broche y a plusieurs fonctions, mais une seule à la fois.')+
-  note(parts.some(p=>typeof rp1Has==='function'&&rp1Has(p.type))?'Le Raspberry Pi 5 a son propre écran : « Contrôleur RP1 ».':'Ajoute une de ces cartes au montage.')+(typeof rp1Panel==='function'&&parts.some(p=>rp1Has(p.type))?action('mxRp','Ouvrir le contrôleur RP1','chip'):'')),$('mxRp')&&($('mxRp').onclick=()=>rp1Panel())
+  note(parts.some(p=>rp1Has(p.type))?'Le Raspberry Pi 5 a son propre écran : « Contrôleur RP1 ».':'Ajoute une de ces cartes au montage.')+(parts.some(p=>rp1Has(p.type))?action('mxRp','Ouvrir le contrôleur RP1','chip'):'')),$('mxRp')&&($('mxRp').onclick=()=>rp1Panel())
  const type=board.type,list=pins[type].filter(p=>p.num!=null&&muxFns(type,p.num).length).map(p=>p.num).filter((n,i,a)=>a.indexOf(n)===i)
  if(!list.includes(muxChoice[type]))muxChoice[type]=wirePins[type]?.[0]??list[0]
  panel('Fonctions des broches',note(partLabel(board)+' : une broche a plusieurs fonctions, mais une seule à la fois. Le programme choisit en ouvrant une liaison ou avec pinMode().')+
@@ -24,8 +24,7 @@ function muxPanel(){
    const sets=muxSets(type,kind);return sets.length?'<h4>'+muxTitles[kind][0].toUpperCase()+muxTitles[kind].slice(1)+'</h4>'+elTable(['Contrôleur','Broches'],sets.map(s=>['<code>'+esc(s.unit)+'</code>',esc(muxSay(type,kind,s))])):''
   }).join('')+'</details>'+
   '<details><summary>Ce qui n’est pas simulé</summary>'+note('Le réglage de Linux au démarrage, la vidéo, le son I²S, les cartes mémoire et les coprocesseurs. Le studio laisse ouvrir toute liaison que la puce permet, sans demander de l’activer avant.')+'</details>')
- $('mxRun').onclick=()=>$('run').click()
- live6('mxRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
+ runButton('mxRun')
  $('mxPick').onchange=e=>{muxChoice[type]=+e.target.value}
  const machineOf=()=>muxRunning().find(m=>m.model===type)
  netLive('mxPins',()=>{

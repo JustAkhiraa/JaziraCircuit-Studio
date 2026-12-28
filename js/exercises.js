@@ -141,7 +141,6 @@ function voltsBetween(a,b){
 
 // ── Étapes ─────────────────────────────────────────────────────────────
 const stepKinds={repare:'Réparer',piece:'Ajouter une pièce',liaison:'Relier deux bornes',separation:'Ne pas relier deux bornes',programme:'Commander une broche',tension:'Obtenir une tension',led:'Allumer ou éteindre une LED',courant:'Limiter un courant',serie:'Lire un message ou une valeur',mesure:'Mesurer puis juger',choix:'Répondre à une question',propre:'Ne laisser aucune erreur',marche:'Lancer la simulation',groupe:'Déplacer un groupe'}
-const whenText2={appui:'bouton appuyé',repos:'bouton relâché'}
 const within=(v,s)=>Number.isFinite(v)&&v>=(s.min??-Infinity)-1e-9&&v<=(s.max??Infinity)+1e-9
 const rangeText=(s,unit)=>s.min!=null&&s.max!=null?'entre '+String(s.min).replace('.',',')+' et '+String(s.max).replace('.',',')+unit:s.min!=null?'au moins '+String(s.min).replace('.',',')+unit:'au plus '+String(s.max).replace('.',',')+unit
 // Vérifie une étape sur le montage ouvert. Rend {ok, text} : ce qui est observé, en une phrase.
@@ -203,7 +202,7 @@ function checkStep(s,memo={}){
 // ── Progression (point 93) ─────────────────────────────────────────────
 // Rangée avec le projet dans lab.exo : elle revient avec lui, même après fermeture de la page.
 const newExo=(id,more={})=>({id,step:0,marks:[],...more})
-const exoOf=l=>l?.exo?.id==='perso'?(l.steps?.length?{id:'perso',name:l.task||'Exercice',about:'',steps:l.steps}:null):l?.exo&&typeof exerciseOf==='function'?exerciseOf(l.exo.id,l.exo.fault):null
+const exoOf=l=>l?.exo?.id==='perso'?(l.steps?.length?{id:'perso',name:l.task||'Exercice',about:'',steps:l.steps}:null):l?.exo?exerciseOf(l.exo.id,l.exo.fault):null
 const currentExo=()=>exoOf(lab)
 const exoMark=()=>{const e=lab.exo;return e.marks[e.step]??={ms:0,tries:0,hints:0,errors:[]}}
 // Avance si l'étape en cours est réussie. Rend l'étape validée, ou null.
@@ -268,3 +267,6 @@ function cleanExo(e){
  })
  return {id:e.id,step:int(e.step,40),marks,...(typeof e.fault==='string'&&/^[a-zA-Z]{1,20}$/.test(e.fault)?{fault:e.fault}:{}),...(int(e.undo,9999)?{undo:int(e.undo,9999)}:{}),...(int(e.help,9999)?{help:int(e.help,9999)}:{}),...(int(e.swaps,999)?{swaps:int(e.swaps,999)}:{})}
 }
+const exoActive=()=>!viewOnly&&!!lab.exo&&!!currentExo()
+// Pendant un diagnostic, les réglages qui trahiraient la panne restent cachés.
+const exoHides=()=>exoActive()&&!!currentExo().faults&&lab.exo.step<currentExo().steps.length

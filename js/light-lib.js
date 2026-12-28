@@ -139,7 +139,7 @@ function fastShow(vm,s,light=s.light){
  for(const t of s.strips){
   if(!t.on){t.on=true;vm.call('pinMode',[t.pin,1])}
   const all=ledList(t.leds).slice(t.from,t.from+t.n).map(c=>{const o=toRgb(c),v={R:scale8(o.r,light),G:scale8(o.g,light),B:scale8(o.b,light)},[x,y,z]=t.order;return light?[v[y],v[x],v[z]]:[0,0,0]})
-  vm.luminance?.delete(t.pin);pixelBus8(vm,t.pin,all,1);flushPixels(t.pin,all,vm);time+=all.length*.03+.05
+  vm.luminance?.delete(t.pin);sendPixels(vm,t.pin,all,1);flushPixels(t.pin,all,vm);time+=all.length*.03+.05
  }
  s.shown=(s.shown||0)+1;const from=netClock(vm);s.fps=s.last==null?0:Math.round(1000/Math.max(1,from-s.last));s.last=from;vm.wake=Math.max(vm.wake,from+time)
 }
@@ -161,7 +161,7 @@ kit.CFastLED={
    case 'getFPS':return s.fps||0
    case 'setCorrection':case 'setTemperature':case 'setDither':case 'setMaxRefreshRate':case 'setMaxPowerInVoltsAndMilliamps':case 'setMaxPowerInMilliWatts':case 'countFPS':return 0
   }
-  kitFail('FastLED',op)
+  noMethod('FastLED',op)
  }}
 kit.CLEDController={make:()=>({}),types:Object.fromEntries('setCorrection setTemperature setDither setLeds'.split(' ').map(k=>[k,'CLEDController'])),run(vm,s,op,args,o){
  if(/^set(?:Correction|Temperature|Dither|Rgbw)$/.test(op))return o
@@ -169,7 +169,7 @@ kit.CLEDController={make:()=>({}),types:Object.fromEntries('setCorrection setTem
  if(op==='size')return s.n
  if(op==='showLeds'){fastShow(vm,{strips:[s],light:255},args[0]??255);return 0}
  if(op==='clearLedData'){eachLed(ledList(s.leds).slice(s.from),s.n,x=>rgbSet(x,ledRgb(0,0,0)));return 0}
- kitFail('CLEDController',op)
+ noMethod('CLEDController',op)
 }}
 // Une partie de la suite garde les mêmes LED : les changer change la suite. leds(9,0) la parcourt à l'envers.
 function ledRange(l,from,to){const all=ledList(l),out=[];for(let k=from;from<=to?k<=to:k>=to;k+=from<=to?1:-1)if(all[k])out.push(all[k]);return out}
@@ -204,7 +204,7 @@ kit.LedControl={
  run(vm,s,op,[k,a,b,c]){
   if(op==='getDeviceCount')return s.n
   const put=(row,v)=>{s.dig[k*8+row]=v;controlPart(vm,s,k,row+1,v)},led=(row,col,on)=>{const m=128>>col;put(row,on?s.dig[k*8+row]|m:s.dig[k*8+row]&~m)}
-  if(!['shutdown','setScanLimit','setIntensity','clearDisplay','setLed','setRow','setColumn','setDigit','setChar'].includes(op))kitFail('LedControl',op)
+  if(!['shutdown','setScanLimit','setIntensity','clearDisplay','setLed','setRow','setColumn','setDigit','setChar'].includes(op))noMethod('LedControl',op)
   if(!(k>=0&&k<s.n)||op!=='shutdown'&&op!=='setIntensity'&&op!=='clearDisplay'&&!(a>=0&&a<8))return 0
   switch(op){
    case 'shutdown':controlPart(vm,s,k,12,a?0:1);break
@@ -292,7 +292,7 @@ kit.MD_MAX72XX={
    case 'getMaxFontWidth':return s.font?.max??5
    case 'getFontHeight':return s.font?.h??8
   }
-  kitFail('MD_MAX72XX',op)
+  noMethod('MD_MAX72XX',op)
  }}
 kitHeads['MD_MAX72xx.h']={names:{MD_MAX72XX:'MD_MAX72XX'},types:{fontType_t:{k:'int',bits:8,un:1}}};kitHeads['MD_MAX72XX.h']=kitHeads['MD_MAX72xx.h']
 kitConst('MD_MAX72xx.h',{MAX_INTENSITY:15,MAX_SCANLIMIT:7,COL_SIZE:8,ROW_SIZE:8})

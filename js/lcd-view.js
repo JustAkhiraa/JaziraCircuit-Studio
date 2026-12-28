@@ -6,7 +6,7 @@ const lcdGrids={
  lcd20:w=>({x:13,w:w-26,font:9.4,rows:[21,35,49,63],n:20}),
  lcdWide:w=>({x:13,w:w-26,font:9.4,rows:[21,35,49,63],n:20})
 }
-const lcdGrid=p=>lcdGrids[p.type](p.type==='lcd'?128:modulesV4[p.type].width)
+const lcdGrid=p=>lcdGrids[p.type](p.type==='lcd'?128:moduleTypes[p.type].width)
 // Un signe créé par le programme : cinq points sur huit, dessinés d'un seul trait.
 function lcdDots(bits,x,y,step){
  let d='';for(let r=0;r<8;r++)for(let c=0;c<5;c++)if(bits[r]>>4-c&1)d+='M'+(x+c*step).toFixed(2)+' '+(y+r*step).toFixed(2)+'h'+(step*.9).toFixed(2)+'v'+(step*.9).toFixed(2)+'h-'+(step*.9).toFixed(2)+'z'
@@ -64,4 +64,3 @@ function drawTips(){
   toast(text)
  }
 }
-{const base=updateModules;updateModules=function(){base();drawTips()}}

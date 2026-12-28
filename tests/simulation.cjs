@@ -1,17 +1,12 @@
 // Exécuter avec node tests/simulation.cjs. Aucun module externe.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','oled-lib','display-bus','lcd-view']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
-runInNewContext(source+'\n('+verify.toString()+')()', {assert})
+const { jouer }=require('./charger.cjs')
+jouer(verify)
 console.log('Simulation vérifiée.')
 
 function verify(){
  assert.equal(pins.esp.length,30)
- assert.equal(models.length,16)
- assert.deepEqual(models.map(t=>pins[t].length).join(','),'30,38,32,30,40,40,40,40,26,26,40,40,92,92,16,26')
+ assert.deepEqual(models.slice(0,16).map(t=>pins[t].length).join(','),'30,38,32,36,40,40,40,40,26,26,40,40,92,92,16,26') // la Nano compte aussi son connecteur ICSP
  assert.equal(pins.orange5[2].num,47)
  assert.equal(pins.orange3[2].num,229)
  assert.equal(pins.pi5[2].num,2)
@@ -51,9 +46,9 @@ function verify(){
  part('R').value=440
  assert.ok(Math.abs(networkLit()-.5*pushed.lights().D)<1e-6)
  function networkLit(){
- const n=network(new Set(['B']))
- n.level[4]=3.3
- return n.lights().D
+  const n=network(new Set(['B']))
+  n.level[4]=3.3
+  return n.lights().D
  }
  part('R').value=220
  part('B').y-=9

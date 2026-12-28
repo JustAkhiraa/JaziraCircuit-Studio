@@ -1,56 +1,48 @@
 // Exécution hors ligne, aucune dépendance externe.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
-const rows=runInNewContext(source+`
-let code={},vm,io,lastSample,lastLog,samples,lastPress
-const pressed=new Set(),toast=()=>{},testButton=()=>part('B')
-(${verify.toString()})()
-`.replace('\n(function','\n;(function'),{assert,console})
+const { jouer }=require('./charger.cjs')
+const rows=jouer(verify,{avec:['portable']})
 function verify(){
  const rows=[]
  function load(data){
- vm=null;pressed.clear()
- ;({parts,wires,files,activeFile,lab}=validateProject(data))
- code.value=files[activeFile]
- prepareRun()
+  vm=null;pressed.clear()
+  ;({parts,wires,files,activeFile,lab}=validateProject(data))
+  code.value=files[activeFile]
+  prepareRun()
  }
  function advance(ms){const end=vm.now+ms;while(vm.now<end)runTo(end,false)}
 
- for(const id of Object.keys(lessons7)){
- load(lesson7(id));advance(170)
- if(id==='maxLed')assert.deepEqual(Array.from(io.memory.get('unit').reg.slice(1,9)),[128,64,32,16,8,4,2,1])
- if(id==='chain'){assert.equal(vm.frames.get('extra').length,10);assert.equal(vm.frames.get('unit').length,6)}
- if(id==='imu')assert.equal(vm.log[0].text.trim(),'-8192')
- if(id==='rtc')assert.equal(vm.log[0].text.trim(),'58')
- // La carte affiche « Hors ligne » tant que l'adresse n'est pas arrivée.
- if(id==='wifi'){assert.equal(vm.log[0].text.trim(),'Hors ligne');advance(3000);assert.equal(vm.log.at(-1).text.trim(),'192.0.2.2')}
+ for(const id of Object.keys(lessonList)){
+  load(lessonProject(id));advance(170)
+  if(id==='maxLed')assert.deepEqual(Array.from(io.memory.get('unit').reg.slice(1,9)),[128,64,32,16,8,4,2,1])
+  if(id==='chain'){assert.equal(vm.frames.get('extra').length,10);assert.equal(vm.frames.get('unit').length,6)}
+  if(id==='imu')assert.equal(vm.log[0].text.trim(),'-8192')
+  if(id==='rtc')assert.equal(vm.log[0].text.trim(),'58')
+  // La carte affiche « Hors ligne » tant que l'adresse n'est pas arrivée.
+  if(id==='wifi'){assert.equal(vm.log[0].text.trim(),'Hors ligne');advance(3000);assert.equal(vm.log.at(-1).text.trim(),'192.0.2.2')}
  }
  const output=()=>vm.log.map(v=>v.text).join('').trim()
  const run=(d,source,ms=120)=>{
- d.files['sketch.ino']=source;load(d);advance(ms)
+  d.files['sketch.ino']=source;load(d);advance(ms)
  }
  for(const [color,expected] of [['255,0,0',.08],['255,255,255',.21],['0,0,0',0]]){
- const d=crossProject('meter')
- run(d,d.files['sketch.ino'].replace('255,0,0',color),410)
- assert.equal(pixelMeter(vm,'unit').watts,expected)
- assert(pixelMeter(vm,'unit').hz>9)
+  const d=crossProject('meter')
+  run(d,d.files['sketch.ino'].replace('255,0,0',color),410)
+  assert.equal(pixelMeter(vm,'unit').watts,expected)
+  assert(pixelMeter(vm,'unit').hz>9)
  }
  for(const t of ['matrix','gridLed','meter']){
- load(crossProject(t,false,true));advance(250)
- if(t==='meter')assert.equal(pixelMeter(vm,'unit').watts,0)
- else{
- assert.equal(vm.frames.get('unit').length,0)
- const d=crossProject(t,false,true)
- d.parts.find(p=>p.id==='unit').sizeMissing=false
- const diag=diagramData(d,false)
- assert.equal(diag.parts.find(p=>p.id==='unit').attrs.rows,'8')
- load(fromDiagram(diag,{'sketch.ino':d.files['sketch.ino']}));advance(250)
- assert.equal(vm.frames.get('unit')[0],'rgb(255,0,0)')
- }
+  load(crossProject(t,false,true));advance(250)
+  if(t==='meter')assert.equal(pixelMeter(vm,'unit').watts,0)
+  else{
+   assert.equal(vm.frames.get('unit').length,0)
+   const d=crossProject(t,false,true)
+   d.parts.find(p=>p.id==='unit').sizeMissing=false
+   const diag=diagramData(d,false)
+   assert.equal(diag.parts.find(p=>p.id==='unit').attrs.rows,'8')
+   load(fromDiagram(diag,{'sketch.ino':d.files['sketch.ino']}));advance(250)
+   assert.equal(vm.frames.get('unit')[0],'rgb(255,0,0)')
+  }
  }
  const chain=crossTests().gridLed.diagram
  Object.assign(chain.parts[1].attrs,{layout:'serpentine',rows:'2',cols:'3'})
@@ -80,13 +72,13 @@ function verify(){
  run(wifi,'void setup(){WiFi.begin("Atelier");delay(2000);Serial.println(WiFi.status()==WL_CONNECTED);WiFi.disconnect();Serial.println(WiFi.status()==WL_CONNECTED);}void loop(){delay(100);}',2200)
  assert.equal(output(),'1\n0')
  for(const t of ['h21','h4','e22']){
- const d=testProject(t),transfer=portableProject(d,false)
- const back=fromDiagram(transfer.diagram,{'sketch.ino':transfer.files['sketch.ino']})
- load(back);advance(100)
- if(t==='e22')assert.equal(output(),'1')
- else assert(io.lights().D>0)
- load(JSON.parse(transfer.files['opencircuit.json']))
- assert(parts.some(p=>p.type===t))
+  const d=testProject(t),transfer=portableProject(d,false)
+  const back=fromDiagram(transfer.diagram,{'sketch.ino':transfer.files['sketch.ino']})
+  load(back);advance(100)
+  if(t==='e22')assert.equal(output(),'1')
+  else assert(io.lights().D>0)
+  load(JSON.parse(transfer.files['opencircuit.json']))
+  assert(parts.some(p=>p.type===t))
  }
  console.log('Trames et chaînage, MPU6050, DS1307, MAX7219, réseau local et 3 transferts virtuels vérifiés')
 }

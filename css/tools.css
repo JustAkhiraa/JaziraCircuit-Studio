@@ -20,7 +20,7 @@ dialog button:focus-visible{outline-offset:-1px}
 #serialView,#scopeView{overflow:auto;min-height:0;flex:1}
 #serialView{display:flex;flex-direction:column}
 .row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding:10px 12px}
-.row input,.row select,dialog input,#language,#chooser{background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px;min-width:0;height:35px}
+.row input,.row select,dialog input,#language{background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px;min-width:0;height:35px}
 .row select{flex:1}
 .row input{flex:1;width:100%}
 .row button.chosen,#send button,.action{background:var(--wash);color:var(--accent)}
@@ -32,7 +32,7 @@ dialog button:focus-visible{outline-offset:-1px}
 #scopeView label{display:flex;align-items:center;flex:1;gap:5px;color:var(--green);font-weight:550}
 #scopeView label+label{color:var(--accent)}
 .row select:focus-visible,#language:focus-visible{outline:2px solid var(--accent)}
-@media(max-width:1010px){.row select,.row input,dialog input,#language,#chooser{height:44px}}
+@media(max-width:1010px){.row select,.row input,dialog input,#language{height:44px}}
 #file{max-width:65%;min-width:0}
 #file span{display:block;overflow:hidden;text-overflow:ellipsis}
 #file .i{width:12px}

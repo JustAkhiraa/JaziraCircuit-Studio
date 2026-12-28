@@ -1,14 +1,8 @@
 // Exécuter avec node tests/debogueur.cjs. Débogueur (js/debugger.js) : arrêts avec condition, passages et message,
 // surveillances, variables de chaque appel, pas à pas, plusieurs fichiers, seconde carte, C++ et MicroPython.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0,said='';const markStep=()=>{},controls=()=>{},state=s=>{said=s},save=()=>{},halt=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder,TextDecoder})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{decor:"let said='';state=s=>{said=s};"})
 
 function checks(){
  let count=0
@@ -16,7 +10,7 @@ function checks(){
  const same=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,...(m?[m]:[]))
  function start(set,{debug={},board='uno',more=[],links=[]}={}){
   files=typeof set==='string'?{'sketch.ino':set}:set;activeFile=files['main.py']!=null&&files['sketch.ino']==null?'main.py':'sketch.ino';code.value=files[activeFile]
-  parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...more];wires=links.map(([a,b])=>[a,b,'#2563eb',[]]);lab={debug:cleanDebug(debug)};pressed=new Set();vm=null;prepareRun()
+  parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...more];wires=links.map(([a,b])=>[a,b,'#2563eb',[]]);lab={debug:cleanDebug(debug)};pressed.clear();vm=null;prepareRun()
  }
  const paused=()=>vm.stopped||others.map(o=>o.run).find(r=>r.stopped)?.stopped
  function go(kind,ms=2000){

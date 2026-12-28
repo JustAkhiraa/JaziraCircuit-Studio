@@ -18,18 +18,18 @@ function peripheral(t){
 }
 function espPins(){
  return ['VIN GND 13 12 14 27 26 25 33 32 35 34 VN VP EN','3V3 GND 15 2 4 16 17 5 18 19 21 3 1 22 23'].flatMap((row,j)=>row.split(' ').map((label,i)=>({
- x:48+20*i,y:j?161:15,label,id:j?'b'+i:'t'+i,name:isNaN(+label)?label:'GPIO '+label+({23:' / MOSI',18:' / SCK',19:' / MISO',3:' / RX',1:' / TX',21:' / SDA',22:' / SCL'}[label]||'')
+  x:48+20*i,y:j?161:15,label,id:j?'b'+i:'t'+i,name:isNaN(+label)?label:'GPIO '+label+({23:' / MOSI',18:' / SCK',19:' / MISO',3:' / RX',1:' / TX',21:' / SDA',22:' / SCL'}[label]||'')
  })))
 }
 function boardPins(n){
  let pins=[]
  for(let i=0;i<n;i++)for(let j=0;j<10;j++){
- const id='jihgfedcba'[j]+(i+1)
- pins.push({id,x:32+i*16,y:81+j*16+(j>4?42:0),name:'abcdefghij'[j].toUpperCase()+(i+1),net:(j<5?'U':'D')+i})
+  const id='jihgfedcba'[j]+(i+1)
+  pins.push({id,x:32+i*16,y:81+j*16+(j>4?42:0),name:'abcdefghij'[j].toUpperCase()+(i+1),net:(j<5?'U':'D')+i})
  }
  for(let r=0;r<4;r++)for(let j=0;j<(n===30?25:50);j++){
- let net=['+','-','P','N'][r]
- pins.push({x:(n===30?40:88)+(j+Math.floor(j/5))*16,y:19+r%2*16+(r>1?276:0),net,id:net+j,name:'Rail '+(r%2?'−':'+')+' · '+(j+1)})
+  let net=['+','-','P','N'][r]
+  pins.push({x:(n===30?40:88)+(j+Math.floor(j/5))*16,y:19+r%2*16+(r>1?276:0),net,id:net+j,name:'Rail '+(r%2?'−':'+')+' · '+(j+1)})
  }
  return pins
 }
@@ -51,12 +51,12 @@ function plateHoles(type){
  const left=new Set(pins[type].map(p=>p.x+','+p.y)),at=(x,y)=>left.has(x+','+y)
  let art=''
  for(const {x,y} of pins[type].slice().sort((a,b)=>a.y-b.y||a.x-b.x)){
- if(!at(x,y))continue
- let w=1,h=1
- while(at(x+16*w,y))w++
- while(Array.from({length:w},(_,i)=>at(x+16*i,y+16*h)).every(Boolean))h++
- for(let i=0;i<w;i++)for(let j=0;j<h;j++)left.delete((x+16*i)+','+(y+16*j))
- art+=group(x-8,y-8,rect(0,0,16*w,16*h,'url(#holes)'))
+  if(!at(x,y))continue
+  let w=1,h=1
+  while(at(x+16*w,y))w++
+  while(Array.from({length:w},(_,i)=>at(x+16*i,y+16*h)).every(Boolean))h++
+  for(let i=0;i<w;i++)for(let j=0;j<h;j++)left.delete((x+16*i)+','+(y+16*j))
+  art+=group(x-8,y-8,rect(0,0,16*w,16*h,'url(#holes)'))
  }
  return plateArt[type]=art
 }

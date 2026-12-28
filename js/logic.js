@@ -11,8 +11,8 @@ library.push(['Logique numérique',...Object.entries(logicTable).map(([type,[nam
  pins[type]=inputs.map((id,i)=>({x:4,y:46+(i-(inputs.length-1)/2)*23,id,name:id}))
  pins[type].push({x:124,y:46,id:'Q',name:'Sortie Q'})
  if(type.startsWith('df')){
- pins[type].at(-1).y=29
- pins[type].push({x:124,y:64,id:'NOTQ',name:'Sortie inversée NOTQ'})
+  pins[type].at(-1).y=29
+  pins[type].push({x:124,y:64,id:'NOTQ',name:'Sortie inversée NOTQ'})
  }
  catalog[type]={name,box}
  connector[type]=extras[type]=[name,ins]
@@ -28,25 +28,25 @@ function logicArt(type){
 function applyLogic(devices,map,root,drive,now,memory,volts){
  const pending=new Set(devices)
  for(let i=0;i<devices.length&&pending.size;i++){
- let changed=false
- for(const p of pending){
- const [,inputs,calc]=logicTable[p.type]
- const levels=inputs?inputs.split(' ').map(k=>map.get(root(p.id+':'+k))):[]
- if(levels.some(v=>v==null))continue
- const bits=levels.map(v=>v>volts/2)
- let high
- if(p.type==='osc')high=Math.floor(now*(p.frequency||2)/500)%2===1
- else if(calc)high=calc(...bits)
- else{
- const [d,clk,r,s]=bits
- const old=memory.get(p.id)||{q:false,clk:false}
- high=r?false:s?true:!old.clk&&clk?d:old.q
- memory.set(p.id,{q:high,clk})
- }
- drive(p.id+':Q',high?volts:0)
- if(p.type.startsWith('df'))drive(p.id+':NOTQ',high?0:volts)
- pending.delete(p);changed=true
- }
- if(!changed)break
+  let changed=false
+  for(const p of pending){
+   const [,inputs,calc]=logicTable[p.type]
+   const levels=inputs?inputs.split(' ').map(k=>map.get(root(p.id+':'+k))):[]
+   if(levels.some(v=>v==null))continue
+   const bits=levels.map(v=>v>volts/2)
+   let high
+   if(p.type==='osc')high=Math.floor(now*(p.frequency||2)/500)%2===1
+   else if(calc)high=calc(...bits)
+   else{
+    const [d,clk,r,s]=bits
+    const old=memory.get(p.id)||{q:false,clk:false}
+    high=r?false:s?true:!old.clk&&clk?d:old.q
+    memory.set(p.id,{q:high,clk})
+   }
+   drive(p.id+':Q',high?volts:0)
+   if(p.type.startsWith('df'))drive(p.id+':NOTQ',high?0:volts)
+   pending.delete(p);changed=true
+  }
+  if(!changed)break
  }
 }

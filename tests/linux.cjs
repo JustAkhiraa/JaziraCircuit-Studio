@@ -1,13 +1,7 @@
 // Exécuter avec node tests/linux.cjs. Cartes Linux : fonctions des broches, boucle SPI, spidev, smbus2, pyserial, capteur débranché, voies PWM partagées.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,URL,performance}).catch(e=>{console.error(e);process.exitCode=1})
+const { jouer }=require('./charger.cjs')
+jouer(checks)
 
 async function checks(){
  let count=0
@@ -20,7 +14,7 @@ async function checks(){
   const end=k=>typeof k==='string'&&/^B /.test(k)?at(parts[1],/^B \d+$/.test(k)?+k.slice(2):k.slice(2)):typeof k==='string'&&k.includes(':')?k:at(parts[0],k)
   wires=links.map(([a,b])=>[end(a),end(b),'#2563eb',[]])
   lab=config;files=python?{'main.py':main,'sketch.ino':''}:{'sketch.ino':main,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=main
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const said=(m=vm)=>m.log.map(e=>e.text).join('')

@@ -4,7 +4,7 @@ let dbgPinned=false,dbgRank=0,dbgSeen=new Map(),dbgWas=new Map(),dbgFolds={},dbg
 const debugStoppedRun=()=>debugRuns().find(r=>r.stopped)||null
 const debugBoards=()=>parts.filter(p=>isBoard(p)&&p!==controller()&&p.enabled)
 const debugWhere=(file,line,board='')=>(board?partLabel(part(board)||{})+', ':'')+(file==='sketch.ino'||file==='main.py'?'':file+', ')+'ligne '+line
-const debugText2=(file,board)=>board?part(board)?.source||'':file===activeFile?code.value:files[file]||''
+const debugValueText=(file,board)=>board?part(board)?.source||'':file===activeFile?code.value:files[file]||''
 
 // ── Marge du code ──────────────────────────────────────────────────────
 function drawBreakpoints(){
@@ -44,14 +44,15 @@ function lookFile(name){
 function debugShow(run){
  const s=run.stopped;dbgRank=0
  if(!debugBoard(run))lookFile(s.file)
- if(typeof announce==='function')announce(s.why+', '+debugWhere(s.file,s.line,debugBoard(run)))
+ announce(s.why+', '+debugWhere(s.file,s.line,debugBoard(run)))
  debugDock()
  if(debugBoard(run))markStep();else markStep(s.line,s.file)
 }
+onStep('stopped',debugShow)
 // Fichier et ligne d'une erreur. Le C++ assemble plusieurs fichiers avant de les lire.
 function errorPlace(e){
  if(e.place)return e.place
- if(!e.line||isPy()||typeof firmware7!=='undefined'&&firmware7)return {line:e.line}
+ if(!e.line||isPy()||loadedFirmware)return {line:e.line}
  try{return placeOf(executable(),e.line)}catch(x){return x.place||{line:e.line}}
 }
 
@@ -67,7 +68,7 @@ function debugRow(item,path,edit){
 }
 function debugExcerpt(run,s){
  const board=debugBoard(run);if(!board)return ''
- const rows=debugText2(s.file,board).split('\n'),from=Math.max(0,s.line-3)
+ const rows=debugValueText(s.file,board).split('\n'),from=Math.max(0,s.line-3)
  return '<pre class="dbgCode" aria-label="Programme de '+esc(partLabel(part(board)))+'">'+rows.slice(from,s.line+2).map((r,i)=>'<div class="'+(from+i+1===s.line?'executed':'')+'"><span>'+(from+i+1)+'</span>'+esc(r||' ')+'</div>').join('')+'</pre>'
 }
 const debugFold=(key,title,body,open=true)=>'<details class="dbgPart" data-fold="'+key+'" '+(dbgFolds[key]??open?'open':'')+'><summary>'+esc(title)+'</summary>'+body+'</details>'
@@ -141,10 +142,10 @@ function debugWatchAdd(text,stop=false){
 // ── Réglages ───────────────────────────────────────────────────────────
 function debugPanel(){
  const d=lab.debug=cleanDebug(lab.debug),boards=debugBoards()
- const line=s=>debugText2(s.file,s.board).split('\n')[s.line-1]?.trim()||'ligne vide'
+ const line=s=>debugValueText(s.file,s.board).split('\n')[s.line-1]?.trim()||'ligne vide'
  const rules=s=>[s.when&&'si '+s.when,s.after&&'après '+s.after+' passage'+(s.after>1?'s':''),s.log&&'écrit « '+s.log+' »'].filter(Boolean).join(' · ')
  panel('Débogueur',note('Clique sur un numéro de ligne pour poser un arrêt. Le programme s’arrête juste avant cette ligne.')+
-  (typeof firmware7!=='undefined'&&firmware7?'<p class="warn">Programme compilé : seuls les arrêts simples de sketch.ino comptent. Conditions et surveillances demandent le programme source.</p>':'')+
+  (loadedFirmware?'<p class="warn">Programme compilé : seuls les arrêts simples de sketch.ino comptent. Conditions et surveillances demandent le programme source.</p>':'')+
   '<h3>Arrêts</h3>'+(d.stops.map((s,i)=>'<div class="dbgStop"><label class="tick"><input type="checkbox" id="dbgOn'+i+'" '+(s.off?'':'checked')+'><span><b>'+esc(debugWhere(s.file,s.line,s.board))+'</b><code>'+esc(line(s).slice(0,80))+'</code>'+(rules(s)?'<small>'+esc(rules(s))+'</small>':'')+'</span></label>'+pair(action('dbgFix'+i,'Régler','pen'),action('dbgCut'+i,'Retirer','trash'))+'</div>').join('')||note('Aucun arrêt posé.'))+
   '<form id="dbgPut" class="pair">'+pick('dbgFile','Programme',[...Object.keys(files).filter(f=>f.endsWith('.py')===isPy()).map(f=>['|'+f,f]),...boards.map(p=>[p.id+'|'+(p.python?'main.py':'sketch.ino'),partLabel(p)])],'|'+activeFile)+input('dbgLine','Ligne',code.value.slice(0,code.selectionStart).split('\n').length,'number','min="1" max="20000" required')+'<button class="action">Ajouter un arrêt</button></form>'+
   '<h3>Surveillances</h3>'+note('Une surveillance lit une variable ou un calcul. Elle peut aussi arrêter le programme quand la valeur change.')+
@@ -155,7 +156,7 @@ function debugPanel(){
  d.stops.forEach((s,i)=>{$('dbgOn'+i).onchange=e=>{if(e.target.checked)delete s.off;else s.off=true;debugChanged()};$('dbgFix'+i).onclick=()=>stopPanel(s);$('dbgCut'+i).onclick=()=>{d.stops.splice(i,1);redo()}})
  d.watch.forEach((w,i)=>{$('dbgEye'+i).onchange=e=>{if(e.target.checked)w.stop=true;else delete w.stop;debugChanged()};$('dbgBlind'+i).onclick=()=>{d.watch.splice(i,1);redo()}})
  $('dbgPut').onsubmit=e=>{
-  e.preventDefault();const [board,file]=val('dbgFile').split('|'),n=+val('dbgLine'),rows=debugText2(file,board).split('\n').length
+  e.preventDefault();const [board,file]=val('dbgFile').split('|'),n=+val('dbgLine'),rows=debugValueText(file,board).split('\n').length
   if(!(n>=1&&n<=rows))return notice('Ce programme a '+rows+' lignes.')
   if(d.stops.some(s=>s.file===file&&s.line===n&&(s.board||'')===board))return notice('Un arrêt existe déjà sur cette ligne.')
   toggleStop(file,n,board);redo()

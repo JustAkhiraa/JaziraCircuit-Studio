@@ -1,18 +1,14 @@
 // Exécuter avec node tests/accueil.cjs. Accueil, projets, corbeille, renommage et sélection de groupe.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','oled-lib','display-bus','lcd-view','home','autosave','selection','circuit-read']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 // Stockage local simulé, avec une limite pour provoquer un échec.
+const { jouer }=require('./charger.cjs')
 function memoryStorage(limit=Infinity){
  const data=new Map()
  return {get length(){return data.size},key:i=>[...data.keys()][i]??null,getItem:k=>data.has(k)?data.get(k):null,
   setItem(k,v){v=String(v);if([...data.values()].reduce((n,s)=>n+s.length,0)+v.length>limit)throw Error('QuotaExceededError');data.set(k,v)},removeItem:k=>data.delete(k),clear:()=>data.clear()}
 }
 const localStorage=memoryStorage(),sessionStorage=memoryStorage(),messages=[]
-runInNewContext(source+'\n('+verify.toString()+')()',{assert,localStorage,sessionStorage,crypto:globalThis.crypto,toast:m=>messages.push(m),setTimeout,clearTimeout,console})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read'],plus:{localStorage,sessionStorage,toast:m=>messages.push(m)}})
 console.log('Accueil, exemples, étiquettes, corbeille, brouillons, renommage, sélection, groupe et lecture du circuit vérifiés.')
 
 function verify(){
@@ -26,7 +22,7 @@ function verify(){
 
  // 3. Chaque exemple se construit, se valide et garde son niveau et son langage.
  const list=exampleList()
- assert.equal(list.length,13)
+ assert.equal(list.length,42)
  assert.equal(new Set(list.map(e=>e.id)).size,list.length)
  for(const item of list){
   const data=validateProject(item.make())
@@ -52,7 +48,7 @@ function verify(){
  const save=(key,data)=>localStorage.setItem(key,JSON.stringify(data))
  save(projectPrefix+'a',{...list[0].make(),name:'Feu tricolore',tags:['Techno 4e'],status:'doing',savedAt:3})
  save(projectPrefix+'b',{...list[2].make(),tags:['Techno 4e','Groupe B'],status:'done',savedAt:2})
- save(projectPrefix+'c',{...list[6].make(),savedAt:1})
+ save(projectPrefix+'c',{...list.find(e=>e.id==='uno-blink').make(),savedAt:1})
  save('ocs-prefs',{})
  const all=savedProjects()
  assert.deepEqual(all.map(p=>p.key.slice(-1)),['a','b','c'])

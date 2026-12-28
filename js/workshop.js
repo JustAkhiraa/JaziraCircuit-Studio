@@ -1,5 +1,4 @@
 // Commandes communes. Chaque outil peut aussi s'ouvrir au clavier.
-const esc=v=>escapeText(String(v)).replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const readStore=(key,backup)=>{try{return JSON.parse(localStorage.getItem(key))??backup}catch{return backup}}
 function persist(key,value){
  try{localStorage.setItem(key,JSON.stringify(value));return true}
@@ -37,7 +36,7 @@ const partLabel=p=>tag(p)+' · '+catalog[p.type].name
 function pinLabel(ref){
  const [id,key]=ref.split(':'),p=part(id)
  const pin=p&&layoutPins(p).find(a=>a.id===key)
- return pin?tag(p)+' · '+(typeof pinTitle==='function'?pinTitle(p,pin):pin.name||key):ref
+ return pin?tag(p)+' · '+pinTitle(p,pin):ref
 }
 function backToCanvas(){
  document.body.classList.remove('focusCode','hideLib')
@@ -48,9 +47,9 @@ function navigate(id){
  closePanel();backToCanvas();selected=id;render()
  const p=part(id)
  if(p){
- const [x,y,w,h]=catalog[p.type].box.split(' ').map(Number)
- const [cx,cy]=position(p,x+w/2,y+h/2)
- dx=(300-cx)*scale;dy=(304-cy)*scale;adjust()
+  const [x,y,w,h]=catalog[p.type].box.split(' ').map(Number)
+  const [cx,cy]=position(p,x+w/2,y+h/2)
+  dx=(300-cx)*scale;dy=(304-cy)*scale;adjust()
  }
 }
 const actions=[]
@@ -60,32 +59,32 @@ function register(group,title,handler,symbol='layers',help=''){
 function workshop(){
  const dialog=panel('Atelier',`<input id="lookup" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Chercher une commande…" aria-label="Commande"><div id="actions"></div>`,true)
  function filter(){
- const q=val('lookup').trim()
- let group=''
- $('actions').innerHTML=findActions(actions,q).map(({place:i,group:g,action:{title,symbol}})=>{
- if(typeof viewOnly!=='undefined'&&viewOnly&&!viewActions.has(title))return ''
- // Une recherche donne une liste courte, sans titres de groupe.
- const head=!q&&group!==g?'<h3>'+esc(g)+'</h3>':''
- group=g
- return head+`<button data-action="${i}">${icon(symbol)}<span>${esc(title)}</span></button>`
- }).join('')||note('Aucun outil trouvé.')
+  const q=val('lookup').trim()
+  let group=''
+  $('actions').innerHTML=findActions(actions,q).map(({place:i,group:g,action:{title,symbol}})=>{
+   if(viewOnly&&!viewActions.has(title))return ''
+   // Une recherche donne une liste courte, sans titres de groupe.
+   const head=!q&&group!==g?'<h3>'+esc(g)+'</h3>':''
+   group=g
+   return head+`<button data-action="${i}">${icon(symbol)}<span>${esc(title)}</span></button>`
+  }).join('')||note('Aucun outil trouvé.')
  }
  $('lookup').oninput=filter;filter()
  // Au doigt, pas de clavier qui surgit et cache la liste : la recherche reste à un geste.
  if(!matchMedia('(pointer:coarse)').matches)$('lookup').focus()
  $('actions').onclick=e=>{
- const btn=e.target.closest('button')
- if(btn){closePanel();actions[btn.dataset.action].handler()}
+  const btn=e.target.closest('button')
+  if(btn){closePanel();actions[btn.dataset.action].handler()}
  }
  dialog.querySelector('section').onkeydown=e=>{
- const items=[...$('actions').querySelectorAll('button')]
- const idx=items.indexOf(e.target)
- if(e.key==='Enter'&&idx<0)items[0]?.click()
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){
- e.preventDefault()
- const n=idx+(e.key==='ArrowDown'?1:-1)
- ;(n<0?$('lookup'):items[n])?.focus()
- }
+  const items=[...$('actions').querySelectorAll('button')]
+  const idx=items.indexOf(e.target)
+  if(e.key==='Enter'&&idx<0)items[0]?.click()
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault()
+   const n=idx+(e.key==='ArrowDown'?1:-1)
+   ;(n<0?$('lookup'):items[n])?.focus()
+  }
  }
 }
 function initWorkshop(){
@@ -94,17 +93,17 @@ function initWorkshop(){
  $('workshop').title='Atelier · ⌘K ou Ctrl K'
  $('workshop').onclick=workshop
  document.addEventListener('keydown',e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
- e.preventDefault();workshop()
- }
- // Pendant l'aperçu d'une rotation, Échap annule l'aperçu et garde le groupe.
- if(e.key==='Escape'&&!rotation){pendingTap=null;multi.clear()}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
+   e.preventDefault();workshop()
+  }
+  // Pendant l'aperçu d'une rotation, Échap annule l'aperçu et garde le groupe.
+  if(e.key==='Escape'&&!rotation){pendingTap=null;multi.clear()}
  },true)
  stage.addEventListener('pointerdown',e=>{
- if(!pendingTap||e.button!==0)return
- e.stopImmediatePropagation()
- const cb=pendingTap
- if(cb(e)!==false){pendingTap=null;hideGuide()}
+  if(!pendingTap||e.button!==0)return
+  e.stopImmediatePropagation()
+  const cb=pendingTap
+  if(cb(e)!==false){pendingTap=null;hideGuide()}
  },true)
  register('Projet','Nouveau projet · carte et langage',()=>newDesign(),'plus','Arduino MicroPython')
  register('Projet','Échange Wokwi · diagram.json',exchangePanel,'wire')

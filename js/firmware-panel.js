@@ -7,7 +7,7 @@ function firmwarePanel(example){
  const cpu=controller()
  if(!runnableBuild(cpu?.type)){
   panel('Programme compilé',note('Le studio exécute les programmes compilés pour Uno R3 et Nano classique, à 16 MHz. Ouvre un de ces projets, ou crée un montage de démonstration avec une LED sur D13.')+
-   action('unoDemo','Créer un projet Uno + LED','plus','primary')+(buildTargets[cpu?.type]?action('fwBuild','Vérifier le programme avec le vrai compilateur','bolt'):'')+(firmware7?action('offHex','Revenir au code'):''))
+   action('unoDemo','Créer un projet Uno + LED','plus','primary')+(buildTargets[cpu?.type]?action('fwBuild','Vérifier le programme avec le vrai compilateur','bolt'):'')+(loadedFirmware?action('offHex','Revenir au code'):''))
   $('unoDemo').onclick=()=>copyProject(atelierProject('rouge'),' · essai HEX')
   if($('fwBuild'))$('fwBuild').onclick=()=>builderPanel()
   if($('offHex'))$('offHex').onclick=()=>{halt();setFirmware(null);closePanel()}
@@ -15,7 +15,7 @@ function firmwarePanel(example){
  }
  const demo=':10000000259A1D9A29E29FEF8FEF0197F1F72A9524\n:04001000D1F7F7CF5E\n:00000001FF'
  const preset=typeof example==='string'&&Object.hasOwn(ateliers,example)
- let selected=firmware7
+ let selected=loadedFirmware
  if(preset&&localAvrFiles[example])try{avrImage(localAvrFiles[example]);selected={name:example+'.hex',text:localAvrFiles[example],id:cpu.id}}catch{notice('Programme invalide. Sélectionne un autre fichier HEX.')}
  const d=panel('Programme compilé · '+catalog[cpu.type].name,note('Choisis le fichier .hex ou .elf d’un programme compilé pour ATmega328P à 16 MHz, sans bootloader. Le .elf contient aussi les symboles : les noms des fonctions, des variables et les numéros de ligne.')+
   input('uploadHex','Fichier .hex ou .elf (les deux ensemble si tu veux)','','file','accept=".hex,.elf" multiple')+
@@ -45,9 +45,9 @@ function firmwarePanel(example){
    try{vm.instruction();io.setTime(vm.now);lights(shownLights(io));clock(vm.now);markStep(vm.line)}catch(e){failure(e)}
   }
   $('fwGo').onclick=()=>{if(!vm?.line)return notice('Lance d’abord le programme.');if(activeFile!=='sketch.ino')return notice('Ouvre d’abord sketch.ino.');gotoLine(vm.line)}
-  function ready(){if(running)$('run').click();if(firmware7!==selected){halt();setFirmware(selected)}}
+  function ready(){if(running)$('run').click();if(loadedFirmware!==selected){halt();setFirmware(selected)}}
   let shown=''
-  live6('fwPlace',el=>{
+  livePanel('fwPlace',el=>{
    const on=vm?.symbols===s
    const chain=on?vm.stack():[],text=on?'0x'+(vm.pc*2).toString(16)+' · '+placeText(chain[0])+(chain.length>1?'. Appelée depuis '+chain.slice(1,5).map(p=>(p.fn||'?')+'()'+(p.from?' ligne '+p.from:'')).join(', puis ')+(chain.length>5?'…':''):'')+(vm.waiting?'. L’attente dans '+vm.waiting+'() continue.':''):'Pas encore lancé.'
    if(el.textContent!==text)el.textContent=text

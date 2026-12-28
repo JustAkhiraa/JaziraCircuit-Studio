@@ -40,7 +40,7 @@ function faultPanel(){
  })
  if($('ftClear'))$('ftClear').onclick=()=>{delete lab.faults;save();faultPanel();notice('Toutes les pannes sont retirées.')}
  const draw=()=>{const box=$('ftOut');if(!box)return;const f=(lab.faults||[]).find(f=>f.id===faultShown),html=f?faultTable(f):'';if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html}}
- live6('ftOut',draw)
+ livePanel('ftOut',draw)
 }
 // Voies utiles pour une panne : ce que le fil relie, les noms donnés, puis les broches câblées qui bougent.
 function faultKeys(f){
@@ -60,7 +60,7 @@ function faultTable(f){
 // Fil ou pièce en panne : grisé et barré sur le montage, avec un mot pour ne pas dépendre de la couleur.
 let faultDrawn=''
 function faultMarks(){
- if(typeof stage==='undefined'||schematic||typeof exoHides==='function'&&exoHides())return
+ if(schematic||exoHides())return
  const cut=wires.map((w,i)=>faultState.cut.size&&(faultState.cut.has(contactKey(w)))?i:-1).filter(i=>i>=0),key=[...faultState.parts].join()+'|'+cut.join()
  if(key===faultDrawn&&(key==='|'||stage.querySelector('.faulted')))return
  faultDrawn=key
@@ -72,4 +72,5 @@ function faultMarks(){
   if(core?.getTotalLength){const p=core.getPointAtLength(core.getTotalLength()/2);g.insertAdjacentHTML('beforeend',`<g class="faultTag" pointer-events="none" transform="translate(${p.x} ${p.y})"><rect x="-26" y="-9" width="52" height="18" rx="5"/><text y="4" text-anchor="middle">Coupé</text></g>`)}
  }
 }
+onStep('decorate',faultMarks)
 register('Simulation','Pannes pendant la simulation',()=>faultPanel(),'bolt','débrancher fil coupé faux contact temporaire avant pendant après court-circuit masse')

@@ -51,56 +51,209 @@
 <nav id="mobile"></nav>
 <div id="tip" hidden></div>
 <div id="menu" hidden></div>
-<script src="js/version.js"></script><script src="js/icons.js"></script>
+<!-- Moteur : se charge sans écran. Même bloc dans Natif.html et Comparaisons.html ; les tests le lisent ici (tests/charger.cjs). -->
+<script src="js/version.js"></script>
+<script src="js/hooks.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/model.js"></script>
+<script src="js/run-state.js"></script>
 <script src="js/boards.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/canvas.js"></script>
-<script src="js/board-specs.js"></script><script src="js/rp1.js"></script><script src="js/pinmux.js"></script><script src="js/pin-jobs.js"></script><script src="js/trace.js"></script><script src="js/live-faults.js"></script><script src="js/net.js"></script><script src="js/rfid-lib.js"></script><script src="js/badge-memory.js"></script><script src="js/servo-lib.js"></script><script src="js/display-lib.js"></script><script src="js/files.js"></script><script src="js/files-arduino.js"></script><script src="js/files-python.js"></script><script src="js/sleep.js"></script><script src="js/sleep-python.js"></script><script src="js/touch-sense.js"></script><script src="js/power.js"></script><script src="js/avr-names.js"></script><script src="js/avr-registers.js"></script><script src="js/avr-sleep.js"></script><script src="js/tft-lib.js"></script><script src="js/net-socket.js"></script><script src="js/net-async.js"></script><script src="js/ble.js"></script><script src="js/ble-phone.js"></script><script src="js/ble-arduino.js"></script><script src="js/radio154.js"></script><script src="js/zigbee.js"></script><script src="js/thread.js"></script><script src="js/zigbee-arduino.js"></script><script src="js/thread-arduino.js"></script><script src="js/net-arduino.js"></script><script src="js/net-time.js"></script><script src="js/arduino-json.js"></script><script src="js/serial.js"></script><script src="js/net-python.js"></script><script src="js/cpp.js"></script><script src="js/kit-lib.js"></script><script src="js/sensor-lib.js"></script><script src="js/light-lib.js"></script><script src="js/debugger.js"></script><script src="js/wasm-guard.js"></script><script src="js/engine.js"></script>
+<script src="js/board-specs.js"></script>
+<script src="js/rp1.js"></script>
+<script src="js/pinmux.js"></script>
+<script src="js/pin-jobs.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/live-faults.js"></script>
+<script src="js/net.js"></script>
+<script src="js/rfid-lib.js"></script>
+<script src="js/badge-memory.js"></script>
+<script src="js/servo-lib.js"></script>
+<script src="js/display-lib.js"></script>
+<script src="js/files.js"></script>
+<script src="js/files-arduino.js"></script>
+<script src="js/files-python.js"></script>
+<script src="js/sleep.js"></script>
+<script src="js/sleep-python.js"></script>
+<script src="js/touch-sense.js"></script>
+<script src="js/power.js"></script>
+<script src="js/avr-names.js"></script>
+<script src="js/avr-registers.js"></script>
+<script src="js/avr-sleep.js"></script>
+<script src="js/tft-lib.js"></script>
+<script src="js/net-socket.js"></script>
+<script src="js/net-async.js"></script>
+<script src="js/ble.js"></script>
+<script src="js/ble-phone.js"></script>
+<script src="js/ble-arduino.js"></script>
+<script src="js/radio154.js"></script>
+<script src="js/zigbee.js"></script>
+<script src="js/thread.js"></script>
+<script src="js/zigbee-arduino.js"></script>
+<script src="js/thread-arduino.js"></script>
+<script src="js/net-arduino.js"></script>
+<script src="js/net-time.js"></script>
+<script src="js/arduino-json.js"></script>
+<script src="js/serial.js"></script>
+<script src="js/net-python.js"></script>
+<script src="js/cpp.js"></script>
+<script src="js/cpp-words.js"></script>
+<script src="js/cpp-templates.js"></script>
+<script src="js/cpp-types.js"></script>
+<script src="js/cpp-terms.js"></script>
+<script src="js/cpp-blocks.js"></script>
+<script src="js/cpp-values.js"></script>
+<script src="js/cpp-names.js"></script>
+<script src="js/cpp-objects.js"></script>
+<script src="js/cpp-functions.js"></script>
+<script src="js/cpp-lists.js"></script>
+<script src="js/cpp-services.js"></script>
+<script src="js/cpp-native.js"></script>
+<script src="js/cpp-calls.js"></script>
+<script src="js/cpp-expressions.js"></script>
+<script src="js/cpp-statements.js"></script>
+<script src="js/kit-lib.js"></script>
+<script src="js/sensor-lib.js"></script>
+<script src="js/light-lib.js"></script>
+<script src="js/debugger.js"></script>
+<script src="js/wasm-guard.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/machine-start.js"></script>
+<script src="js/machine-pins.js"></script>
+<script src="js/machine-events.js"></script>
+<script src="js/machine-basic.js"></script>
+<script src="js/machine-calls.js"></script>
+<script src="js/machine-restart.js"></script>
+<script src="js/avr.js"></script>
+<script src="js/symbols.js"></script>
 <script src="js/electric.js"></script>
-<script src="js/feedback.js"></script>
+<script src="js/circuit-wires.js"></script>
+<script src="js/circuit-sources.js"></script>
+<script src="js/circuit-solve.js"></script>
 <script src="js/modules.js"></script>
-<script src="js/plan.js"></script><script src="js/plan-edit.js"></script><script src="js/schema.js"></script>
-<script src="js/diagnostics.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/schema.js"></script>
 <script src="js/programs.js"></script>
-<script src="js/projects.js"></script>
-<script src="js/workshop.js"></script><script src="js/workshop-order.js"></script>
-<script src="js/versions.js"></script><script src="js/formats.js"></script>
+<script src="js/workshop.js"></script>
+<script src="js/versions.js"></script>
+<script src="js/formats.js"></script>
 <script src="js/board-tools.js"></script>
 <script src="js/solver.js"></script>
 <script src="js/inspector.js"></script>
-<script src="js/routing.js"></script><script src="js/wire-insert.js"></script>
-<script src="js/wiring.js"></script>
-<script src="js/comfort.js"></script>
-<script src="js/ledc.js"></script><script src="js/extra.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/ledc.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/logic.js"></script>
 <script src="js/editor-tools.js"></script>
 <script src="js/bench.js"></script>
-<script src="js/scenario.js"></script><script src="js/training.js"></script><script src="js/scenario-panel.js"></script>
+<script src="js/scenario.js"></script>
+<script src="js/training.js"></script>
 <script src="js/esp-family.js"></script>
 <script src="js/python-translate.js"></script>
 <script src="js/pymini.js"></script>
-<script src="js/micro-async.js"></script><script src="js/micro-bus.js"></script><script src="js/ble-python.js"></script><script src="js/pi-python.js"></script><script src="js/linux-python.js"></script><script src="js/micropython.js"></script>
+<script src="js/micro-async.js"></script>
+<script src="js/micro-bus.js"></script>
+<script src="js/ble-python.js"></script>
+<script src="js/pi-python.js"></script>
+<script src="js/linux-python.js"></script>
+<script src="js/micropython.js"></script>
 <script src="js/esp32-examples.js"></script>
 <script src="js/starters.js"></script>
-<script src="js/next-boards.js"></script><script src="js/pinouts.js"></script>
+<script src="js/next-boards.js"></script>
+<script src="js/pinouts.js"></script>
 <script src="js/compat.js"></script>
 <script src="js/peripherals.js"></script>
-<script src="js/module-wasm.js"></script><script src="js/native.js"></script><script src="js/exchange.js"></script>
-<script src="js/import-check.js"></script>
+<script src="js/module-wasm.js"></script>
+<script src="js/native.js"></script>
+<script src="js/exchange.js"></script>
 <script src="js/led-help.js"></script>
-<script src="js/cross.js"></script><script src="js/fixtures.js"></script>
+<script src="js/cross.js"></script>
+<script src="js/fixtures.js"></script>
 <script src="js/buses.js"></script>
 <script src="js/hardware-art.js"></script>
-<script src="js/collection.js"></script><script src="js/devices.js"></script><script src="js/oled-lib.js"></script><script src="js/display-bus.js"></script><script src="js/lcd-view.js"></script><script src="js/portable.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/devices.js"></script>
+<script src="js/oled-lib.js"></script>
+<script src="js/display-bus.js"></script>
+<script src="js/lcd-view.js"></script>
 <script src="js/scenarios.js"></script>
-<script src="js/firmwares-locaux.js"></script><script src="js/symbols.js"></script><script src="js/avr.js"></script><script src="js/analysis-tools.js"></script><script src="js/lab-tools.js"></script><script src="js/chip-run.js"></script><script src="js/chip-panel.js"></script><script src="js/library-index.js"></script><script src="js/libraries.js"></script><script src="js/blocks.js"></script><script src="js/blocks-panel.js"></script>
-<script src="js/home.js"></script><script src="js/autosave.js"></script><script src="js/selection.js"></script><script src="js/adaptive.js"></script><script src="js/home-screen.js"></script><script src="js/circuit-read.js"></script>
-<script src="js/electric-lab.js"></script><script src="js/motor-model.js"></script><script src="js/host-link.js"></script><script src="js/board-notes.js"></script>
-<script src="js/trace-panel.js"></script><script src="js/faults-panel.js"></script><script src="js/share.js"></script><script src="js/gate-links.js"></script><script src="js/gateway.js"></script><script src="js/builder.js"></script><script src="js/firmware-panel.js"></script><script src="js/net-panel.js"></script><script src="js/serial-panel.js"></script><script src="js/rp1-panel.js"></script><script src="js/pinmux-panel.js"></script><script src="js/ble-panel.js"></script><script src="js/radio-panel.js"></script><script src="js/screen-panel.js"></script><script src="js/badge-panel.js"></script><script src="js/files-panel.js"></script><script src="js/sleep-panel.js"></script><script src="js/net-examples.js"></script><script src="js/ble-examples.js"></script><script src="js/air-examples.js"></script><script src="js/tft-examples.js"></script><script src="js/esp32-projects.js"></script><script src="js/memory-examples.js"></script><script src="js/pi5-projects.js"></script><script src="js/report.js"></script><script src="js/view-link.js"></script><script src="js/model-versions.js"></script><script src="js/model-catalogue.js"></script>
-<script src="js/exercises.js"></script><script src="js/exercise-list.js"></script><script src="js/exercise-panel.js"></script>
-<script src="js/describe.js"></script><script src="js/reader.js"></script><script src="js/touch.js"></script><script src="js/motion.js"></script><script src="js/workspace.js"></script><script src="js/fluidity.js"></script>
-<script src="js/pin-view.js"></script><script src="js/debugger-panel.js"></script><script src="js/studio.js"></script>
+<script src="js/analysis-tools.js"></script>
+<script src="js/chip-run.js"></script>
+<script src="js/library-index.js"></script>
+<script src="js/libraries.js"></script>
+<script src="js/motor-model.js"></script>
+<script src="js/host-link.js"></script>
+<script src="js/share.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/exercise-list.js"></script>
+<!-- Fin du moteur. -->
+<!-- Montages d’exemple. -->
+<script src="js/firmwares-locaux.js"></script>
+<script src="js/net-examples.js"></script>
+<script src="js/ble-examples.js"></script>
+<script src="js/air-examples.js"></script>
+<script src="js/tft-examples.js"></script>
+<script src="js/esp32-projects.js"></script>
+<script src="js/memory-examples.js"></script>
+<script src="js/pi5-projects.js"></script>
+<!-- Écrans. -->
+<script src="js/icons.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/plan-edit.js"></script>
+<script src="js/diagnostics.js"></script>
+<script src="js/projects.js"></script>
+<script src="js/workshop-order.js"></script>
+<script src="js/wire-insert.js"></script>
+<script src="js/wiring.js"></script>
+<script src="js/comfort.js"></script>
+<script src="js/scenario-panel.js"></script>
+<script src="js/import-check.js"></script>
+<script src="js/lab-tools.js"></script>
+<script src="js/chip-panel.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/blocks-panel.js"></script>
+<script src="js/home.js"></script>
+<script src="js/autosave.js"></script>
+<script src="js/selection.js"></script>
+<script src="js/adaptive.js"></script>
+<script src="js/home-screen.js"></script>
+<script src="js/circuit-read.js"></script>
+<script src="js/electric-lab.js"></script>
+<script src="js/board-notes.js"></script>
+<script src="js/trace-panel.js"></script>
+<script src="js/trace-view.js"></script>
+<script src="js/trace-settings.js"></script>
+<script src="js/trace-results.js"></script>
+<script src="js/faults-panel.js"></script>
+<script src="js/gate-links.js"></script>
+<script src="js/gateway.js"></script>
+<script src="js/firmware-panel.js"></script>
+<script src="js/net-panel.js"></script>
+<script src="js/serial-panel.js"></script>
+<script src="js/rp1-panel.js"></script>
+<script src="js/pinmux-panel.js"></script>
+<script src="js/ble-panel.js"></script>
+<script src="js/radio-panel.js"></script>
+<script src="js/screen-panel.js"></script>
+<script src="js/badge-panel.js"></script>
+<script src="js/files-panel.js"></script>
+<script src="js/sleep-panel.js"></script>
+<script src="js/report.js"></script>
+<script src="js/view-link.js"></script>
+<script src="js/model-versions.js"></script>
+<script src="js/model-catalogue.js"></script>
+<script src="js/exercise-panel.js"></script>
+<script src="js/describe.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/fluidity.js"></script>
+<script src="js/pin-view.js"></script>
+<script src="js/debugger-panel.js"></script>
+<!-- Démarrage, toujours en dernier. -->
+<script src="js/studio.js"></script>
 </body>
 </html>

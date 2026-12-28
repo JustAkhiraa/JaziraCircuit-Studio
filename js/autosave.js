@@ -21,7 +21,7 @@ function savedOk(at){
 function exportProject(){
  const data=project();download(new Blob([JSON.stringify(exportable(data),null,2)]),'json')
  // Ce fichier est une sauvegarde complète, clés comprises : prévenir avant un partage.
- const keys=typeof findSecrets==='function'?findSecrets(data).filter(s=>s.kind==='cle').length:0
+ const keys=findSecrets(data).filter(s=>s.kind==='cle').length
  if(keys)toast('Ce fichier contient '+keys+' clé'+(keys>1?'s':'')+'. Pour le donner à quelqu’un : Atelier, « Partager sans les clés ».')
 }
 function savedFail(){
@@ -49,7 +49,7 @@ function writeDrafts(drafts){
 }
 function keepDraft(now=false){
  clearTimeout(draftTimer)
- if(typeof viewOnly!=='undefined'&&viewOnly)return
+ if(viewOnly)return
  if(!now){draftTimer=setTimeout(()=>keepDraft(true),800);return}
  if(leavingProject)return
  const data=project(),drafts=readDrafts(),stored=readStore(storageKey,null)

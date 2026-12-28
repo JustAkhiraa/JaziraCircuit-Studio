@@ -22,24 +22,24 @@ library[3].push(['smallButton',catalog.smallButton.name])
 socketTypes.push('smallButton')
 const rangeList=(base,n,start=0)=>Array.from({length:n},(_,i)=>base+(start+i)).join(' ')
 const displays16='VSS VDD V0 RS RW E D0 D1 D2 D3 D4 D5 D6 D7 A K'
-const modulesV4={}
+const moduleTypes={}
 function registerBank(category,defs){
  const group=[category]
  for(const [t,name,code,order,style='card',attrs={},description=''] of defs){
- const orderRows=order?order.split('|').map(row=>row.split(' ')):[]
- const num=Math.max(1,...orderRows.map(a=>a.length)),width=Math.max(118,22*num+12)
- const box='-8 -32 '+(width+16)+' 162'
- const ref=code.startsWith('board-')?code:'wokwi-'+code
- extendedTypes[t]=ref
- modulesV4[t]={style,attrs,width,description}
- catalog[t]={name,box}
- pins[t]=orderRows.flatMap((row,j)=>row.map((id,i)=>({
- id,name:id,port:id,x:width/2+(i-(row.length-1)/2)*22,y:j===0&&orderRows.length===2?-24:120,side:j===0&&orderRows.length===2?'top':'bottom'
- })))
- connector[t]=pins[t].map(p=>p.id).join(' ')
- extras[t]=[name,connector[t]]
- group.push([t,name,box])
- guideTips[t]=description||'Modèle local simplifié. Vérifie les signaux dans Instruments.'
+  const orderRows=order?order.split('|').map(row=>row.split(' ')):[]
+  const num=Math.max(1,...orderRows.map(a=>a.length)),width=Math.max(118,22*num+12)
+  const box='-8 -32 '+(width+16)+' 162'
+  const ref=code.startsWith('board-')?code:'wokwi-'+code
+  extendedTypes[t]=ref
+  moduleTypes[t]={style,attrs,width,description}
+  catalog[t]={name,box}
+  pins[t]=orderRows.flatMap((row,j)=>row.map((id,i)=>({
+   id,name:id,port:id,x:width/2+(i-(row.length-1)/2)*22,y:j===0&&orderRows.length===2?-24:120,side:j===0&&orderRows.length===2?'top':'bottom'
+  })))
+  connector[t]=pins[t].map(p=>p.id).join(' ')
+  extras[t]=[name,connector[t]]
+  group.push([t,name,box])
+  guideTips[t]=description||'Modèle local simplifié. Vérifie les signaux dans Instruments.'
  }
  library.push(group)
 }
@@ -113,7 +113,7 @@ ranges.osc=[['frequency','Fréquence',1,100000,10,'Hz']]
 const outsideBoards={'board-esp32-p4-function-ev':'p4'}
 function matchesVariant(type,attrs){
  if(Object.hasOwn(outsideBoards,type))return outsideBoards[type]
- if(typeof chipType9==='function'&&chipType9(type))return chipType9(type)
+ if(nativeChipType(type))return nativeChipType(type)
  if(type==='wokwi-lcd1602')return attrs.pins==='i2c'?'lcd':'lcdParallel'
  if(type==='wokwi-lcd2004')return attrs.pins==='i2c'?'lcd20':'lcdWide'
  if(type==='wokwi-7segment')return Number(attrs.digits||1)===4?'quad':Number(attrs.digits||1)===1?'seven':null
@@ -137,7 +137,7 @@ registerBank('Prototypage personnalisé',[
 ])
 delete extendedTypes.customChip
 Object.assign(pins.mux16.find(k=>k.id==='SIG'),{port:'COM',name:'COM · signal commun (SIG)'})
-modulesV4.quad.attrs.colon='1'
+moduleTypes.quad.attrs.colon='1'
 const inherited={smallButton:'button',miniBB:'half'}
 registerBank('Coprocesseurs',[['e22','ESP32-E22-M2-1','e22','3V3 GND EN RDY','radio',{},'Interface de test virtuelle. EN et RDY représentent le dialogue avec un hôte. Aucun PCIe, Wi-Fi ou Bluetooth réel.']])
 delete extendedTypes.e22
@@ -155,7 +155,7 @@ function extendedArt(p){
  const t=p.type
  if(t==='smallButton')return '<g transform="scale(.75 1)">'+push()+'</g>'
  if(t==='miniBB')return rect(0,0,320,224,'url(#plastic)',6,'stroke="#b8bec9"')+rect(3,100,314,22,'#d7dbe0')+seq(17,i=>txt(32+16*i,15,i+1,9,'#575d6b')+txt(32+16*i,218,i+1,9,'#575d6b'))+seq(10,i=>txt(14,30+16*i+(i>4?42:0),'abcdefghij'[i],10,'#575d6b'))
- const {style:s,width:w}=modulesV4[t],c=w/2
+ const {style:s,width:w}=moduleTypes[t],c=w/2
  const title=catalog[t].name
  let body=rect(0,0,w,96,'#1d5777',7)+rect(4,4,w-8,88,'#17415a',5)+dot(10,10,3,'url(#steel)')+dot(w-10,10,3,'url(#steel)')
  let face=''
@@ -166,28 +166,28 @@ function extendedArt(p){
  if(t==='twoAxis')face=' '
  if(t==='logoMark'||t==='caption')return rect(2,2,w-4,92,p.color||'#5848b5',9)+rect(6,6,w-12,84,'#141726',6)+txt(c,54,t==='caption'?'Note':'OC',t==='caption'?12:18,'white','class="v4output"')
  if(['probe','bar','pixels','ring'].includes(s)){
- const n=s==='bar'?10:s==='probe'?8:t==='pixel'?1:s==='ring'?12:t==='maxLed'||t==='gridLed'?64:8
- face=rect(8,8,w-16,62,'#131d29',5)+seq(n,i=>{
- const x=s==='ring'?c+26*Math.cos(i*Math.PI/6):n===64?c-28+i%8*8:13+(i+.5)*(w-26)/n
- const y=s==='ring'?39+26*Math.sin(i*Math.PI/6):n===64?13+Math.floor(i/8)*7:40
- return dot(x,y,n===64?3:n===1?17:5,'#394859','class="v4pixel"')
- })
+  const n=s==='bar'?10:s==='probe'?8:t==='pixel'?1:s==='ring'?12:t==='maxLed'||t==='gridLed'?64:8
+  face=rect(8,8,w-16,62,'#131d29',5)+seq(n,i=>{
+   const x=s==='ring'?c+26*Math.cos(i*Math.PI/6):n===64?c-28+i%8*8:13+(i+.5)*(w-26)/n
+   const y=s==='ring'?39+26*Math.sin(i*Math.PI/6):n===64?13+Math.floor(i/8)*7:40
+   return dot(x,y,n===64?3:n===1?17:5,'#394859','class="v4pixel"')
+  })
  }
  if(s==='quad')face=rect(4,9,w-8,62,'#1a151e',5)+seq(4,i=>group(c-63+i*34,18,['M4 0h16','M23 3v15','M23 24v15','M4 42h16','M1 24v15','M1 3v15','M4 21h16','M29 40h.5'].map(d=>path(d,'#45262f',3.3,'class="v4segment"')).join('')))
  if(s==='switch'||s==='slide')face=rect(9,24,w-18,30,'#121923',6)+rect(12,21,24,36,'url(#shield)',4,'class="v4slider"')
  if(s==='dip')face=rect(6,14,w-12,54,'#b52f3a',5)+seq(8,i=>group(17+i*22,23,rect(-7,0,14,34,'#471c29',3)+rect(-6,0,12,16,'white',2,'class="v4switch"')+txt(0,42,i+1,8),'data-dip="'+i+'" style="cursor:pointer"'))
  if(s==='pir'||s==='gas')face=dot(c,39,32,'url(#shield)')+dot(c,39,26,s==='pir'?'#f3f6fb':'#373840')+seq(21,i=>dot(c-18+i%7*6,27+Math.floor(i/7)*11,2,s==='pir'?'#ced4df':'#8c929f'))
  if(s==='plus'||s==='minus'||s==='junction'){
- const level=s==='plus'?'#cf3342':s==='minus'?'#344459':'#623ce7'
- body=path('M'+c+' 60V112',level,4)
- face=dot(c,50,24,level)+txt(c,55,s==='plus'?'VCC':s==='minus'?'GND':'J',14)
+  const level=s==='plus'?'#cf3342':s==='minus'?'#344459':'#623ce7'
+  body=path('M'+c+' 60V112',level,4)
+  face=dot(c,50,24,level)+txt(c,55,s==='plus'?'VCC':s==='minus'?'GND':'J',14)
  }
  if(!face)face=rect(c-42,14,84,48,'#182230',6)+chip(c-16,20,32,28,5)+dot(c+32,24,4,'#a5bac7','class="v4light"')
  body=faceKit(t,w,c,body,face);face=''
  const value=styleValue(p)
  if(t==='customChip'&&p.ports){
- const fields=layoutPins(p)
- return (p.wasm?(body+face).replace('>P1<','><'):body+face)+(p.wasm?txt(c,p.display?74:78,esc(p.chipLabel||'Puce .wasm'),11)+(p.display?'<image class="chipScreen" x="'+(c-42)+'" y="14" width="84" height="48" preserveAspectRatio="xMidYMid meet"/>':''):txt(c,84,p.logic?'Fonction locale '+p.logic:'Raccordement uniquement',11))+fields.map(k=>dot(k.x,k.y,4,'#415067')+txt(k.x,k.y<0?-10:110,k.name.slice(0,5),7,'#242333')).join('')
+  const fields=layoutPins(p)
+  return (p.wasm?(body+face).replace('>P1<','><'):body+face)+(p.wasm?txt(c,p.display?74:78,esc(p.chipLabel||'Puce .wasm'),11)+(p.display?'<image class="chipScreen" x="'+(c-42)+'" y="14" width="84" height="48" preserveAspectRatio="xMidYMid meet"/>':''):txt(c,84,p.logic?'Fonction locale '+p.logic:'Raccordement uniquement',11))+fields.map(k=>dot(k.x,k.y,4,'#415067')+txt(k.x,k.y<0?-10:110,k.name.slice(0,5),7,'#242333')).join('')
  }
  return body+face+txt(c,84,value,Math.min(11,(w-19)/(value.length*.62)),'white','class="v4label"')+connectorArt(t)
 }

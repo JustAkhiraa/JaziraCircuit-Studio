@@ -125,12 +125,13 @@ function neoMethod(vm,s,op,args){
    const list=[];for(let i=0;i+2<s.px.length;i+=3)list.push([s.px[i+1]&255,s.px[i]&255,s.px[i+2]&255])
    if(neoBytes(s)===4)for(const p of parts)if(Object.hasOwn(pixelsPerDevice,p.type)&&signalPin(p,'DIN',vm.port)===s.pin)partTip(vm,p.id,'Ce ruban a trois couleurs par LED. Le programme en envoie quatre : remplace NEO_GRBW par NEO_GRB.')
    vm.luminance?.delete(s.pin)
-   pixelBus8(vm,s.pin,list,1);return flushPixels(s.pin,list,vm)
+   sendPixels(vm,s.pin,list,1);return flushPixels(s.pin,list,vm)
   }
  }
- panelUnknown('Adafruit_NeoPixel',op)
+ noMethod('Adafruit_NeoPixel',op)
 }
-const panelUnknown=(cls,op)=>{throw Error(cls+' n’a pas de fonction '+op+'() dans le studio.')}
+// Une classe imitée n'a pas cette fonction : le dire plutôt que se taire.
+const noMethod=(cls,op)=>{throw Error(cls+' n’a pas de fonction '+op+'() dans le studio.')}
 
 // ── DHT11, DHT21, DHT22 ────────────────────────────────────────────────
 const f32=Math.fround,dhtCtoF=c=>f32(c*1.8+32),dhtFtoC=f=>f32((f-32)*.55555)
@@ -180,7 +181,7 @@ function* dhtMethod(vm,s,op,args){
    return dhtHeat(args[0],args[1],args[2]??1)
   }
  }
- panelUnknown('DHT',op)
+ noMethod('DHT',op)
 }
 const dhtLimits={11:[50,0,2,80,20,5],12:[60,-20,.5,95,20,5]}
 function* dhtUnified(vm,o,op,args){
@@ -188,7 +189,7 @@ function* dhtUnified(vm,o,op,args){
  if(o.cls==='DHT_Unified'){
   if(op==='begin'){s.dht.last=-Infinity;return 0}
   if(op==='temperature'||op==='humidity')return s[op]??=new NetObject(op==='humidity'?'DhtHumidity':'DhtTemperature',{dht:s.dht,id:s.ids[+(op==='humidity')]})
-  panelUnknown('DHT_Unified',op)
+  noMethod('DHT_Unified',op)
  }
  const wet=o.cls==='DhtHumidity',to=args[0]?.get&&!args[0].$?args[0].get():args[0]
  if(!to||typeof to!=='object')throw Error(op+'() attend l’adresse d’une variable : '+op+'(&'+(op==='getEvent'?'mesure':'capteur')+').')
@@ -200,7 +201,7 @@ function* dhtUnified(vm,o,op,args){
   const [a,b,c,d,e,f]=dhtLimits[s.dht.type]||[s.dht.type===21?80:125,-40,.1,100,0,.1],name='DHT'+s.dht.type,limits=wet?[d,e,f]:[a,b,c]
   Object.assign(to,{name:Array.from({length:12},(_,i)=>name.charCodeAt(i)||0),version:1,sensor_id:s.id,type:wet?12:13,max_value:limits[0],min_value:f32(limits[1]),resolution:f32(limits[2]),min_delay:s.dht.type===11?1e6:2e6});return 0
  }
- panelUnknown('Le capteur',op)
+ noMethod('Le capteur',op)
 }
 
 // ── Afficheurs LCD ─────────────────────────────────────────────────────
@@ -253,7 +254,7 @@ function* lcdMethod(vm,s,op,args){
  if(s.i2c)switch(op){
   case 'backlight':case 'noBacklight':case 'setBacklight':s.light=op==='backlight'||op==='setBacklight'&&a?8:0;if(part)lcdLight(vm,part,s.light);return 0
  }
- panelUnknown(s.i2c?'LiquidCrystal_I2C':'LiquidCrystal',op)
+ noMethod(s.i2c?'LiquidCrystal_I2C':'LiquidCrystal',op)
 }
 
 // ── TM1637 : quatre chiffres ───────────────────────────────────────────
@@ -294,7 +295,7 @@ function tmMethod(vm,s,op,args){
   case 'encodeDigit':return tmDigits[a&15]
   case 'init':case 'begin':tmPart(vm,s);return 0
  }
- panelUnknown('TM1637Display',op)
+ noMethod('TM1637Display',op)
 }
 
 // ── Adafruit_SSD1306 ───────────────────────────────────────────────────

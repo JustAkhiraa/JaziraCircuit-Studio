@@ -1,14 +1,7 @@
 // Exécuter avec node tests/services.cjs. Heure par Internet, documents JSON, serveur web asynchrone et WebSocket.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','net-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance,TextEncoder}).catch(e=>{console.error(e);process.exit(1)})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['net-examples']})
 
 async function checks(){
  let count=0
@@ -17,7 +10,7 @@ async function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...others.map((source,i)=>({id:'BCD'[i],type:'c3',x:400*(i+1),y:0,rot:0,enabled:true,source}))]
   wires=[];lab=net?{net:{...cleanNet({...net})}}:{}
   files=python?{'main.py':sketch,'sketch.ino':''}:{'sketch.ino':sketch,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const said=(m=vm)=>m.log.map(e=>e.text).join(''),lines=(m=vm)=>said(m).trim().split(/\r?\n/)
@@ -155,7 +148,7 @@ void loop(){delay(1000);}`)
   start('const char p[] PROGMEM=R"(a "b" \\n\n#define Z 1)";void setup(){Serial.print(p);}void loop(){}');advance(50);assert.equal(said(),'a "b" \\n\n#define Z 1')
  })
  await group('Exemples de la galerie : liaison série, page instantanée, horloge',()=>{
-  const open=(id,py,date)=>{const d=validateProject(JSON.parse(JSON.stringify(netExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};if(date)lab.net={...cleanNet({date})};activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
+  const open=(id,py,date)=>{const d=validateProject(JSON.parse(JSON.stringify(netExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};if(date)lab.net={...cleanNet({date})};activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
   open('net-serie');advance(300);pressed.add('B');advance(400);assert(lit('D')&&lit('D2'),said());assert.match(said(),/B répond : allumée/);assert.match(said(others[0].run),/Reçu : LED 1/);pressed.clear();advance(400);assert(!lit('D')&&!lit('D2'))
   open('net-page');advance(3000);let v=visit('/');assert.match(v.body,/Elle est <b id="etat">éteinte<\/b>/);const s=netSocket(io.lan,'cpu',80,'/ws',vm.now);advance(600);s.send('{"lampe":true}');advance(600);assert(lit('D'));assert.match(s.log.at(-1).text,/^\{"lampe":true,"depuis":\d+\}$/);s.send('{lampe');advance(600);assert.match(s.log.at(-1).text,/illisible/)
   pressed.add('B');advance(300);assert(!lit('D'));assert.match(s.log.at(-1).text,/"lampe":false/);v=visit('/bascule');assert.equal(v.status,302);assert(lit('D'))

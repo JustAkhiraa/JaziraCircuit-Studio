@@ -1,14 +1,12 @@
 // Exécuter avec node tests/blocs.cjs. Blocs reliés au texte (js/blocks.js) et bibliothèques du projet (js/libraries.js).
 const { readFileSync, readdirSync, statSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..'),files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1]).concat('library-index','libraries','blocks')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
+const { jouer }=require('./charger.cjs')
+const root=join(__dirname,'..')
 const sketches=[];(function walk(dir){for(const n of readdirSync(dir)){const p=join(dir,n);if(statSync(p).isDirectory())walk(p);else if(n.endsWith('.ino'))sketches.push([n,readFileSync(p,'utf8')])}})(join(root,'exemples'))
 for(const c of JSON.parse(readFileSync(join(__dirname,'cpp-cas.json'),'utf8')))sketches.push([c.nom,c.code])
-runInNewContext(source+"\n;let code={value:''},io;("+verify.toString()+')(sketches)',{sketches,assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
+jouer(verify,{avec:['blocks'],donnees:{sketches}})
 
 function verify(sketches){
  const src=`#include <Wire.h>

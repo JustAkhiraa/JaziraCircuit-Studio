@@ -1,5 +1,5 @@
 // Écran « Zigbee et Thread » : pièces de la maison, appareils, centrale, objets voisins et échanges. La logique est dans radio154.js, zigbee.js et thread.js.
-const airLan=()=>vm&&typeof io!=='undefined'?io?.lan:null
+const airLan=()=>vm?io?.lan:null
 const airGo=f=>{const lan=airLan();if(!lan)return notice('Démarre d’abord la simulation.');lan.run(vm.now);f(lan,vm.now)}
 function airSave(change){
  const air={...(lab.net?.air||{})};change(air);const clean=cleanAir(air)
@@ -53,9 +53,8 @@ function airPanel(){
   '<h3>Échanges</h3><div id="apLog" class="netScroll" tabindex="0" role="log" aria-label="Échanges Zigbee et Thread"></div>'+
   '<details><summary>Sur une vraie carte</summary>'+note('Zigbee et Thread demandent un ESP32-C6, H2 ou C5. Les autres ESP32 n’ont pas cette radio.')+note('Zigbee, dans l’IDE Arduino, menu Outils. Pour un simple objet : Zigbee mode « Zigbee ED (end device) » et Partition Scheme « Zigbee 4MB with spiffs ».')+note('Pour un coordinateur ou un routeur : Zigbee mode « Zigbee ZCZR (coordinator/router) » et Partition Scheme « Zigbee ZCZR 4MB with spiffs ».')+note('Thread n’a pas de réglage spécial. Une carte neuve garde l’ancien réseau dans sa mémoire : efface la mémoire si elle rejoint le mauvais.')+'</details>'+
   '<details><summary>Ce qui n’est pas simulé</summary>'+note('Zigbee : les groupes, les effets de lumière, la mise à jour à distance, l’heure, les volets, les ventilateurs, les compteurs électriques et les entrées analogiques.')+note('Thread : le routeur de bordure vers Internet, Matter, DTLS, la recherche de services (DNS-SD) et la plupart des fonctions brutes « ot… ».')+note('Il n’existe pas de module MicroPython imité pour ces deux réseaux.')+note('Les durées sont calculées avec les règles des normes. Elles n’ont pas été comparées à une vraie carte.')+'</details>',true)
- $('apRun').onclick=()=>$('run').click()
+ runButton('apRun')
  $('apExamples').onclick=()=>exampleGallery()
- live6('apRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
  // Appareils : la liste ne se refait que si un appareil arrive, part ou change de pièce.
  const list=()=>airList().slice().sort((a,b)=>a.place-b.place||airWho(a).localeCompare(airWho(b)))
  bleLive('apList',()=>JSON.stringify([!!airLan(),list().map(n=>[n.owner,n.place,n.kind,!!n.zb,n.up])]),()=>list().length?list().map((n,i)=>'<section class="netCard apNode"><div><strong>'+esc(airWho(n))+'</strong><p id="apState'+i+'"></p><p id="apShown'+i+'" class="bpValue"></p><div id="apNotes'+i+'"></div></div>'+
@@ -65,14 +64,14 @@ function airPanel(){
    if($('apPress'+i))$('apPress'+i).onclick=()=>airGo((lan,t)=>notice(zbPress(lan,n.zb.eps[0],'toggle',null,t)?'Ordre « basculer » envoyé.':'Ce bouton n’est relié à aucune lampe : il faut un réseau et un appareil qui accepte ses ordres.'))
    if($('apPlug'+i))$('apPlug'+i).onclick=()=>airGo((lan,t)=>airPlug(lan,n,t))
   }))
- live6('apList',()=>list().forEach((n,i)=>{
+ livePanel('apList',()=>list().forEach((n,i)=>{
   bleSet('apState'+i,airState(n));bleSet('apShown'+i,airLan()?airShown(n):'')
   const box=$('apNotes'+i),html=[...(n.notes||[])].map(t=>'<p class="warn">'+esc(t)+'</p>').join('');if(box&&box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html}
  }))
- $('apHub').onchange=()=>{airSave(a=>{if($('apHub').checked)a.hub=true;else delete a.hub});notice(vm?'Pris en compte au prochain démarrage : arrête la simulation, puis relance.':'Centrale enregistrée.')}
+ $('apHub').onchange=()=>{airSave(a=>{if($('apHub').checked)a.hub=true;else delete a.hub});savedForNext('Centrale enregistrée.')}
  // Centrale : appareils vus, valeurs et ordres.
  const hub=()=>airLan()?zbHubOf(airLan()):null,seen=()=>hub()?[...hub().seen.values()].filter(c=>c.node.zb):[]
- live6('apHubState',el=>{
+ livePanel('apHubState',el=>{
   const h=hub(),net=h?.node.zb.net,left=net?Math.ceil((net.open-vm.now)/1000):0
   const text=!vm?'':!h?'Aucune centrale dans cette simulation.':'Canal '+net.channel+', numéro '+airHex(net.pan)+'. '+(left>0?'Réseau ouvert encore '+left+' s.':'Réseau fermé : un nouvel appareil ne peut pas entrer.')+(seen().length?'':' Aucun appareil pour le moment.')
   if(el.textContent!==text)el.textContent=text
@@ -97,13 +96,13 @@ function airPanel(){
     on('apRead','onclick',()=>airGo((lan,t)=>{for(const key of Object.keys(ep.v))zbRead(lan,hub().node,{node:c.node,number:ep.number},key,t,(u,v)=>{if(v===undefined)c.said='Pas de réponse : trop loin, éteint ou sans relais.';else{zbHubValue(hub(),ep,key,v,u,true);c.said='Valeurs relues.'}})}))
    }))
   })
- live6('apSeen',()=>seen().forEach((c,i)=>{
+ livePanel('apSeen',()=>seen().forEach((c,i)=>{
   bleSet('apSaid'+i,c.said||'Vu '+(vm.now-c.last<2000?'à l’instant':'il y a '+Math.round((vm.now-c.last)/1000)+' s'),/^(?:Pas de|Ordre refusé)/.test(c.said)?'warn':'')
   c.node.zb.eps.forEach((ep,k)=>bleSet('apVal'+i+'_'+k,[...c.values.values()].filter(v=>v.ep===ep.number).map(v=>zbValues[v.key].name+' : '+zbShow(v.key,v.value)+(v.count?' ('+v.count+' rapport'+(v.count>1?'s':'')+')':'')).join(' · ')))
  }))
  for(const k of Object.keys(all))$('apObj_'+k).onchange=()=>{
   airSave(a=>{a.near=Object.keys(all).filter(x=>$('apObj_'+x).checked)})
-  notice(vm?'Pris en compte au prochain démarrage : arrête la simulation, puis relance.':'Objets voisins enregistrés.')
+  savedForNext('Objets voisins enregistrés.')
  }
  netLive('apNets',()=>{
   const air=airLan()?.air;if(!air||!air.zb.length&&!air.th.length)return note(vm?'Aucun réseau pour le moment.':'Démarre la simulation pour voir les réseaux.')

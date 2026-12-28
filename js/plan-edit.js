@@ -1,5 +1,5 @@
 // Gestes du schéma : chaque action se reporte sur le montage. Un fil tracé ici est un vrai fil, une pièce retirée l'est partout.
-let planNet='',planStart='',planBusy=false
+let planBusy=false
 const planTouch=e=>e.pointerType==='touch'
 // Le dessin seul, sans refaire les barres ni recadrer : utilisé pendant un déplacement.
 function planPaint(){
@@ -206,7 +206,7 @@ function planPanel(p=null){
   (p?'<h3>'+esc(partLabel(p))+'</h3>'+pick('plWhere','Feuille de cette pièce',[['','Aucune feuille'],...list.map(s=>[s,s])],p.sheet||'')+input('plNew','Ou une nouvelle feuille','','text','maxlength="40" placeholder="Alimentation"')+action('plMove','Ranger sur cette feuille','check','primary'):'')+
   '<h3>Feuille affichée</h3>'+[['','Tout le montage'],...list.map(s=>[s,s])].map(([s,name],i)=>action('plShow'+i,name+' · '+count(s)+(count(s)>1?' pièces':' pièce')+(s===sheet?' · affichée':''),s===sheet?'check':'schema')).join('')+
   (viewOnly?'':note('Une liaison qui continue sur une autre feuille porte une étiquette avec le nom de cette feuille.')+
-  '<h3>Dessin</h3>'+pair(action('plAuto','Ranger tout seul','grid'),action('plLink','Nouvelle liaison','wire')))+
+   '<h3>Dessin</h3>'+pair(action('plAuto','Ranger tout seul','grid'),action('plLink','Nouvelle liaison','wire')))+
   pair(action('plSvg','Exporter en SVG','download'),action('plList','Toutes les connexions','wire')))
  if(p)$('plMove').onclick=()=>{remember();p.sheet=(val('plNew').trim()||val('plWhere')).slice(0,40);delete p.plan;closePanel();save();render();toast(p.sheet?partLabel(p)+' est sur la feuille « '+p.sheet+' ».':'La pièce n’est plus sur une feuille.')}
  ;['',...list].forEach((s,i)=>$('plShow'+i).onclick=()=>{sheet=s;planNet='';selected='';closePanel();if(!schematic)switchView(true);else{render();centerAll()}})

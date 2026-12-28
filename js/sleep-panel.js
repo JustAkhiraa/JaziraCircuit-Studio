@@ -91,7 +91,7 @@ function sleepPanel(id=sleepHost){
   powerAt=0;save()
  }
  let seen='',shown='',powerAt=0
- live6('slState',node=>{
+ livePanel('slState',node=>{
   const r=now(),text=r?sleepState(r):'La simulation est arrêtée.';if(node.textContent!==text)node.textContent=text
   $('slJump').disabled=!Number.isFinite(r?.sleep?.until)||!!r.sleep.idle
   if(!r)return

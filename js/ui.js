@@ -21,6 +21,7 @@ $('tidy').onclick=()=>tidyWires()
 $('mobile').innerHTML=b('components','Composants','box','Composants')+b('work','Câblage','wire','Câblage','active')+b('schemaTab','Schéma','schema','Schéma')+b('edit','Programme','code','Code')
 let timeout
 function toast(message){
+ if(trialRun)return
  $('toast').hidden=false
  $('toast').textContent=message
  clearTimeout(timeout)
@@ -30,9 +31,9 @@ const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'
 function list(){
  const q=normalize($('search').value.trim())
  $('list').innerHTML=favoriteCards(q)+familyCards(q)+library.slice(1).map(([label,...items])=>{
- const cards=items.filter(([t,n])=>normalize(n+' '+label+' '+t+' '+(exchangeTypes[t]||'')).includes(q))
- if(!cards.length)return ''
- return `<details open><summary>${icon('down')}${label}</summary><div class="cards">${cards.map(([type,name])=>`<button class="part" data-type="${type}" draggable="true" title="Ajouter · ${name}"><svg aria-hidden="true" viewBox="${catalog[type].box}">${mini(type)}</svg><span>${name}</span></button>`).join('')}</div></details>`
+  const cards=items.filter(([t,n])=>normalize(n+' '+label+' '+t+' '+(exchangeTypes[t]||'')).includes(q))
+  if(!cards.length)return ''
+  return `<details open><summary>${icon('down')}${label}</summary><div class="cards">${cards.map(([type,name])=>`<button class="part" data-type="${type}" draggable="true" title="Ajouter · ${name}"><svg aria-hidden="true" viewBox="${catalog[type].box}">${mini(type)}</svg><span>${name}</span></button>`).join('')}</div></details>`
  }).join('')||'<p>Aucun composant trouvé.</p>'
 }
 $('search').oninput=list
@@ -41,7 +42,6 @@ $('search').onkeydown=e=>{
  if(e.key==='ArrowDown')first?.focus()
  if(e.key==='Enter')first?.click()
 }
-const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const code=$('code')
 code.value=initialCode
 code.setSelectionRange(0,0)
@@ -52,16 +52,16 @@ function syntax(){
  const box=$('highlight'),nums=$('lines'),py=isPy(),rows=code.value.split('\n'),old=codePy===py&&box.children.length===codeRows.length?codeRows:[]
  const [from,same]=changedRows(old,rows)
  const html=rows.slice(from,rows.length-same).map(row=>'<div>'+row.split(tokens).map((token,i)=>{
- if(i%2===0)return escapeText(token)
- const cls=(token.startsWith('//')||token.startsWith('#'))?'comment':token.startsWith('"')?'str':/^\d/.test(token)?'num':/^[A-Z]/.test(token)?'const':/^(void|int|const|float|bool|if|else|while|return|long|unsigned|for|while|from|import)$/.test(token)?'kw':'fn'
- return '<span class="'+cls+'">'+escapeText(token)+'</span>'
+  if(i%2===0)return escapeText(token)
+  const cls=(token.startsWith('//')||token.startsWith('#'))?'comment':token.startsWith('"')?'str':/^\d/.test(token)?'num':/^[A-Z]/.test(token)?'const':/^(void|int|const|float|bool|if|else|while|return|long|unsigned|for|while|from|import)$/.test(token)?'kw':'fn'
+  return '<span class="'+cls+'">'+escapeText(token)+'</span>'
  }).join('')+'\n</div>').join('')
  if(!old.length)box.innerHTML=html
  else{
- for(const row of Array.from(box.children).slice(from,old.length-same))row.remove()
- if(html){const next=box.children[from];next?next.insertAdjacentHTML('beforebegin',html):box.insertAdjacentHTML('beforeend',html)}
- // Les marques (erreur, ligne en cours, mot inconnu) partent à chaque frappe, comme avant.
- for(const row of box.children)if(row.className)row.className=''
+  for(const row of Array.from(box.children).slice(from,old.length-same))row.remove()
+  if(html){const next=box.children[from];next?next.insertAdjacentHTML('beforebegin',html):box.insertAdjacentHTML('beforeend',html)}
+  // Les marques (erreur, ligne en cours, mot inconnu) partent à chaque frappe, comme avant.
+  for(const row of box.children)if(row.className)row.className=''
  }
  for(const n of nums.children){if(n.className)n.className='';if(n.title)n.title=''}
  while(nums.children.length>rows.length)nums.lastElementChild.remove()
@@ -89,9 +89,9 @@ code.setAttribute('aria-description','Tab ajoute un retrait. Échap puis Tab, ou
 code.onkeydown=e=>{
  const leave=leaveCode;leaveCode=e.key==='Escape'
  if(e.key==='Tab'&&!e.shiftKey&&!leave){
- e.preventDefault()
- code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end')
- code.dispatchEvent(new Event('input'))
+  e.preventDefault()
+  code.setRangeText('  ',code.selectionStart,code.selectionEnd,'end')
+  code.dispatchEvent(new Event('input'))
  }
 }
 new ResizeObserver(alignCode).observe($('source'))

@@ -2,7 +2,6 @@
 // son code et y ajoute un compteur d'instructions, vérifié à l'entrée de chaque fonction et à chaque tour de boucle.
 // La mémoire est plafonnée dans le module lui-même. Une puce qui dépasse est arrêtée, avec son nom et sa limite.
 const chipLimits={steps:2000000,pages:16}
-const wasmPage=65536
 class ChipLimit extends Error{constructor(name,kind,text){super('Puce « '+name+' » · '+text);this.chip=name;this.kind=kind}}
 // Relit le module et rend sa copie surveillée. Refuse ce que le studio ne sait pas mesurer.
 function guardWasm(bytes,name='sans nom',limits=chipLimits){

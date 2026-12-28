@@ -1,7 +1,6 @@
 // Repères des broches sur le montage : fonction, position ou nom dans le programme (points 16 et 17), et lignes d'un faisceau (26).
 // Les fonctions viennent de pin-jobs.js. Réglages de l'utilisateur, jamais écrits dans le projet.
 const pinShowChoices=[['','Ne rien montrer'],['tout','Toutes les broches'],...Object.entries(pinKinds).map(([k,v])=>[k,v[0]])]
-const pinNaming=()=>pinNamings.some(([k])=>k===prefs.naming)?prefs.naming:'nom'
 // Nom court, sans le numéro de connecteur : « D21 », « GPIO 2 », « GND ».
 function pinShort(type,pin){
  const naming=pinNaming();if(naming!=='nom')return pinCalled(type,pin,naming)
@@ -9,14 +8,6 @@ function pinShort(type,pin){
  const all=String(pin.name||pin.label||pin.id).split(/ · | \/ /),good=all.find(s=>/[A-Za-z]/.test(s)&&!/^(?:[PJ]\d*\.?\d+|D)$/.test(s))
  if((type==='bone'||type==='green')&&(!good||/^GPIO/.test(good)))return pinInCode(type,pin)
  return (good||all[0]).replace(/\.\d+$/,'')
-}
-// Texte lu au survol et dans les listes.
-function pinTitle(p,pin){
- const name=pin.name||pin.label||pin.id;if(!isBoard(p))return name
- const naming=pinNaming(),head=naming==='nom'?name:naming==='position'?'Position '+pinSpot(p.type,pin)+' · '+name:pin.num==null?name:pinInCode(p.type,pin)+' dans le programme · '+name
- if(!prefs.pinShow)return head
- const jobs=pinJobs(p.type,pin).filter(j=>prefs.pinShow==='tout'||j.kind===prefs.pinShow).filter(j=>!name.includes(j.text)).slice(0,5)
- return head+(jobs.length?' · '+jobs.map(j=>j.text).join(', '):'')
 }
 const pinOrder=['garde','masse','alim','i2c','spi','uart','dac','adc','touch','pwm']
 function pinFlag(type,pin){
@@ -48,7 +39,7 @@ function paintPinFlags(){
  const art=parts.filter(isBoard).map(p=>'<g transform="translate('+p.x+' '+p.y+') rotate('+(p.rot||0)+')">'+pinFlags(p)+'</g>').join('')
  if(art)$('world').insertAdjacentHTML('beforeend','<g id="pinFlags" pointer-events="none" aria-hidden="true">'+art+'</g>')
 }
-{const base=decorate;decorate=function(){base();paintPinFlags()}}
+onStep('decorate',paintPinFlags)
 let pinBoard=''
 function pinViewPanel(kind){
  if(typeof kind==='string')prefs.pinShow=kind
@@ -92,4 +83,4 @@ function bundlePanel(name){
  }
  if($('blFree'))$('blFree').onclick=()=>{remember();for(const l of lines)wires[l.i][5]='';closePanel();changed()}
 }
-const viewGuardOn=()=>typeof viewOnly!=='undefined'&&viewOnly
+const viewGuardOn=()=>viewOnly

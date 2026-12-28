@@ -2,14 +2,10 @@
 // Keypad, Bounce2, Stepper, AccelStepper, Encoder, Ticker, OneWire, DallasTemperature, HX711, RTClib, MPU6050, BMP180, IRremote, FastLED, LedControl, MD_MAX72XX.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
+const { jouer }=require('./charger.cjs')
 const fastled=JSON.parse(readFileSync(join(__dirname,'fastled-cas.json'),'utf8')) // Produit par outils/fastled-cas.py.
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{};("+checks.toString()+')()',{assert,fastled,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder,TextDecoder})
+jouer(checks,{plus:{fastled}})
 
 function checks(){
  let count=0
@@ -20,7 +16,7 @@ function checks(){
   const at=n=>{const l=pins[board],k=n==='+'?l.find(k=>/^(?:5V|VIN|3V3|3\.3V)$/.test(k.label)):n==='-'?l.find(k=>k.label.startsWith('GND')):l.find(k=>k.num===n);if(!k)throw Error('broche '+n);return 'A:'+k.id}
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...pieces.map(([id,type,more],k)=>({id,type,x:400+k*200,y:0,rot:0,...more}))]
   wires=links.map(([a,b])=>[typeof a==='string'&&a.includes(':')?a:at(a),b,'#2563eb',[]]);lab={}
-  files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch;vm=null;pressed=new Set();prepareRun()
+  files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch;vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const said=()=>vm.log.map(e=>e.text).join(''),lines=()=>said().trim().split('\n')

@@ -23,7 +23,7 @@ function serialAdd(lan,id,end){
  if(old&&old.owner===e.owner){e.busy=Math.max(e.since,Math.min(old.busy,e.since+50));if(end.keep)e.buf=old.buf}
  hub.ends.set(id,e);return e
 }
-const serialNet=()=>typeof io!=='undefined'&&io?.root?io:null
+const serialNet=()=>io?.root?io:null
 const serialOff=(lan,owner)=>{for(const [k,e] of lan.serial?.ends||[])if(e.owner===owner)lan.serial.ends.delete(k)}
 // Points atteints depuis une borne : par les fils, et à travers une résistance en série (adaptation de niveau).
 // Un point relié à une alimentation arrête la recherche : une masse commune ne relie pas deux signaux.
@@ -37,7 +37,7 @@ function serialReach(hub,net,key){
  }
  // Un mauvais contact laisse passer le signal tant que sa résistance reste faible.
  const links=parts.filter(p=>p.type==='res'&&(+p.value||0)<=22000).map(p=>[net.root(p.id+':1'),net.root(p.id+':2')])
- if(typeof contactOhm==='function')for(const w of wires){const r=contactOhm(w,lab);if(r>0&&r<=22000)links.push([net.root(w[0]),net.root(w[1])])}
+ for(const w of wires){const r=contactOhm(w,lab);if(r>0&&r<=22000)links.push([net.root(w[0]),net.root(w[1])])}
  const seen=new Set([net.root(key)]),queue=[...seen]
  while(queue.length){
   const at=queue.pop();if(rails.has(at))continue
@@ -97,7 +97,7 @@ function serialMisread(from,l,byte,start){
 }
 
 // ── Cartes ─────────────────────────────────────────────────────────────
-const serialTerminal=(vm,num)=>{const p=typeof parts==='undefined'?null:parts.find(p=>p.id===netOwner(vm)),pin=p&&(pins[p.type]||[]).find(k=>k.num===num);return pin?p.id+':'+pin.id:null}
+const serialTerminal=(vm,num)=>{const p=parts.find(p=>p.id===netOwner(vm)),pin=p&&(pins[p.type]||[]).find(k=>k.num===num);return pin?p.id+':'+pin.id:null}
 function serialOpen(vm,id,{baud,format,tx,rx,...more}){
  const lan=lanOf(vm),t=netClock(vm),port=vm.port
  if(vm.rp1&&!more.soft)rp1Serial(vm,tx,rx)
@@ -116,7 +116,7 @@ function serialWired(vm){
  return {tx:wired(tx)?tx:null,rx:wired(rx)?rx:null}
 }
 function serialMain(vm){
- if(!serialUnits[vm.model]?.[0]||typeof lanOf!=='function')return
+ if(!serialUnits[vm.model]?.[0])return
  const {tx,rx}=serialWired(vm);if(tx==null&&rx==null)return
  const e=serialOpen(vm,'Serial',{baud:vm.baud,format:vm.format,tx,rx,take:v=>{if(vm.rx.length<4096)vm.rx+=String.fromCharCode(v)}})
  e.trace=null
@@ -173,7 +173,7 @@ function* serialMethod(vm,s,op,args,o){
    const bytes=typeof a==='number'?[a&255]:Array.isArray(a)?a.slice(0,b??a.length).map(x=>x&255):utf8(netStr(a))
    // SoftwareSerial et une file d'attente pleine font attendre le programme.
    const wait=s.soft&&serialAvr(vm.model)?0:serialFrame(e.format)*1000/e.baud*(serialAvr(vm.model)?64:128),done=serialSend(lan,e,bytes,t)
-   if(done-wait>t&&(s.soft||typeof lab!=='undefined'&&lab.busTime))yield* netSleep(vm,done-wait-t)
+   if(done-wait>t&&(s.soft||lab.busTime))yield* netSleep(vm,done-wait-t)
    return bytes.length
   }
   case 'available':return seen().length
@@ -220,7 +220,7 @@ function serialText(bytes){
 // ── Ce qui cloche sur les liaisons, en clair ───────────────────────────
 function serialReport(lan,net=serialNet()){
  const hub=lan?.serial;if(!hub||!net)return []
- const list=[...hub.ends.values()],named=e=>{const p=parts.find(p=>p.id===e.owner);return (p?typeof partLabel==='function'?partLabel(p):p.type:e.owner)+' · '+e.name}
+ const list=[...hub.ends.values()],named=e=>{const p=parts.find(p=>p.id===e.owner);return (p?partLabel(p):e.owner)+' · '+e.name}
  return list.map(e=>{
   const to=list.filter(l=>(l!==e||e.tx!==e.rx)&&serialLinked(hub,net,e.tx,l.rx)),from=list.filter(l=>(l!==e||e.tx!==e.rx)&&serialLinked(hub,net,l.tx,e.rx)),notes=[]
   const facing=list.find(l=>l!==e&&serialLinked(hub,net,e.tx,l.tx)),ears=list.find(l=>l!==e&&serialLinked(hub,net,e.rx,l.rx)&&!from.length)

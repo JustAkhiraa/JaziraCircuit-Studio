@@ -1,6 +1,5 @@
 // Lecture seule (point 86) et liens de démonstration (point 87).
 // Le montage voyage dans la partie du lien placée après « # » : le navigateur ne l'envoie à aucun serveur.
-let viewOnly=null
 const viewKey='ocs-vue'
 const viewNames={montage:'Câblage',schema:'Schéma',code:'Code',serie:'Moniteur série',instruments:'Instruments'}
 const viewTools={reseau:'Réseau Wi-Fi et services',analyseur:'Analyseur logique',brochage:'Brochage des composants',blocs:'Blocs reliés au texte et temps par fonction',fiche:'Nomenclature et câblage',verification:'Vérifier le montage',broches:'État des broches',mesures:'Mesures et chronologie',rapport:'Rapport de diagnostic'}
@@ -237,4 +236,4 @@ function viewPanel(){
  fill()
 }
 register('Projet','Partager en lecture seule ou par un lien',()=>viewPanel(),'eye','instantané démonstration montrer url copier exercice résultat')
-if(typeof addEventListener==='function')addEventListener('hashchange',()=>{if(/^#voir/.test(location.hash))location.reload()})
+addEventListener('hashchange',()=>{if(/^#voir/.test(location.hash))location.reload()})

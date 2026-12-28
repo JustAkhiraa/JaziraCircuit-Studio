@@ -22,7 +22,7 @@ function scenarioPanel(){
    pair(action('scnAddT','Ajouter une vérification','addHome'),check('scnAuto','Refaire à chaque lancement',!!s.auto))+
    (seen?scenarioReport(seen):'')+
    '<div class="pair scnGo">'+action('scnFast','Vérifier maintenant','check','primary')+action('scnShow','Regarder à l’écran','play')+(list.length>1?action('scnAll','Vérifier tous les essais','layers'):'')+'</div>'
-  :pair(action('scnRec','Enregistrer mes gestes','save','primary'),action('scnNew','Écrire un essai','pen'))),true)
+   :pair(action('scnRec','Enregistrer mes gestes','save','primary'),action('scnNew','Écrire un essai','pen'))),true)
  if(from)$('popup').querySelector('section').scrollTop=from
  const add=(o={})=>{lab.scenarios=scenarioList();const names=new Set(lab.scenarios.map(x=>x.name));let n=lab.scenarios.length+1;while(names.has('Essai '+n))n++;lab.scenarios=cleanScenarios([...lab.scenarios,{name:'Essai '+n,events:[],tests:[],...o}]);scenarioAt=lab.scenarios.length-1}
  $('scnNew').onclick=()=>{if(list.length>=20)return notice('Un projet garde 20 essais au plus.');add();scenarioChange()}
@@ -51,7 +51,7 @@ function scenarioPanel(){
  $('scnAddG').onclick=()=>gesturePanel(s)
  $('scnAddT').onclick=()=>testPanel(s)
  $('scnAuto').onchange=e=>{if(e.target.checked)s.auto=true;else delete s.auto;lab.scenarios=cleanScenarios(lab.scenarios);save()}
- const ready=()=>{if(!parts.length){notice('Ajoute d’abord des composants.');return false}if(typeof firmware7!=='undefined'&&firmware7&&s.tests.some(x=>x.what==='calcul'&&!firmware7.symbols)){notice('Ce programme compilé ne donne pas ses variables.');return false}return true}
+ const ready=()=>{if(!parts.length){notice('Ajoute d’abord des composants.');return false}if(loadedFirmware&&s.tests.some(x=>x.what==='calcul'&&!loadedFirmware.symbols)){notice('Ce programme compilé ne donne pas ses variables.');return false}return true}
  $('scnFast').onclick=()=>{if(!ready())return;notice('Calcul en cours…');setTimeout(()=>{scenarioSeen.set(s.name,runScenario(s));scenarioPanel();announce?.(scenarioWords(scenarioSeen.get(s.name)))},30)}
  $('scnShow').onclick=()=>{if(ready())watchScenario(s)}
  if($('scnAll'))$('scnAll').onclick=()=>{if(!ready())return;notice('Calcul en cours…');setTimeout(()=>{for(const x of list)scenarioSeen.set(x.name,runScenario(x,{budget:5000}));allPanel()},30)}
@@ -105,9 +105,10 @@ function testPanel(s,index=-1){
  const phrase=()=>{const x=read();$('scnPhrase').textContent=testText(x)+'.';if($('scnSpan'))$('scnSpan').closest('label').hidden=x.mode==='a'}
  const show=()=>{
   const what=val('scnW'),refs={led:ledChoices(),niveau:actPins(),tension:actPins(),courant:flowChoices(),ecran:screenChoices(),rythme:[...ledChoices(),...actPins()]}[what],keep=old.what===what
+  const awaited=()=>input('scnText','Texte attendu',keep?old.text||'':'','text','maxlength="160" required')
   $('scnWhat').innerHTML=(refs?refs.length?pick('scnRef',{led:'LED',courant:'Pièce traversée',ecran:'Écran',rythme:'LED ou broche'}[what]||'Broche',refs,old.at):'<p class="warn">'+({led:'Pose d’abord une LED.',ecran:'Pose d’abord un écran.'}[what]||'Pose d’abord une pièce adaptée.')+'</p>':'')+
    ({led:()=>pick('scnIs','Doit être',[['1','allumée'],['0','éteinte']],old.is===false?'0':'1'),niveau:()=>pick('scnIs','Doit être',[['1','à l’état haut'],['0','à l’état bas']],old.is===false?'0':'1'),tension:()=>range('V',keep?'':1,keep?'':3.3),courant:()=>range('mA',keep?'':1,keep?'':20),rythme:()=>range('Hz',keep?'':.9,keep?'':1.1),
-    serie:()=>input('scnText','Texte attendu',keep?old.text||'':'','text','maxlength="160" required'),ecran:()=>input('scnText','Texte attendu',keep?old.text||'':'','text','maxlength="160" required'),calcul:()=>input('scnText','Condition',keep?old.text||'':'','text','maxlength="160" required placeholder="compteur == 3" autocapitalize="off" autocomplete="off" spellcheck="false"')}[what]())
+    serie:awaited,ecran:awaited,calcul:()=>input('scnText','Condition',keep?old.text||'':'','text','maxlength="160" required placeholder="compteur == 3" autocapitalize="off" autocomplete="off" spellcheck="false"')}[what]())
   const modes=modesOf(what)
   $('scnTimes').innerHTML=(modes.length>1?pick('scnMode','Quand',modes.map(m=>[m,{a:'À un instant précis',avant:'Avant un délai',toujours:'Pendant tout un moment',jamais:'Jamais pendant un moment'}[m]]),modes.includes(old.mode)?old.mode:modes[0]):'')+
    input('scnSpan',what==='rythme'?'Durée mesurée (ms)':'Durée ou délai (ms)',old.span||100,'number','min="1" max="600000"')+(moments.length>1?pick('scnFrom','À partir de',moments,old.from??''):'')+input('scnAt',moments.length>1?'Attente en plus (ms)':'Instant de début (ms)',old.t||0,'number','min="0" max="3600000"')

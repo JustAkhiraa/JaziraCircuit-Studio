@@ -90,8 +90,7 @@ function applyLite(){document.body.classList.toggle('lite',liteMode())}
 function installFluidity(){
  setInterval(watchSpeed,1000)
  applyLite()
- const base=render
- render=function(){base();applyLite()}
+ onStep('render',applyLite)
  register('Affichage','Fluidité du montage',fluidityPanel,'wave','lent ralenti performance vitesse mémoire grand circuit référence images par seconde allégé')
- if(typeof viewActions!=='undefined')viewActions.add('Fluidité du montage')
+ viewActions.add('Fluidité du montage')
 }

@@ -1,6 +1,6 @@
 // MicroPython sur PyMini (pymini.js). Les modules de la carte appellent les fonctions du moteur (engine.js).
 // Ce qui n'est pas couvert ici reste traduit vers le C++ par python-translate.js, en secours.
-const pyminiModules=[...(typeof piModules==='undefined'?[]:piModules),...(typeof linuxModules==='undefined'?[]:linuxModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(typeof netModules==='undefined'?[]:netModules),...(typeof asyncModules==='undefined'?[]:asyncModules),...(typeof microModules==='undefined'?[]:microModules),...(typeof bleModules==='undefined'?[]:bleModules),...(typeof fileModules==='undefined'?[]:fileModules),...(typeof sleepModules==='undefined'?[]:sleepModules)]
+const pyminiModules=[...(piModules),...(linuxModules),'machine','time','utime','dht','neopixel','onewire','ds18x20','random','urandom','math','sys','gc','micropython',...(netModules),...(asyncModules),...(microModules),...(bleModules),...(fileModules),...(sleepModules)]
 
 // Le programme peut-il tourner sur PyMini ? Sinon, l'ancienne traduction prend le relais.
 function pyminiReady(sources=files){
@@ -35,7 +35,7 @@ function micropython(sources=files,mainFile='main.py'){
    pyChange:(text,rank)=>{try{run.changer(text,rank)}catch(e){throw Error(e.message)}}})
   const options={
    pas:true,fichier:mainFile,
-   ...(typeof pyDisk==='function'?{disque:(vm.pyDisk=pyDisk(vm,sources)).table,octets:{lire:n=>vm.pyDisk.bytes(n),poser:(n,b)=>vm.pyDisk.put(n,b)}}:{}),
+   ...({disque:(vm.pyDisk=pyDisk(vm,sources)).table,octets:{lire:n=>vm.pyDisk.bytes(n),poser:(n,b)=>vm.pyDisk.put(n,b)}}),
    avant:mainFile==='main.py'&&sources['boot.py']?[{source:sources['boot.py'],fichier:'boot.py'}]:[],
    sortie:text=>{
     vm.log.push({t:Math.max(vm.now,vm.wake),text:text+'\n'})
@@ -78,7 +78,7 @@ const pyReaders=new Set('len abs int float str round min max sum repr type bool 
 function pyOnlyReads(n){
  if(!n||typeof n!=='object')return
  if(Array.isArray(n))return n.forEach(pyOnlyReads)
- if(n.k==='appel'){const name=n.f?.v||n.f?.nom||n.f?.brut||'';if(!pyReaders.has(name)||['value','duty','freq'].includes(name)&&n.args?.length)throw Error((name||'Cette fonction')+'() pourrait agir sur le programme. Surveille plutôt une variable.')}
+ if(n.k==='appel'){const name=n.f?.v||n.f?.nom||n.f?.brut||'';if(!pyReaders.has(name)||['value','duty','freq'].includes(name)&&n.args?.length)readOnlyError(name)}
  for(const k in n)if(k!=='l')pyOnlyReads(n[k])
 }
 // Une instruction. Une erreur d'un autre fichier garde son nom et sa ligne dans le message.
@@ -146,7 +146,7 @@ function pyModule(name,vm,sources,getRun){
    _pwm:fn('_pwm',([p,f,d,max],_,l)=>{hw('pulseDuty',[n(p,l),n(f,l),n(d,l),n(max,l)])}),
    _pwm_ns:fn('_pwm_ns',([p,f,d],_,l)=>{hw('pulseNs',[n(p,l),n(f,l),n(d,l)])}),
    _touche:fn('_touche',([p,seuil],_,l)=>{
-    const id=n(p,l),c=typeof touchChip==='function'?touchChip(vm.model):null
+    const id=n(p,l),c=touchChip(vm.model)
     if(!c)throw new V.Erreur('Cette puce n’a pas de capteur tactile.',l,'AttributeError')
     if(touchNumber(c,id)<0)throw new V.Erreur('invalid pin for touchpad. Broches tactiles : '+touchPins(c).join(', ')+'.',l,'ValueError')
     if(seuil&&seuil.t!=='none')(touchOf(vm).pads??=new Map()).set(id,n(seuil,l))
@@ -177,7 +177,7 @@ function pyModule(name,vm,sources,getRun){
    _serie_heure:fn('_serie_heure',()=>V.Flo(netClock(vm))),
    _pause:fn('_pause',([t],_,l)=>{sleep(n(t,l))}),
    idle:fn('idle',()=>{}),
-   ...(typeof pySleep==='function'?pySleep(V,vm,fn,n):{}),
+   ...pySleep(V,vm,fn,n),
    ...pyRtc(V,vm,fn,n),
    ...microHardware(vm,fn,n,getRun)
   },source:machineSource+microHardwareSource+pyRtcSource}),
@@ -191,7 +191,7 @@ function pyModule(name,vm,sources,getRun){
    ticks_diff:fn('ticks_diff',([a,b],_,l)=>V.Ent(n(a,l)-n(b,l))),
    ticks_add:fn('ticks_add',([a,b],_,l)=>V.Ent(n(a,l)+n(b,l))),
    ...pyTime(V,vm,fn,n),
-   ...(typeof linuxTime==='function'?linuxTime(V,vm,fn):{})
+   ...linuxTime(V,vm,fn)
   }}),
   dht:()=>({vars:{
    _dht_mesurer:fn('_dht_mesurer',([p],_,l)=>{hw('dhtRequire',[n(p,l)]);return V.Oct(vm.measurement.bytes)}),
@@ -244,20 +244,20 @@ function pyModule(name,vm,sources,getRun){
   _ow_convertir:fn('_ow_convertir',([p],_,l)=>{hw('oneConvert',[n(p,l)])}),
   _ow_lire:fn('_ow_lire',([p,rom],_,l)=>float(hw('oneRead',[n(p,l),V.ecrire(rom)])))
  }}
- const net=typeof netModule==='function'?netModule(name,vm,fn):null
+ const net=netModule(name,vm,fn)
  if(net)return net
- const tasks=typeof asyncModule==='function'?asyncModule(name,vm,fn,getRun):null
+ const tasks=asyncModule(name,vm,fn,getRun)
  if(tasks)return tasks
- const radio=typeof bleModule==='function'&&sources[name+'.py']==null?bleModule(name,vm,fn,getRun):null
+ const radio=sources[name+'.py']==null?bleModule(name,vm,fn,getRun):null
  if(radio)return radio
- const pi=typeof piModule==='function'&&sources[name+'.py']==null?piModule(name,vm,fn,n,getRun):null
+ const pi=sources[name+'.py']==null?piModule(name,vm,fn,n,getRun):null
  if(pi)return pi
- const linux=typeof linuxModule==='function'&&sources[name+'.py']==null?linuxModule(name,vm,fn,n,getRun):null
+ const linux=sources[name+'.py']==null?linuxModule(name,vm,fn,n,getRun):null
  if(linux)return linux
  if(modules[name])return modules[name]()
- const nap=typeof sleepModule==='function'&&sources[name+'.py']==null?sleepModule(name,vm,fn,n,V):null
+ const nap=sources[name+'.py']==null?sleepModule(name,vm,fn,n,V):null
  if(nap)return nap
- const disk=typeof filesModule==='function'&&sources[name+'.py']==null?filesModule(name,vm,fn,n,sources):null
+ const disk=sources[name+'.py']==null?filesModule(name,vm,fn,n,sources):null
  if(disk)return disk
  const micro=sources[name+'.py']==null?microModule(name,vm,fn,n):null
  if(micro)return micro

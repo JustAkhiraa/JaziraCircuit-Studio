@@ -1,5 +1,5 @@
 // Écran des blocs (point 56). Le texte reste la source : chaque geste modifie le programme, puis tout se relit.
-let blockPast=[],blockNodes=[],blockBodies=[],blockOpen=new Set()
+let blockPast=[],blockNodes=[],blockBodies=[]
 const blockIcons={broche:'bolt',temps:'timer',serie:'serial',logique:'schema',variable:'box',appel:'code',texte:'pen'}
 function blockPanel(){
  blockPast=[]
@@ -8,7 +8,7 @@ function blockPanel(){
  $('run6').onclick=()=>$('run').click()
  $('step6').onclick=()=>{if(running)$('run').click();$('step').click()}
  $('blkUndo').onclick=()=>{if(!blockPast.length)return notice('Aucune modification à annuler ici.');blockWrite(blockPast.pop());drawBlocks();notice('Modification annulée.')}
- live6('stats6',node=>{
+ livePanel('stats6',node=>{
   for(const li of document.querySelectorAll('#blockTree [data-block]'))li.classList.toggle('now',!!vm&&blockNodes[li.dataset.block].b.line===vm.line)
   const html=[...(vm?.stats||[])].map(([name,s])=>note(name+' · '+s.calls+' appel'+(s.calls>1?'s':'')+' · '+Math.round(s.ms*1000)/1000+' ms')).join('')||note('Lance la simulation pour mesurer les fonctions du programme.')
   if(node.dataset.html!==html){node.dataset.html=html;node.innerHTML=html}

@@ -2,13 +2,9 @@
 // tests/registres-uno/ : registres.ino et sa compilation par avr-g++, sans code Arduino (outils/registres-cas.py). Ne pas modifier le .hex.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.unshift('avr');files.push('library-index','libraries')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
+const { jouer }=require('./charger.cjs')
 const read=ext=>readFileSync(join(__dirname,'registres-uno','registres.'+ext),'utf8')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
 function checks(){
  const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b)
  const advance=ms=>{const end=vm.now+ms;let n=0;while(vm.now<end-1e-9&&++n<4000)runTo(Math.min(end,vm.now+50),false)}
@@ -16,9 +12,9 @@ function checks(){
  // Une carte, et un bouton entre une broche et la masse.
  const board=(text,{type='uno',ms=100,pin,hex=null}={})=>{
   const at=n=>'A:'+pins[type].find(p=>p.num===n).id,gnd='A:'+pins[type].find(p=>p.net==='GND').id
-  firmware7=hex?{text:hex,id:'A'}:null
+  loadedFirmware=hex?{text:hex,id:'A'}:null
   parts=[{id:'A',type,x:0,y:0,rot:0,active:true},{id:'B',type:'button',x:300,y:0,rot:0}];wires=pin==null?[]:[['B:1',at(pin),2,[]],['B:2',gnd,1,[]]]
-  lab={};files={'sketch.ino':text};activeFile='sketch.ino';code.value=text;vm=null;pressed=new Set();prepareRun();advance(ms);firmware7=null;return lines()
+  lab={};files={'sketch.ino':text};activeFile='sketch.ino';code.value=text;vm=null;pressed.clear();prepareRun();advance(ms);loadedFirmware=null;return lines()
  }
  const press=ms=>{pressed.add('B');advance(ms);pressed.delete('B')}
  const heads='#include <avr/sleep.h>\n#include <avr/wdt.h>\n#include <avr/interrupt.h>\n',sketch=(top,body,loop='')=>heads+top+'\nvoid setup(){Serial.begin(9600);'+body+'}\nvoid loop(){'+loop+'}'
@@ -81,6 +77,4 @@ function checks(){
  same(board('int PB5=3;int ADC=7;void setup(){Serial.begin(9600);Serial.println(PB5+ADC);}void loop(){}'),['10'])
  console.log('Registres AVR : ports, interruptions, compteurs, ADC, chien de garde, veille et messages OK')
 }
-runInNewContext(source+`
-;var code={value:''},vm,io,lastSample,lastLog,samples,lastPress,pressed=new Set(),toast=()=>{},testButton=()=>null
-;(${checks.toString()})()`,{assert,console,ino:read('ino'),hex:read('hex'),structuredClone,TextEncoder,TextDecoder,localStorage:store(),sessionStorage:store()})
+jouer(checks,{plus:{ino:read('ino'),hex:read('hex')}})

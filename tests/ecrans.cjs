@@ -1,13 +1,7 @@
 // Exécuter avec node tests/ecrans.cjs. Écrans sur leur bus : police, SSD1306, HD44780 par I²C, TM1637, WS2812, trames dessinées.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,URL,performance}).catch(e=>{console.error(e);process.exitCode=1})
+const { jouer }=require('./charger.cjs')
+jouer(checks)
 
 async function checks(){
  let count=0
@@ -20,7 +14,7 @@ async function checks(){
   wires=Object.entries(map).map(([k,n])=>['M:'+k,typeof n==='number'?at(n):power(n),'#2563eb',[]])
   lab={busTime,...(extra?{}:{})}
   files=python?{'main.py':sketch,'sketch.ino':''}:{'sketch.ino':sketch,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=sketch
-  enabledLibs=['OLED','DHT','Servo','RFID','Sonar'];vm=null;pressed=new Set();prepareRun();startTrace(io)
+  enabledLibs=['OLED','DHT','Servo','RFID','Sonar'];vm=null;pressed.clear();prepareRun();startTrace(io)
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const lines=()=>vm.log.map(e=>e.text).join('').trim().split('\n')

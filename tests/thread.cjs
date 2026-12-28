@@ -1,14 +1,7 @@
 // Exécuter avec node tests/thread.cjs. Thread simulé : rôles, adresses IPv6, UDP, CoAP, recherche, accueil et ligne de commande.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','net-examples','air-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance,TextEncoder}).catch(e=>{console.error(e);process.exit(1)})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['net-examples','air-examples']})
 
 async function checks(){
  let count=0
@@ -18,7 +11,7 @@ async function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...others.map((source,i)=>({id:'BCD'[i],type:types[i]||'h2',x:400*(i+1),y:0,rot:0,enabled:true,source}))]
   wires=[];lab=air?{net:cleanNet({air})}:{}
   files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const said=(m=vm)=>m.log.map(e=>e.text).join(''),lines=(m=vm)=>said(m).trim().split(/\r?\n/)
@@ -118,7 +111,7 @@ void loop(){if(OThreadCLI.available()){String l=OThreadCLI.readStringUntil('\\n'
   start(`void setup(){Serial.begin(115200);IPAddress a(192,168,1,20);Serial.println(a[3]);IPAddress b;Serial.println(b.fromString("ff05::abcd"));Serial.println(b[15],HEX);Serial.println(b.type()==IPv6);const uint8_t o[16]={0xff,3,0,0,0,0,0,0,0,0,0,0,0,0,0,1};Serial.println(IPAddress(IPv6,o));Serial.println(IPAddress(0xff,3,0,0,0,0,0,0,0,0,0,0,0,0,0,1)==IPAddress("ff03::1"));std::vector<int> z(2,7);Serial.println(z[1]);std::vector<int> v;v.push_back(4);v.push_back(9);for(auto x : v)Serial.println(x);Serial.println(v.size());}void loop(){}`);advance(50)
   assert.deepEqual([...lines()],['20','1','CD','1','ff03::1','1','7','4','9','2'])
  })
- const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(airExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
+ const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(airExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
  await group('les exemples de la galerie tournent',async()=>{
   open('th-deux');assert(!diagnoseNodes(network(pressed),files['sketch.ino']).some(e=>/Anode non alimentée/.test(e.issue)),'LED de la deuxième carte signalée à tort');advance(16000);assert(/Lampe trouvée : fd/.test(said()),said()+said(others[0].run)+JSON.stringify(io.lan.journal))
   pressed.add('B');advance(300);assert(lit('D2'),said());pressed.delete('B');advance(200);pressed.add('B');advance(300);assert(!lit('D2'));assert(said().includes('Éteinte'))

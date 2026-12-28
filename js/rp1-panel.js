@@ -1,7 +1,7 @@
 // Écran « Contrôleur RP1 » : ce que chaque broche du Raspberry Pi 5 fait vraiment, et ses registres. La logique est dans rp1.js.
 let rp1Choice=17
 // Cartes Raspberry Pi 5 en marche : la carte active d'abord.
-const rp1Running=()=>[vm,...(typeof others==='undefined'?[]:others.map(o=>o.run))].filter(m=>m?.rp1)
+const rp1Running=()=>[vm,...others.map(o=>o.run)].filter(m=>m?.rp1)
 function rp1Panel(){
  const board=parts.find(p=>rp1Has(p.type))
  if(!board)return panel('Contrôleur RP1',note('Cet écran sert au Raspberry Pi 5 : son contrôleur RP1 gère les 28 broches GPIO.')+note('Ajoute un Raspberry Pi 5 au montage, ou ouvre l’exemple « Raspberry Pi 5 · Lampe inclinée ».')+action('rpGallery','Ouvrir les exemples','book','primary'),false),void($('rpGallery').onclick=()=>exampleGallery())
@@ -11,8 +11,7 @@ function rp1Panel(){
   '<h3>Une broche en détail</h3><label>GPIO<select id="rpPick">'+options(rp1Range(28,n=>[String(n),'GPIO '+n]),String(rp1Choice))+'</select></label><div id="rpFuncs"></div><div id="rpRegs"></div>'+
   '<h3>Bus</h3><div id="rpBus"></div>'+
   '<details><summary>Ce qui n’est pas simulé</summary>'+note('Le filtre anti-rebond, le DMA, les blocs PIO, l’affichage DPI, le son I²S, la carte SDIO, l’USB et l’Ethernet. Le trajet sur PCI Express, environ une microseconde par écriture, n’est pas compté.')+'<p>Source : <a href="'+rp1Source+'" target="_blank" rel="noopener">RP1 Peripherals, Raspberry Pi</a></p></details>',true)
- $('rpRun').onclick=()=>$('run').click()
- live6('rpRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
+ runButton('rpRun')
  $('rpPick').onchange=e=>{rp1Choice=+e.target.value}
  const machineOf=()=>rp1Running()[0]
  netLive('rpPins',()=>{

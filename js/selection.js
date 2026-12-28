@@ -134,7 +134,7 @@ function moveGroupDrag(e){
  followCables(new Set(drag.origin.parts.keys()))
 }
 function endGroupDrag(){
- if(drag.moved){remember(drag.before);if(typeof exoMoved==='function')exoMoved(drag.origin.parts.size);changed();return}
+ if(drag.moved){remember(drag.before);exoMoved(drag.origin.parts.size);changed();return}
  // Un clic sans glisser isole la pièce visée.
  clearGroup();selected=drag.lead;render()
 }
@@ -268,7 +268,7 @@ function nudgeSelection(key,shift,alt){
   remember();nudging={sign,total:[0,0],mark:previous.at(-1)}
  }
  moveGroup(groupOrigin(ids),dx,dy)
- if(typeof exoMoved==='function')exoMoved(ids.size)
+ exoMoved(ids.size)
  nudging.total[0]+=dx;nudging.total[1]+=dy;nudging.at=Date.now()
  changed()
  const f=n=>(n>0?'+':n<0?'−':'')+Math.abs(n)

@@ -1,6 +1,6 @@
 // Connecteurs publiés et adaptateurs pédagogiques, distingués dans le sélecteur.
 const s31Pins=header('GND GND 58 59 61 60 2 GND 0 3 49 1 47 48 45 46 43 44 40 42 39 38 37 36 35 20 21 22 23 24 25 4 GND GND 3V3 3V3 GND GND 5V 5V','J2.')
-for(const [i,p] of s31Pins.entries()){
+for(const p of s31Pins){
  p.x+=16;p.y+=5
  const fn=({58:'TX0',59:'RX0',61:'BOOT',60:'RGB',20:'D0',21:'D1',22:'D2',23:'D3',24:'CLK',25:'CMD'})[p.num]
  if(fn)p.name+=' / '+fn
@@ -24,19 +24,19 @@ dataSheets.orange3='H618 · 26 broches · repère 1 à droite'
 function newSilicon(t){
  if(t==='orange3')return zero3Art()
  if(t==='s31'){
- let s=rect(0,4,430,360,'#16171c',17)+rect(0,0,430,360,'#2d3035',16)
- for(const x of [19,410])for(const y of [20,338])s+=mount(x,y)
- s+=traces(166,53,17,46)+traces(202,189,12,32)
- s+=rect(-40,153,190,148,'#171a20',4)+path('M4 165h-30v14h17v18h-17v18h17v18h-17v18h17v18h-17v18h30','#c89c50',3)+rect(6,158,142,137,alu,4)
- s+=txt(77,222,'ESP32-S31',19,'#393c44','font-weight="700"')+txt(77,241,'WROOM-3',12,'#51535b')
- for(let i=0;i<2;i++)s+=rect(120,58+34*i,31,24,alu,2)+dot(136,70+i*34,10,ink)+txt(175,74+i*34,i?'RST':'BOOT',9)
- s+=rect(8,117,18,18,'#ece8de',2)+dot(17,126,6,'#a4a9af')+rect(0,59,25,43,'#ebe6dc')+chip(48,108,25,24,5)
- s+=txt(287,84,'ESP32-S31',19)+txt(288,102,'Function CoreBoard-1',12)
- return s+chip(247,141,41,88,17)+smd(174,184,6)+socket(325,121,110,108)+socket(307,246,128,40)+socket(170,319,56,42)+socket(253,319,56,42)+txt(198,311,'USB UART',9)+txt(282,311,'USB DBG',9)+txt(375,113,'1 GbE',10)
+  let s=rect(0,4,430,360,'#16171c',17)+rect(0,0,430,360,'#2d3035',16)
+  for(const x of [19,410])for(const y of [20,338])s+=mount(x,y)
+  s+=traces(166,53,17,46)+traces(202,189,12,32)
+  s+=rect(-40,153,190,148,'#171a20',4)+path('M4 165h-30v14h17v18h-17v18h17v18h-17v18h17v18h-17v18h30','#c89c50',3)+rect(6,158,142,137,alu,4)
+  s+=txt(77,222,'ESP32-S31',19,'#393c44','font-weight="700"')+txt(77,241,'WROOM-3',12,'#51535b')
+  for(let i=0;i<2;i++)s+=rect(120,58+34*i,31,24,alu,2)+dot(136,70+i*34,10,ink)+txt(175,74+i*34,i?'RST':'BOOT',9)
+  s+=rect(8,117,18,18,'#ece8de',2)+dot(17,126,6,'#a4a9af')+rect(0,59,25,43,'#ebe6dc')+chip(48,108,25,24,5)
+  s+=txt(287,84,'ESP32-S31',19)+txt(288,102,'Function CoreBoard-1',12)
+  return s+chip(247,141,41,88,17)+smd(174,184,6)+socket(325,121,110,108)+socket(307,246,128,40)+socket(170,319,56,42)+socket(253,319,56,42)+txt(198,311,'USB UART',9)+txt(282,311,'USB DBG',9)+txt(375,113,'1 GbE',10)
  }
  if(t==='h21'||t==='h4'){
- const w=pins[t].at(-1).x+30
- return rect(4,1,w-4,112,'#21333e',7)+traces(69,32,8,7)+chip(47,36,45,43,9)+smd(105,52,5)+txt(w*.722,56,'ESP32-'+t.toUpperCase(),15)+txt(w*.722,72,'GPIO VIRTUELS',8)
+  const w=pins[t].at(-1).x+30
+  return rect(4,1,w-4,112,'#21333e',7)+traces(69,32,8,7)+chip(47,36,45,43,9)+smd(105,52,5)+txt(w*.722,56,'ESP32-'+t.toUpperCase(),15)+txt(w*.722,72,'GPIO VIRTUELS',8)
  }
 }
 function zero3Art(){

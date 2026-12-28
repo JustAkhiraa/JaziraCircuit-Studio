@@ -12,9 +12,9 @@ const espModels={
 }
 for(const [type,[name,hint,left,right]] of Object.entries(espModels)){
  const list=[left,right].flatMap((side,k)=>side.split(' ').map((label,i)=>{
- const num=pinNumber(label)
- const suffix=type.startsWith('s3')&&[0,3,45,46].includes(num)?' · strapping':type==='s3cam'&&k===1&&i<2?[' / TX',' / RX'][i]:type==='s3cam'?'':k===1&&i===(type==='s2m'?5:1)?' / TX':k===1&&i===(type==='s2m'?4:2)?' / RX':''
- return {x:k?181:11,y:50+i*18,label,num,id:(k?'r':'l')+i,name:num==null?label:'GPIO '+num+suffix,vertical:true}
+  const num=pinNumber(label)
+  const suffix=type.startsWith('s3')&&[0,3,45,46].includes(num)?' · strapping':type==='s3cam'&&k===1&&i<2?[' / TX',' / RX'][i]:type==='s3cam'?'':k===1&&i===(type==='s2m'?5:1)?' / TX':k===1&&i===(type==='s2m'?4:2)?' / RX':''
+  return {x:k?181:11,y:50+i*18,label,num,id:(k?'r':'l')+i,name:num==null?label:'GPIO '+num+suffix,vertical:true}
  }))
  pins[type]=list
  catalog[type]={name,box:'-4 -5 200 '+(list.at(-1).y+62)}

@@ -188,7 +188,7 @@ function* ntpMethod(vm,s,op,args,o){
   case 'setPoolServerName':s.host=netStr(a);return 0
   case 'setRandomPort':return 0
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── MicroPython : time, machine.RTC et ntptime ─────────────────────────

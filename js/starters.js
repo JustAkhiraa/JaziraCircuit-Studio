@@ -17,7 +17,7 @@ for(const [id,title,numbers,url] of [
  const num=numbers.split(' ')
  const io=rows('5V GND 3V3 '+num.slice(7).reverse().join(' '),num.slice(0,7).join(' '),100,22)
  for(const p of io)if(p.num!=null){
- p.alias='D'+num.indexOf(p.label);p.name=p.alias+' / GPIO '+p.label
+  p.alias='D'+num.indexOf(p.label);p.name=p.alias+' / GPIO '+p.label
  }
  addProfile(0,id,'XIAO ESP32-'+title,io,'-5 -6 198 127','Seeed Studio · D0 à D10 · 3,3 V','https://wiki.seeedstudio.com/'+url+'/')
 }
@@ -35,30 +35,30 @@ for(const [series,list,ports,ref] of [
 ]){
  const wide=series==='C031C6'
  for(const p of list)if(p.num!=null){
- if(wide&&p.label.startsWith('A'))p.num+=2
- p.alias=ports.split(' ')[p.num]
- p.name=(p.label.startsWith('A')?p.label:'D'+p.num)+' / '+p.alias
+  if(wide&&p.label.startsWith('A'))p.num+=2
+  p.alias=ports.split(' ')[p.num]
+  p.name=(p.label.startsWith('A')?p.label:'D'+p.num)+' / '+p.alias
  }
  addProfile(7,wide?'stm64':'stm32','Nucleo '+series,list,wide?'-6 -5 386 214':'-5 -6 328 130','STM32 · connecteurs Arduino · 3,3 V','https://www.st.com/resource/en/user_manual/'+ref+'.pdf')
 }
 function newDesign(name='',group=0){
- const d=panel('Nouveau projet',input('starterSearch','Rechercher une carte','','search','placeholder="ESP32-S3, Pico, Mega…"'+' autocapitalize="off" autocorrect="off" spellcheck="false"')+
- '<div class="families">'+families.map(([label],i)=>action('group'+i,label)).join('')+action('blankProject','Sans carte')+'</div><div id="starterList"></div>'+
- pair(action('lessons','Exemples ESP32','book'),action('unoExamples','Exemples Uno','book'))+action('savedProjects','Mes projets','box'),true)
+ panel('Nouveau projet',input('starterSearch','Rechercher une carte','','search','placeholder="ESP32-S3, Pico, Mega…"'+' autocapitalize="off" autocorrect="off" spellcheck="false"')+
+  '<div class="families">'+families.map(([label],i)=>action('group'+i,label)).join('')+action('blankProject','Sans carte')+'</div><div id="starterList"></div>'+
+  pair(action('lessons','Exemples ESP32','book'),action('unoExamples','Exemples Uno','book'))+action('savedProjects','Mes projets','box'),true)
  $('unoExamples').onclick=()=>window.open('Exemples-Uno.html','_blank','noopener')
  $('savedProjects').onclick=openProjects;$('lessons').onclick=examplesMenu
  $('blankProject').onclick=()=>languagePicker('',name)
  function fill(){
- const q=modelSearch(val('starterSearch'))
- families.forEach((f,i)=>$('group'+i).classList.toggle('chosen',!q&&i===group))
- const cards=q?models.filter(t=>modelSearch((families.find(f=>f.includes(t))?.[0]||'')+catalog[t].name+aliases[t]).includes(q)):families[group].slice(1)
- $('starterList').innerHTML=cards.map(t=>`<button data-starter="${t}">${thumbnail(t)}<span>${esc(catalog[t].name)}<small>${esc(dataSheets[t])}</small></span></button>`).join('')||note('Aucun modèle trouvé. Essaie une référence plus courte.')
+  const q=modelSearch(val('starterSearch'))
+  families.forEach((f,i)=>$('group'+i).classList.toggle('chosen',!q&&i===group))
+  const cards=q?models.filter(t=>modelSearch((families.find(f=>f.includes(t))?.[0]||'')+catalog[t].name+aliases[t]).includes(q)):families[group].slice(1)
+  $('starterList').innerHTML=cards.map(t=>`<button data-starter="${t}">${thumbnail(t)}<span>${esc(catalog[t].name)}<small>${esc(dataSheets[t])}</small></span></button>`).join('')||note('Aucun modèle trouvé. Essaie une référence plus courte.')
  }
  families.forEach((_,i)=>$('group'+i).onclick=()=>{group=i;$('starterSearch').value='';fill()})
  $('starterSearch').oninput=fill
  $('starterList').onclick=e=>{
- const card=e.target.closest('[data-starter]')
- if(card)languagePicker(card.dataset.starter,name)
+  const card=e.target.closest('[data-starter]')
+  if(card)languagePicker(card.dataset.starter,name)
  }
  fill()
 }
@@ -67,42 +67,42 @@ function languagePicker(t,name='',blink=false){
  const title=t?catalog[t].name:'Projet sans carte'
  const group=Math.max(0,families.findIndex(f=>f.includes(t)))
  panel('Choisir le langage',`<div class="chosenBoard">${t?thumbnail(t):icon('box')}<div><h3>${esc(title)}</h3><p>${esc(dataSheets[t]||'Commence avec un canevas vide.')}</p></div></div>`+
- input('designName','Nom du projet',name||title,'text','maxlength="60"')+
- (t?pick('firstProgram','Montage',[['alone','Carte seule · message série'],['blink','LED clignotante et résistance de 330 Ω'],...(['s3','esp38'].includes(t)?[['exercise',t==='s3'?'Exemple · Bouton et LED':'Exemple · DHT22 et LED']]:[])],blink?'blink':'alone'):'')+
- '<div class="langCards"><button id="chooseArduino"><b>C++</b><strong>Arduino</strong><small>sketch.ino</small></button><button id="choosePython"><b>Py</b><strong>MicroPython</strong><small>main.py</small></button></div>'+
- note('Le clic crée un projet local. Tu pourras changer de langage dans l’éditeur. Les deux fichiers restent distincts et le code ne sera pas traduit.')+
- note('Simulation pédagogique des GPIO. Chaque langage est interprété partiellement, indépendamment du support matériel de la carte réelle.')+
- pair(action('backToCards','Changer de carte','chip'),...(['s3','esp38'].includes(t)?[action('guided','Exemples à compléter','book')]:[])),true)
+  input('designName','Nom du projet',name||title,'text','maxlength="60"')+
+  (t?pick('firstProgram','Montage',[['alone','Carte seule · message série'],['blink','LED clignotante et résistance de 330 Ω'],...(['s3','esp38'].includes(t)?[['exercise',t==='s3'?'Exemple · Bouton et LED':'Exemple · DHT22 et LED']]:[])],blink?'blink':'alone'):'')+
+  '<div class="langCards"><button id="chooseArduino"><b>C++</b><strong>Arduino</strong><small>sketch.ino</small></button><button id="choosePython"><b>Py</b><strong>MicroPython</strong><small>main.py</small></button></div>'+
+  note('Le clic crée un projet local. Tu pourras changer de langage dans l’éditeur. Les deux fichiers restent distincts et le code ne sera pas traduit.')+
+  note('Simulation pédagogique des GPIO. Chaque langage est interprété partiellement, indépendamment du support matériel de la carte réelle.')+
+  pair(action('backToCards','Changer de carte','chip'),...(['s3','esp38'].includes(t)?[action('guided','Exemples à compléter','book')]:[])),true)
  $('backToCards').onclick=()=>newDesign(val('designName')===title?'':val('designName'),group)
  if($('guided'))$('guided').onclick=examplesMenu
  for(const [id,lang] of [['chooseArduino','ino'],['choosePython','py']])$(id).onclick=()=>{
- try{
- if(t&&val('firstProgram')==='exercise'){
- const data=exampleProject(t==='s3'?0:1)
- data.name=val('designName').trim()||data.name;data.activeFile=lang==='py'?'main.py':'sketch.ino'
- return copyProject(data,'')
- }
- copyProject(starterData(t,lang,val('designName').trim()||title,t&&val('firstProgram')==='blink'),'')}
- catch(err){notice(err.message)}
+  try{
+   if(t&&val('firstProgram')==='exercise'){
+    const data=exampleProject(t==='s3'?0:1)
+    data.name=val('designName').trim()||data.name;data.activeFile=lang==='py'?'main.py':'sketch.ino'
+    return copyProject(data,'')
+   }
+   copyProject(starterData(t,lang,val('designName').trim()||title,t&&val('firstProgram')==='blink'),'')}
+  catch(err){notice(err.message)}
  }
 }
 function starterData(t,lang,name,blink){
  const items=[],links=[]
  let cpp='void setup() {\n  Serial.begin(115200);\n  Serial.println("Bonjour !");\n}\n\nvoid loop() {\n  delay(100);\n}',py='print("Bonjour !")'
  if(t){
- const [x,y,w,h]=catalog[t].box.split(' ').map(Number)
- const cpu={id:'cpu',type:t,x:Math.round(300-w/2-x),y:Math.round((blink?217:300)-h/2-y)}
- defaultPose(cpu)
- items.push(cpu)
- if(blink){
- const pin=pins[t].find(p=>p.num===4)||pins[t].find(p=>p.num!=null),gnd=pins[t].filter(p=>p.label==='GND').sort((a,b)=>{
- const [ax,ay]=position(cpu,a.x,a.y),[bx,by]=position(cpu,b.x,b.y)
- return (ax-ay)-(bx-by)
- })[0]
- if(!pin||!gnd)throw Error('Choisis une carte avec une masse et une sortie.')
- items.push({id:'R',type:'res',x:382,y:539,value:330},{id:'D',type:'led',anodeRight:true,color:'#f3262c',x:222,y:523})
- links.push(['cpu:'+pin.id,'R:2',2,[]],['R:1','D:A',0,[]],['D:K','cpu:'+gnd.id,1,[]])
- cpp=`const int LED = ${pin.num};
+  const [x,y,w,h]=catalog[t].box.split(' ').map(Number)
+  const cpu={id:'cpu',type:t,x:Math.round(300-w/2-x),y:Math.round((blink?217:300)-h/2-y)}
+  defaultPose(cpu)
+  items.push(cpu)
+  if(blink){
+   const pin=pins[t].find(p=>p.num===4)||pins[t].find(p=>p.num!=null),gnd=pins[t].filter(p=>p.label==='GND').sort((a,b)=>{
+    const [ax,ay]=position(cpu,a.x,a.y),[bx,by]=position(cpu,b.x,b.y)
+    return (ax-ay)-(bx-by)
+   })[0]
+   if(!pin||!gnd)throw Error('Choisis une carte avec une masse et une sortie.')
+   items.push({id:'R',type:'res',x:382,y:539,value:330},{id:'D',type:'led',anodeRight:true,color:'#f3262c',x:222,y:523})
+   links.push(['cpu:'+pin.id,'R:2',2,[]],['R:1','D:A',0,[]],['D:K','cpu:'+gnd.id,1,[]])
+   cpp=`const int LED = ${pin.num};
 void setup() {
   pinMode(LED, OUTPUT);
 }
@@ -112,7 +112,7 @@ void loop() {
   digitalWrite(LED, LOW);
   delay(500);
 }`
- py=`from machine import Pin
+   py=`from machine import Pin
 from time import sleep
 
 led = Pin(${pin.num}, Pin.OUT)
@@ -122,7 +122,7 @@ while True:
     sleep(0.5)
     led.off()
     sleep(0.5)`
- }
+  }
  }
  return {name,profiles,parts:items,wires:links,files:{'sketch.ino':cpp,'main.py':py},activeFile:lang==='py'?'main.py':'sketch.ino'}
 }

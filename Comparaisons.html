@@ -22,7 +22,7 @@ details{margin-top:20px;max-width:820px}summary{cursor:pointer;font-weight:650}f
 <section class="review8"><h2>Dernière vérification</h2>
 <p>Les deux firmwares ESP32 ont démarré dans Wokwi. Les 18 modules personnalisés ont été testés sur leurs propres contacts. Le point d’accès Atelier reste à valider sur Wokwi.</p><p><a href="Natif.html">Rejouer les tests des modules et télécharger les firmwares ↗</a></p>
 <div class="batch8"><button id="showExtra">3 corrections</button><button id="showChecks">12 composants</button><button id="showAdapters">18 modules</button><button id="showFallback">2 firmwares et Wi-Fi</button><button id="reset8">Tout afficher</button></div></section>
-<section class="gaps9" id="ecarts"><h2>Écarts entre simulateurs</h2>
+<section class="measureGaps" id="ecarts"><h2>Écarts entre simulateurs</h2>
 <p>Chaque montage est jugé sur trois valeurs : le signal attendu, déduit du schéma, le relevé Wokwi et le résultat du studio. Une différence n’est admise que si elle est expliquée.</p>
 <dl id="versions9"></dl><div id="gapList9"></div>
 <h3>Relevés ligne par ligne</h3><p>Le même programme tourne sur les deux simulateurs. Chaque ligne du moniteur série est comparée.</p><div id="refs9"></div>
@@ -43,51 +43,156 @@ article em+em{margin-left:5px}#showExtra{color:#5630bd;background:#f1eeff;border
 .batch8 button:hover,#showExtra:hover,.batch8 [aria-pressed=true],#showExtra[aria-pressed=true]{background:#5940bb;color:white}
 #rows article code{padding:10px 12px;background:#f6f7fb;border-radius:8px;overflow-wrap:anywhere;white-space:pre-line}
 #rows article .launch8{color:white;background:#5940bb;border-radius:7px;padding:8px 11px;display:inline-block;margin-right:10px}
-#rows article .hint8{font-size:13px;color:#55536c;min-height:0}#rows article em[data-v="Sans mesure directe"]{color:#884306;background:#fff2db}
+#rows article .measureHint{font-size:13px;color:#55536c;min-height:0}#rows article em[data-v="Sans mesure directe"]{color:#884306;background:#fff2db}
 #rows article details{margin:10px 0}
-.gaps9{padding:18px 22px;background:white;border-radius:14px;border:1px solid #dfdfed;margin-top:16px}.gaps9 h2{font-size:20px;margin:0 0 4px}.gaps9 h3{margin:22px 0 2px}.gaps9 p{margin:6px 0 11px;color:#52516a;max-width:920px}
-.gaps9 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:12px 0;font-size:14px}.gaps9 dt{color:#60647c}.gaps9 dd{margin:0}
+.measureGaps{padding:18px 22px;background:white;border-radius:14px;border:1px solid #dfdfed;margin-top:16px}.measureGaps h2{font-size:20px;margin:0 0 4px}.measureGaps h3{margin:22px 0 2px}.measureGaps p{margin:6px 0 11px;color:#52516a;max-width:920px}
+.measureGaps dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;margin:12px 0;font-size:14px}.measureGaps dt{color:#60647c}.measureGaps dd{margin:0}
 .gap9{border:1px solid #f0cfca;background:#fff8f6;border-radius:10px;padding:12px 15px;margin:9px 0}.gap9 b{font-size:15px}.gap9 p{margin:6px 0 0}
 .ref9{border:1px solid #e1e3ed;border-radius:10px;padding:2px 15px;margin:9px 0;max-width:none}.ref9 summary{padding:12px 0;min-height:44px}.ref9 summary small{display:block;font-weight:400}.wide9{overflow-x:auto}
 .ref9 table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:12px}.ref9 td,.ref9 th{text-align:left;padding:7px 9px;border-top:1px solid #e8e9f2;vertical-align:top}.ref9 td{font-family:Menlo,ui-monospace,monospace;overflow-wrap:anywhere}.ref9 td:last-child{font-family:inherit;color:#52516a}.ref9 .diff td{background:#fff3e2}
-.sheet9 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:8px 0;font-size:13px}.sheet9 dt{color:#60647c}.sheet9 dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.sheet9 pre{max-height:260px;overflow:auto;background:#f6f7fb;border-radius:8px;padding:10px 12px;font:12px/1.5 Menlo,monospace}.sheet9 summary{padding:10px 0}
-@media(max-width:680px){.gaps9{padding:16px}.gaps9 dl{grid-template-columns:1fr}.gaps9 dd{margin-bottom:8px}.batch8 button,.tools select,.tools input{min-height:44px}}article button:hover{text-decoration:underline}button:focus-visible,a:focus-visible{outline:3px solid #8266ec;outline-offset:3px}
-</style><script src="js/version.js"></script><script src="js/model-versions.js"></script><script src="js/references-results.js"></script><script src="js/expected.js"></script><script src="js/adaptations-results.js"></script><script src="js/results.js"></script><script src="js/cross-results.js"></script>
+.measureSheet dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:8px 0;font-size:13px}.measureSheet dt{color:#60647c}.measureSheet dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}.measureSheet pre{max-height:260px;overflow:auto;background:#f6f7fb;border-radius:8px;padding:10px 12px;font:12px/1.5 Menlo,monospace}.measureSheet summary{padding:10px 0}
+@media(max-width:680px){.measureGaps{padding:16px}.measureGaps dl{grid-template-columns:1fr}.measureGaps dd{margin-bottom:8px}.batch8 button,.tools select,.tools input{min-height:44px}}article button:hover{text-decoration:underline}button:focus-visible,a:focus-visible{outline:3px solid #8266ec;outline-offset:3px}
+</style><!-- Moteur : se charge sans écran. Même bloc dans Natif.html et Comparaisons.html ; les tests le lisent ici (tests/charger.cjs). -->
+<script src="js/version.js"></script>
+<script src="js/hooks.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/model.js"></script>
+<script src="js/run-state.js"></script>
 <script src="js/boards.js"></script>
-<script src="js/solver.js"></script>
-<script src="js/board-specs.js"></script><script src="js/rp1.js"></script><script src="js/pinmux.js"></script><script src="js/pin-jobs.js"></script><script src="js/trace.js"></script><script src="js/live-faults.js"></script><script src="js/net.js"></script><script src="js/rfid-lib.js"></script><script src="js/badge-memory.js"></script><script src="js/servo-lib.js"></script><script src="js/display-lib.js"></script><script src="js/files.js"></script><script src="js/files-arduino.js"></script><script src="js/files-python.js"></script><script src="js/sleep.js"></script><script src="js/sleep-python.js"></script><script src="js/touch-sense.js"></script><script src="js/power.js"></script><script src="js/avr-names.js"></script><script src="js/avr-registers.js"></script><script src="js/avr-sleep.js"></script><script src="js/tft-lib.js"></script><script src="js/net-socket.js"></script><script src="js/net-async.js"></script><script src="js/ble.js"></script><script src="js/ble-phone.js"></script><script src="js/ble-arduino.js"></script><script src="js/radio154.js"></script><script src="js/zigbee.js"></script><script src="js/thread.js"></script><script src="js/zigbee-arduino.js"></script><script src="js/thread-arduino.js"></script><script src="js/net-arduino.js"></script><script src="js/net-time.js"></script><script src="js/arduino-json.js"></script><script src="js/serial.js"></script><script src="js/net-python.js"></script><script src="js/cpp.js"></script><script src="js/kit-lib.js"></script><script src="js/sensor-lib.js"></script><script src="js/light-lib.js"></script><script src="js/debugger.js"></script><script src="js/engine.js"></script>
+<script src="js/board-specs.js"></script>
+<script src="js/rp1.js"></script>
+<script src="js/pinmux.js"></script>
+<script src="js/pin-jobs.js"></script>
+<script src="js/trace.js"></script>
+<script src="js/live-faults.js"></script>
+<script src="js/net.js"></script>
+<script src="js/rfid-lib.js"></script>
+<script src="js/badge-memory.js"></script>
+<script src="js/servo-lib.js"></script>
+<script src="js/display-lib.js"></script>
+<script src="js/files.js"></script>
+<script src="js/files-arduino.js"></script>
+<script src="js/files-python.js"></script>
+<script src="js/sleep.js"></script>
+<script src="js/sleep-python.js"></script>
+<script src="js/touch-sense.js"></script>
+<script src="js/power.js"></script>
+<script src="js/avr-names.js"></script>
+<script src="js/avr-registers.js"></script>
+<script src="js/avr-sleep.js"></script>
+<script src="js/tft-lib.js"></script>
+<script src="js/net-socket.js"></script>
+<script src="js/net-async.js"></script>
+<script src="js/ble.js"></script>
+<script src="js/ble-phone.js"></script>
+<script src="js/ble-arduino.js"></script>
+<script src="js/radio154.js"></script>
+<script src="js/zigbee.js"></script>
+<script src="js/thread.js"></script>
+<script src="js/zigbee-arduino.js"></script>
+<script src="js/thread-arduino.js"></script>
+<script src="js/net-arduino.js"></script>
+<script src="js/net-time.js"></script>
+<script src="js/arduino-json.js"></script>
+<script src="js/serial.js"></script>
+<script src="js/net-python.js"></script>
+<script src="js/cpp.js"></script>
+<script src="js/cpp-words.js"></script>
+<script src="js/cpp-templates.js"></script>
+<script src="js/cpp-types.js"></script>
+<script src="js/cpp-terms.js"></script>
+<script src="js/cpp-blocks.js"></script>
+<script src="js/cpp-values.js"></script>
+<script src="js/cpp-names.js"></script>
+<script src="js/cpp-objects.js"></script>
+<script src="js/cpp-functions.js"></script>
+<script src="js/cpp-lists.js"></script>
+<script src="js/cpp-services.js"></script>
+<script src="js/cpp-native.js"></script>
+<script src="js/cpp-calls.js"></script>
+<script src="js/cpp-expressions.js"></script>
+<script src="js/cpp-statements.js"></script>
+<script src="js/kit-lib.js"></script>
+<script src="js/sensor-lib.js"></script>
+<script src="js/light-lib.js"></script>
+<script src="js/debugger.js"></script>
+<script src="js/wasm-guard.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/machine-start.js"></script>
+<script src="js/machine-pins.js"></script>
+<script src="js/machine-events.js"></script>
+<script src="js/machine-basic.js"></script>
+<script src="js/machine-calls.js"></script>
+<script src="js/machine-restart.js"></script>
+<script src="js/avr.js"></script>
+<script src="js/symbols.js"></script>
 <script src="js/electric.js"></script>
-<script src="js/programs.js"></script>
+<script src="js/circuit-wires.js"></script>
+<script src="js/circuit-sources.js"></script>
+<script src="js/circuit-solve.js"></script>
 <script src="js/modules.js"></script>
-<script src="js/plan.js"></script><script src="js/schema.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/schema.js"></script>
+<script src="js/programs.js"></script>
 <script src="js/workshop.js"></script>
 <script src="js/versions.js"></script>
+<script src="js/formats.js"></script>
 <script src="js/board-tools.js"></script>
-<script src="js/ledc.js"></script><script src="js/extra.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/ledc.js"></script>
+<script src="js/extra.js"></script>
 <script src="js/logic.js"></script>
 <script src="js/editor-tools.js"></script>
 <script src="js/bench.js"></script>
-<script src="js/scenario.js"></script><script src="js/training.js"></script>
-<script src="js/inspector.js"></script>
+<script src="js/scenario.js"></script>
+<script src="js/training.js"></script>
 <script src="js/esp-family.js"></script>
 <script src="js/python-translate.js"></script>
+<script src="js/pymini.js"></script>
+<script src="js/micro-async.js"></script>
+<script src="js/micro-bus.js"></script>
+<script src="js/ble-python.js"></script>
+<script src="js/pi-python.js"></script>
+<script src="js/linux-python.js"></script>
+<script src="js/micropython.js"></script>
 <script src="js/esp32-examples.js"></script>
 <script src="js/starters.js"></script>
 <script src="js/next-boards.js"></script>
 <script src="js/pinouts.js"></script>
 <script src="js/compat.js"></script>
 <script src="js/peripherals.js"></script>
+<script src="js/module-wasm.js"></script>
+<script src="js/native.js"></script>
 <script src="js/exchange.js"></script>
 <script src="js/led-help.js"></script>
-<script src="js/buses.js"></script>
-<script src="js/scenarios.js"></script>
-<script src="js/hardware-art.js"></script>
-<script src="js/portable.js"></script>
-<script src="js/devices.js"></script><script src="js/oled-lib.js"></script><script src="js/display-bus.js"></script><script src="js/lcd-view.js"></script>
-<script src="js/collection.js"></script>
 <script src="js/cross.js"></script>
 <script src="js/fixtures.js"></script>
-<script src="js/routing.js"></script>
-<script src="js/measurements.js"></script></body></html>
+<script src="js/buses.js"></script>
+<script src="js/hardware-art.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/devices.js"></script>
+<script src="js/oled-lib.js"></script>
+<script src="js/display-bus.js"></script>
+<script src="js/lcd-view.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/analysis-tools.js"></script>
+<script src="js/chip-run.js"></script>
+<script src="js/library-index.js"></script>
+<script src="js/libraries.js"></script>
+<script src="js/motor-model.js"></script>
+<script src="js/host-link.js"></script>
+<script src="js/share.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/exercise-list.js"></script>
+<!-- Fin du moteur. -->
+<script src="js/model-versions.js"></script>
+<script src="js/references-results.js"></script>
+<script src="js/expected.js"></script>
+<script src="js/adaptations-results.js"></script>
+<script src="js/results.js"></script>
+<script src="js/cross-results.js"></script>
+<script src="js/measurements.js"></script>
+</body></html>

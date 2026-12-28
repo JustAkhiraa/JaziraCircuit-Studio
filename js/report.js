@@ -16,11 +16,11 @@ function reportHideHtml(html){
 }
 function reportConfig(){
  const board=controller(),names={pwmHz:'Fréquence PWM (Hz)',bits:'Résolution de l’ADC (bits)',reference:'Référence de l’ADC (V)',bounce:'Rebonds du bouton (ms)',tolerance:'Tolérance des résistances (%)',limit:'Limite de courant (mA)',internalR:'Résistance de la pile (Ω)',load:'Charge des moteurs (%)',schmitt:'Seuils Schmitt',datasheet:'Seuils de la fiche technique',adcReal:'Vraie courbe de l’ADC',busTime:'Durée des bus comptée',ppm:'Dérive du DS1307 (ppm)'}
- const rows=[['Carte',board?catalog[board.type].name:'Aucune'],['Langage',firmware7?'Firmware AVR (.hex)':isPy()?'MicroPython':'C++ (Arduino)'],['Fichier lancé',firmware7?'Fichier .hex chargé':isPy()?'main.py':'sketch.ino'],['Pièces et fils',parts.length+' pièces, '+wires.length+' fils'],['Débit série',(lastRun.baud||vm?.baud)?(lastRun.baud||vm.baud)+' bauds':'Non lu'],['Studio','JaziraCircuit Studio 0.9.0'],['Navigateur',(navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/[\d.]+/)||['Inconnu'])[0].replace('Version','Safari')]]
- const libs=typeof libraryPlan==='function'&&!isPy()?[...new Set([...code.value.matchAll(/^\s*#include\s*[<"]([^>"]+)/gm)].map(m=>m[1]))]:[]
+ const rows=[['Carte',board?catalog[board.type].name:'Aucune'],['Langage',loadedFirmware?'Firmware AVR (.hex)':isPy()?'MicroPython':'C++ (Arduino)'],['Fichier lancé',loadedFirmware?'Fichier .hex chargé':isPy()?'main.py':'sketch.ino'],['Pièces et fils',parts.length+' pièces, '+wires.length+' fils'],['Débit série',(lastRun.baud||vm?.baud)?(lastRun.baud||vm.baud)+' bauds':'Non lu'],['Studio','JaziraCircuit Studio 0.9.0'],['Navigateur',(navigator.userAgent.match(/(?:Edg|Firefox|Chrome|Version)\/[\d.]+/)||['Inconnu'])[0].replace('Version','Safari')]]
+ const libs=!isPy()?[...new Set([...code.value.matchAll(/^\s*#include\s*[<"]([^>"]+)/gm)].map(m=>m[1]))]:[]
  if(libs.length)rows.push(['Bibliothèques demandées',libs.join(', ')])
  for(const [k,label] of Object.entries(names))if(lab[k])rows.push([label,lab[k]===1&&['schmitt','datasheet','adcReal','busTime'].includes(k)?'Oui':String(lab[k])])
- const bad=typeof contactList==='function'?contactList():[]
+ const bad=contactList()
  for(const c of bad)rows.push(['Mauvais contact',pinLabel(c.w[0])+' ↔ '+pinLabel(c.w[1])+' · '+fmtOhm(c.r)])
  return rows
 }
@@ -30,9 +30,9 @@ function reportEvents(limit=60){
  for(const m of src.trace.marks)out.push([m.t,m.text])
  for(const c of analyser.segments)out.push([c.hit,'Déclenchement · '+c.why])
  if(s.bus?.kind)for(const f of decodeBus(src.trace,s.bus,src.from,src.to).filter(f=>f.error).slice(0,20))out.push([f.from,({uart:'UART',i2c:'I²C',spi:'SPI'})[s.bus.kind]+' · '+f.text])
- for(const e of (typeof netLan==='function'?netLan()?.wifi:null)||[])out.push([e.t,'Wi-Fi · '+(e.owner?netName(e.owner)+' · ':'')+e.text])
- for(const e of ((typeof netLan==='function'?netLan()?.journal:null)||[]).filter(e=>e.error).slice(0,20))out.push([e.t,e.proto+' · '+e.dest+' · '+e.error])
- for(const e of typeof logEvents==='undefined'?[]:logEvents)if(['Appui','Départ'].includes(e.text)&&(e.text==='Départ'||out.length<limit*2))out.push([e.t,e.text==='Départ'?'Départ de la simulation':'Appui sur un bouton'])
+ for(const e of (netLan()?.wifi)||[])out.push([e.t,'Wi-Fi · '+(e.owner?netName(e.owner)+' · ':'')+e.text])
+ for(const e of (netLan()?.journal||[]).filter(e=>e.error).slice(0,20))out.push([e.t,e.proto+' · '+e.dest+' · '+e.error])
+ for(const e of logEvents)if(['Appui','Départ'].includes(e.text)&&(e.text==='Départ'||out.length<limit*2))out.push([e.t,e.text==='Départ'?'Départ de la simulation':'Appui sur un bouton'])
  let line='',at=0,rows=0
  for(const m of src.log){if(!line)at=m.t;line+=m.text;if(line.endsWith('\n')){if(rows++<25&&line.trim())out.push([at,'Série · '+line.trim().slice(0,120)]);line=''}}
  return out.sort((a,b)=>a[0]-b[0]).slice(0,limit)
@@ -43,7 +43,7 @@ function reportSteps(){
  out.push('Vérifie la carte : '+(board?catalog[board.type].name:'aucune carte')+'.')
  out.push('Lance la simulation.')
  if(lab.events)for(const e of parseSteps(lab.events).slice(0,12))out.push('À '+traceTime(e.t)+' : '+partLabel(part(e.id))+(e.key==='press'?e.value?', appuie sur le bouton.':', relâche le bouton.':', règle « '+e.key+' » sur '+e.value+'.'))
- else if((typeof logEvents==='undefined'?[]:logEvents).some(e=>e.text==='Appui')){for(const e of logEvents.filter(e=>e.text==='Appui').slice(0,5))out.push('Vers '+traceTime(e.t)+' : appuie sur le bouton.')}
+ else if(logEvents.some(e=>e.text==='Appui')){for(const e of logEvents.filter(e=>e.text==='Appui').slice(0,5))out.push('Vers '+traceTime(e.t)+' : appuie sur le bouton.')}
  for(const f of lab.faults||[])if(faultAlive(f))out.push('Panne prévue dans le projet, '+faultWhen(f)+' : '+faultText(f)+'.')
  const stop=traceSource(-1).trace.marks.findLast(m=>m.kind==='error')
  out.push(stop?'Observe : la simulation s’arrête à '+traceTime(stop.t)+'. '+stop.text.replace('Arrêt · ',''):'Observe jusqu’à '+traceTime(traceSource(-1).to)+'.')
@@ -71,7 +71,7 @@ function reportFiles(){
  const src=traceSource(-1),keys=shownKeys().filter(k=>src.trace.ch.has(k)),out={'rapport.html':reportHideHtml(reportPage()),'montage.json':JSON.stringify(reportProject(),null,1),'moniteur-serie.txt':reportHide(src.log.map(m=>m.text).join(''))}
  if(keys.length){out['signaux.vcd']=traceVCD(src.trace,keys,src.from,src.to);out['signaux.csv']=traceCSV(src.trace,keys,src.from,src.to)}
  if(signals.length)out['tensions.csv']=[['ms',...Object.keys(signals.at(-1).values).map(traceLabel)].join(';'),...signals.map(s=>[s.t,...Object.keys(signals.at(-1).values).map(k=>s.values[k]??'Z')].join(';'))].join('\n')
- const lan=typeof netLan==='function'?netLan():null
+ const lan=netLan()
  if(lan?.journal.length)out['echanges-reseau.csv']=reportHide(netCSV(lan))
  for(const [name,text] of Object.entries(files))out['programmes/'+name]=reportHide(text)
  return out

@@ -4,10 +4,11 @@ const { spawn }=require('node:child_process')
 const { createServer }=require('node:net')
 const { request }=require('node:http')
 const { createHash }=require('node:crypto')
-const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
+const { moteur }=require('./charger.cjs')
+const source=moteur()
 const root=join(__dirname,'..'),seen={mqtt:[],ws:[],open:0}
 
 // Serveur MQTT minimal : garde les messages retenus et les renvoie aux abonnés.
@@ -68,13 +69,10 @@ const listen=s=>new Promise(ok=>s.listen(0,'127.0.0.1',()=>ok(s.address().port))
    for(let k=0;k<8;k++)assert.equal((await go('/ouvrir',{origine:mqtt})).status,200);assert.equal((await go('/ouvrir',{origine:mqtt})).status,429,'huit liaisons au plus')
    child.kill();await new Promise(ok=>child.once('exit',ok));seen.mqtt.length=0
    // Puis un montage complet, avec une passerelle neuve.
-   const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',');files.push('library-index','libraries','gate-links')
    const next=spawn('python3',[join(root,'scripts','passerelle.py'),mqtt,ws,'--port','0'],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',PYTHONUNBUFFERED:'1'}});child.kill=()=>next.kill()
    let text='';const [p2,t2]=await new Promise(ok=>next.stdout.on('data',d=>{text+=d;out+=d;const k=text.match(/127\.0\.0\.1:(\d+)\n[\s\S]*studio : ([\da-f]{32})\n/);if(k)ok([+k[1],k[2]])}))
    const call=async(path,body)=>{const r=await ask(p2,path,body,t2);if(r.status!==200)throw Error(r.data.erreur);return r.data}
-   const source=files.map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
-   const local=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
-   await runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,call,mqtt,ws,a,b,seen,localStorage:local(),sessionStorage:local(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder,atob,btoa})
+   await jouer(checks,{avec:['gate-links'],plus:{call,mqtt,ws,a,b,seen}})
    finish(0,'Liaisons : MQTT, WebSocket, refus, fermeture et destinations vérifiés à travers la passerelle.')
   }catch(e){finish(1,(e?.stack||e)+'\n'+out+'\n'+JSON.stringify(seen))}
  })
@@ -82,7 +80,7 @@ const listen=s=>new Promise(ok=>s.listen(0,'127.0.0.1',()=>ok(s.address().port))
 
 async function checks(){
  const start=(sketch,allow=[mqtt,ws])=>{
-  parts=[{id:'A',type:'esp',x:0,y:0,rot:0,active:true}];wires=[];lab={};files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch;vm=null;pressed=new Set();prepareRun()
+  parts=[{id:'A',type:'esp',x:0,y:0,rot:0,active:true}];wires=[];lab={};files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch;vm=null;pressed.clear();prepareRun()
   io.lan.gate={on:true,allow,busy:0,links:0,call,fetch:async()=>{throw Error('non')}}
  }
  const said=()=>vm.log.map(e=>e.text).join('')

@@ -1,13 +1,7 @@
 // Fonctions des broches, façons de les nommer, insertion d'une pièce sur un fil et faisceaux (points 16, 17, 24 et 26).
-const {readFileSync}=require('node:fs')
-const {join}=require('node:path')
-const {runInNewContext}=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[[^\]]*\])/)[1])
-for(const f of ['routing','wire-insert'])if(!files.includes(f))files.push(f)
-const stubs=';const code={value:""};let io,vm,running=false,selected="",frame=0;const render=()=>{},controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},toast=()=>{},traceTick=()=>{};\n'
-const source=files.map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')+stubs+`
+const { jouer }=require('./charger.cjs')
+const outils=`
 const board=(type,extra=[],links=[])=>{parts=[{id:'cpu',type,x:0,y:0},...extra];wires=links;selected=''}
 const at=(type,n)=>'cpu:'+pins[type].find(p=>p.num===n).id
 const label=(type,l)=>'cpu:'+pins[type].find(p=>p.label===l||p.name===l).id
@@ -16,8 +10,7 @@ const run=(type,text,ms=5)=>{io=network(new Set());vm=machine(text,io);vm.advanc
 ;({board,at,label,jobs,run,pins,models,pinJobs,pinSpot,pinInCode,pinCalled,pinCan,pinRole,canInsert,seriesPins,insertOnWire,wireSides,wireBackwards,busGroups,bundleLines,network,endpoint,
  python(type,text){io=network(new Set());vm=machine(micropython({'main.py':text}),io);vm.advance(20);return vm},
  parts:()=>parts,wires:()=>wires,setWires(w){wires=w},validateProject:typeof validateProject==='function'?validateProject:null})`
-const sandbox={console,localStorage:{getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0},sessionStorage:{getItem:()=>null,setItem(){}},setTimeout,clearTimeout,TextEncoder,TextDecoder,structuredClone,crypto:globalThis.crypto,performance,register(){},navigator:{userAgent:'Essai'}}
-const S=runInNewContext(source,sandbox)
+const S=jouer(outils,{avec:['wire-insert'],plus:{render(){},register(){}},lance:false})
 const same=(a,b,...m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,...m)
 let done=0;const group=(name,fn)=>{try{fn();done++}catch(e){console.error('✗ '+name);throw e}}
 

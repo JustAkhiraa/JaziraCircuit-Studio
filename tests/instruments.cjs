@@ -1,13 +1,10 @@
 // Exécuter avec node tests/instruments.cjs. Points 61 à 70 : captures, trames, mesures, pannes et rapport.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1]).concat('wiring','electric-lab','chip-run','trace-panel','faults-panel','share','net-panel','report')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
+const { jouer,projetOuvert }=require('./charger.cjs')
 const real=JSON.parse(readFileSync(join(__dirname,'signaux-uno.json'),'utf8')).voies
-runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastLog,lastPress,running=false,firmware7=null;const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),pressed=new Set(),testButton=()=>part('B'),testLED=()=>part('D'),storageKey='essai',$=id=>id==='title'?{value:'Essai'}:null,project=()=>({lab,profiles,name:'Essai',parts,wires,files,activeFile,code:code.value}),save=()=>{};saveFile=()=>{files[activeFile]=code.value};(${verify.toString()})(real)`,{real,assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,TextEncoder,structuredClone,navigator:{userAgent:'Essai Chrome/1.0'}})
+jouer(verify,{avec:['wiring','electric-lab','trace-panel','faults-panel','net-panel','report'],donnees:{real},decor:projetOuvert,lance:false})
 console.log('Signaux d’un vrai binaire Uno relus, déclenchements, recherche, noms, durées, référence, tolérance, pannes et rapport vérifiés.')
 
 function verify(real){

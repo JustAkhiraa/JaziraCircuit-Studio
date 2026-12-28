@@ -1,17 +1,14 @@
 // Exécuter avec node tests/references.cjs. Rejoue les programmes de exemples/references et compare aux relevés Wokwi.
 const { readFileSync, readdirSync, existsSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
 const root=join(__dirname,'..'),base=join(root,'exemples','references')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','oled-lib','display-bus','lcd-view','host-link']
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
 const cases=readdirSync(base,{withFileTypes:true}).filter(d=>d.isDirectory()&&existsSync(join(base,d.name,'local.json'))).map(d=>{
  const dir=join(base,d.name)
  return {name:d.name,sketch:readFileSync(join(dir,'sketch.ino'),'utf8'),expected:readFileSync(join(dir,'wokwi.txt'),'utf8').trim().split('\n'),cfg:JSON.parse(readFileSync(join(dir,'local.json'),'utf8')),diagram:JSON.parse(readFileSync(join(dir,'diagram.json'),'utf8'))}
 })
-const results=runInNewContext(source+"\n;let code={value:''},io;("+replay.toString()+')(cases)',{cases,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
+const results=jouer(replay,{donnees:{cases}})
 let gaps=0
 for(const {name,lines,expected,cfg,pixels} of results){
  if(cfg.pixels)assert.deepEqual(JSON.parse(JSON.stringify(pixels)),cfg.pixels,name+' : image de l’écran')
@@ -32,7 +29,7 @@ for(const {name,lines,expected,cfg,pixels} of results){
  if(process.argv.includes('--rapport'))require('node:fs').writeFileSync(file,page)
  else assert.equal(readFileSync(file,'utf8'),page,'js/references-results.js n’est plus à jour : node tests/references.cjs --rapport')
 }
-runInNewContext(source+"\n;let code={value:''},io;("+boards.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
+jouer(boards)
 console.log(results.length+' référence'+(results.length>1?'s':'')+' Wokwi rejouée'+(results.length>1?'s':'')+', '+gaps+' écart'+(gaps>1?'s':'')+' connu'+(gaps>1?'s':'')+' documenté'+(gaps>1?'s':'')+'.')
 
 function replay(cases){

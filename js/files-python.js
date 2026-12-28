@@ -3,7 +3,7 @@
 const fileModules=['os','uos']
 
 function pyDisk(vm,sources){
- const vol=()=>diskVolume(flashHost(vm)),linux=typeof noAnalog!=='undefined'&&(noAnalog.has(vm.model)||/^(?:bone|green)$/.test(vm.model||''))
+ const vol=()=>diskVolume(flashHost(vm)),linux=(noAnalog.has(vm.model)||/^(?:bone|green)$/.test(vm.model||''))
  const at=n=>{let p='/'+String(n);p=p.replace(/\/\.(?=\/|$)/g,'').replace(/\/{2,}/g,'/');if(p.length>1)p=p.replace(/\/$/,'');return diskFind(vol(),p)}
  const code=n=>{const k=at(n).slice(1);return Object.hasOwn(sources,k)&&k.endsWith('.py')&&!vol().files.has('/'+k)?k:null}
  const bytes=n=>vol().files.get(at(n))?.data??(code(n)?rawBytes(sources[code(n)]):undefined)

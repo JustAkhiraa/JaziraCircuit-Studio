@@ -6,7 +6,7 @@ const runnableBuild=type=>type==='uno'||type==='nano'
 function buildRequest(sources,type,list=''){
  const target=buildTargets[type]
  if(!target)return null
- const plan=typeof libraryPlan==='function'?libraryPlan(sources,list,type):{items:[]}
+ const plan=libraryPlan(sources,list,type)
  // Une bibliothèque se demande par son nom ; sa version seulement si le projet l'a fixée.
  return {cible:target,fichiers:Object.fromEntries(Object.entries(sources).filter(([n])=>/\.(ino|h|hpp|c|cpp)$/.test(n))),bibliotheques:plan.items.map(w=>w.fixed?w.name+'@'+w.version:w.name)}
 }

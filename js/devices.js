@@ -4,11 +4,11 @@ const pixelsPerDevice={matrix:64,maxLed:64,pixel:1,ring:16,strip:8,gridLed:64,me
 function localHardware(name,args,m){
  const [id,a,b,c,d]=args,net=m.port
  if(name==='wifiConnected'||name==='wifiList'){
- const aps=parts.filter(p=>p.type==='wifi')
- const networks=aps.filter(p=>p.enabled).map(p=>({ssid:p.note||'MyNetwork',password:p.demoKey||'',channel:p.channel||6}))
- if(!aps.length&&m.port.config?.origin&&controller()?.type==='s3')networks.push({ssid:'Wokwi-GUEST',password:'',channel:6})
- if(name==='wifiList')return networks
- return +networks.some(p=>p.ssid===id&&p.password===String(a??'')&&(!b||p.channel===+b))
+  const aps=parts.filter(p=>p.type==='wifi')
+  const networks=aps.filter(p=>p.enabled).map(p=>({ssid:p.note||'MyNetwork',password:p.demoKey||'',channel:p.channel||6}))
+  if(!aps.length&&m.port.config?.origin&&controller()?.type==='s3')networks.push({ssid:'Wokwi-GUEST',password:'',channel:6})
+  if(name==='wifiList')return networks
+  return +networks.some(p=>p.ssid===id&&p.password===String(a??'')&&(!b||p.channel===+b))
  }
  const p=parts.find(p=>p.id===id)
  if(!p)throw Error('Composant absent du montage.')
@@ -16,26 +16,26 @@ function localHardware(name,args,m){
  const ready=requiredBus[t]?peripheralReady(p,net):moduleReady(p,net)
  const wired=msg=>{throw Error(id+' · '+msg)}
  if(name==='readPart'){
- if(!ready)wired('Vérifie les signaux et l’alimentation.')
- if(t==='rfid')return p.badge?p.uid||'':'' 
- if(t==='keypad')return p.key||''
- if(t==='encoder')return p.position||0
- if(t==='rtc')return Math.floor(m.now*(1+(m.port.config?.ppm||0)/1e6)/1000)
- if(t==='ir')return parts.find(q=>q.type==='remote'&&(!a||q.id===a))?.value||0
- if(t==='touch')return net.voltage(id+':GND')===0&&signalPin(p,'SDA',net)!=null&&signalPin(p,'SCL',net)!=null&&signalPin(p,'SCL',net)!==signalPin(p,'SDA',net)?(a==='x'?p.xAxis:p.yAxis)??-1:-1
- if(t==='load5'||t==='load50')return Math.max(0,Math.min(t==='load5'?5000:50000,p.value))-(+a||0)-(net.config?.tare||0)+Math.sin(Math.floor(m.now/100)*19.31)*(net.config?.noise||0)
- if(sensorLevels[t])return p[sensorLevels[t][0]]
- wired('Ce module ne fournit pas de lecture.')
+  if(!ready)wired('Vérifie les signaux et l’alimentation.')
+  if(t==='rfid')return p.badge?p.uid||'':'' 
+  if(t==='keypad')return p.key||''
+  if(t==='encoder')return p.position||0
+  if(t==='rtc')return Math.floor(m.now*(1+(m.port.config?.ppm||0)/1e6)/1000)
+  if(t==='ir')return parts.find(q=>q.type==='remote'&&(!a||q.id===a))?.value||0
+  if(t==='touch')return net.voltage(id+':GND')===0&&signalPin(p,'SDA',net)!=null&&signalPin(p,'SCL',net)!=null&&signalPin(p,'SCL',net)!==signalPin(p,'SDA',net)?(a==='x'?p.xAxis:p.yAxis)??-1:-1
+  if(t==='load5'||t==='load50')return Math.max(0,Math.min(t==='load5'?5000:50000,p.value))-(+a||0)-(net.config?.tare||0)+Math.sin(Math.floor(m.now/100)*19.31)*(net.config?.noise||0)
+  if(sensorLevels[t])return p[sensorLevels[t][0]]
+  wired('Ce module ne fournit pas de lecture.')
  }
  if(!ready)wired('Vérifie les signaux et l’alimentation.')
  if(name==='pixelAt'){
- if(!Object.hasOwn(pixelsPerDevice,t)||t==='matrix'&&signalPin(p,'DIN',net)==null)wired('Entrée DIN requise.')
- const count=pixelCount(p)
- if(!Number.isInteger(a)||a<0||a>=count)wired('Indice de pixel hors limites.')
- m.frames??=new Map()
- if(!m.frames.has(id))m.frames.set(id,[])
- m.frames.get(id)[a]='rgb('+[b,c,d].map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))).join(',')+')'
- m.matrixVersion=(m.matrixVersion||0)+1;return 0
+  if(!Object.hasOwn(pixelsPerDevice,t)||t==='matrix'&&signalPin(p,'DIN',net)==null)wired('Entrée DIN requise.')
+  const count=pixelCount(p)
+  if(!Number.isInteger(a)||a<0||a>=count)wired('Indice de pixel hors limites.')
+  m.frames??=new Map()
+  if(!m.frames.has(id))m.frames.set(id,[])
+  m.frames.get(id)[a]='rgb('+[b,c,d].map(v=>Math.max(0,Math.min(255,Math.round(Number(v)||0)))).join(',')+')'
+  m.matrixVersion=(m.matrixVersion||0)+1;return 0
  }
  if(!screens.includes(t)||['lcd','oled'].includes(t)&&!busReady(p))wired('Écran ou bus indisponible.')
  m.screens??=new Map()
@@ -43,18 +43,18 @@ function localHardware(name,args,m){
  const height=width===20?4:width===4?1:2
  const lines=m.screens.get(id)||Array(height).fill('')
  if(name==='screenAt'){
- for(let i=0;i<height;i++)lines[i]=String(args[i+1]??'').slice(0,width)
+  for(let i=0;i<height;i++)lines[i]=String(args[i+1]??'').slice(0,width)
  }else if(name==='screenCell'){
- if(!Number.isInteger(a)||a<0||a>=width||!Number.isInteger(b)||b<0||b>=height)wired('Curseur hors de l’écran.')
- const full=lines[b].padEnd(width)
- lines[b]=(full.slice(0,a)+String(c)+full.slice(a+String(c).length)).slice(0,width)
+  if(!Number.isInteger(a)||a<0||a>=width||!Number.isInteger(b)||b<0||b>=height)wired('Curseur hors de l’écran.')
+  const full=lines[b].padEnd(width)
+  lines[b]=(full.slice(0,a)+String(c)+full.slice(a+String(c).length)).slice(0,width)
  }
  m.screens.set(id,lines);m.lcdViews?.delete(id);m.segments?.delete(id);m.version=(m.version||0)+1
  return 0
 }
 function chipOutputs(p,map,root,drive){
  if(p.type!=='customChip')return
- if(p.wasm)return typeof chipDrive==='function'?chipDrive(p,drive):undefined
+ if(p.wasm)return chipDrive(p,drive)
  if(!p.logic)return
  const read=n=>map.get(root(p.id+':P'+n))
  if(read(1)==null||p.logic!=='NOT'&&read(2)==null)return
@@ -79,7 +79,7 @@ function pixelWired(pin,m){
  return parts.some(p=>Object.hasOwn(pixelsPerDevice,p.type)&&p.type!=='maxLed'&&signalPin(p,'DIN',m.port)===pin)
 }
 function flushPixels(pin,list,m){
- if(typeof rgbPins!=='undefined'&&pin===rgbPins[controller()?.type]){
+ if(pin===rgbPins[controller()?.type]){
   const light=m.luminance?.get(pin)??1
   m.onboard=(list[0]||[0,0,0]).map(v=>Math.max(0,Math.min(255,Math.round((Number(v)||0)*light))))
   if(!pixelWired(pin,m))return 0
@@ -89,31 +89,31 @@ function flushPixels(pin,list,m){
  if(!todo.length)throw Error('Aucun DIN sur la broche '+pin+'.')
  const frames=new Map()
  for(const [p,offset] of todo){
- if(visited.has(p.id))throw Error('Boucle ou double commande sur DIN · '+(typeof tag==='function'?tag(p):p.id))
- visited.add(p.id)
- if(!pixelPower(p,net))throw Error(p.id+' · Vérifie l’alimentation du ruban.')
- // Sur ces deux matrices importées, le dessin par défaut est visible mais le décodeur ne démarre pas sans dimensions.
- if(p.sizeMissing&&['gridLed','matrix'].includes(p.type)){
-  frames.set(p.id,[])
-  continue
- }
- const count=pixelCount(p),frame=m.frames?.get(p.id)?.slice(0,count)||[]
- const limit=p.type==='meter'?list.length:Math.min(count,list.length-offset)
- for(let i=0;i<limit&&offset+i<list.length;i++){
- const color=list[offset+i].map(v=>Math.max(0,Math.min(255,Math.round((Number(v)||0)*(m.luminance?.get(pin)??1)))))
- frame[i]='rgb('+color.join(',')+')'
- }
- frames.set(p.id,frame)
- const tail=net.root(p.id+':DOUT')
- for(const next of items)if(net.root(next.id+':DIN')===tail)todo.push([next,offset+(p.type==='meter'?0:count)])
+  if(visited.has(p.id))throw Error('Boucle ou double commande sur DIN · '+tag(p))
+  visited.add(p.id)
+  if(!pixelPower(p,net))throw Error(p.id+' · Vérifie l’alimentation du ruban.')
+  // Sur ces deux matrices importées, le dessin par défaut est visible mais le décodeur ne démarre pas sans dimensions.
+  if(p.sizeMissing&&['gridLed','matrix'].includes(p.type)){
+   frames.set(p.id,[])
+   continue
+  }
+  const count=pixelCount(p),frame=m.frames?.get(p.id)?.slice(0,count)||[]
+  const limit=p.type==='meter'?list.length:Math.min(count,list.length-offset)
+  for(let i=0;i<limit&&offset+i<list.length;i++){
+   const color=list[offset+i].map(v=>Math.max(0,Math.min(255,Math.round((Number(v)||0)*(m.luminance?.get(pin)??1)))))
+   frame[i]='rgb('+color.join(',')+')'
+  }
+  frames.set(p.id,frame)
+  const tail=net.root(p.id+':DOUT')
+  for(const next of items)if(net.root(next.id+':DIN')===tail)todo.push([next,offset+(p.type==='meter'?0:count)])
  }
  m.frames??=new Map();m.pixelTimes??=new Map()
  for(const [id,frame] of frames){
- m.frames.set(id,frame)
- const times=m.pixelTimes.get(id)||[]
- if(times.at(-1)!==m.now)times.push(m.now)
- if(times.length>12)times.shift()
- m.pixelTimes.set(id,times)
+  m.frames.set(id,frame)
+  const times=m.pixelTimes.get(id)||[]
+  if(times.at(-1)!==m.now)times.push(m.now)
+  if(times.length>12)times.shift()
+  m.pixelTimes.set(id,times)
  }
  m.matrixVersion=(m.matrixVersion||0)+1
  return 0
@@ -130,37 +130,37 @@ function pixelMeter(m,id){
 function adaptPixels(source){
  const objects=new Set()
  return source.split('\n').map(line=>{
- const m=line.match(/^(\s*)(\w+)\s*=\s*(?:neopixel\.)?NeoPixel\((?:machine\.)?Pin\((\w+)\),\s*(\w+)\)\s*$/)
- if(m){objects.add(m[2]);return m[1]+m[2]+' = pixelBus('+m[3]+','+m[4]+')'}
- return line.replace(/^(\s*)(\w+)\[([^\]]+)\]\s*=\s*\((.+)\)\s*$/,(s,indent,id,index,rgb)=>objects.has(id)?indent+'pixelQueue('+id+','+index+','+rgb+')':s)
- .replace(/^(\s*)(\w+)\.(fill|write)\((.*)\)\s*$/,(s,indent,id,op,rgb)=>objects.has(id)?indent+(op==='write'?'pixelFlush('+id+')':'pixelQueue('+id+',-1,'+rgb.replace(/^\((.*)\)$/,'$1')+')'):s)
+  const m=line.match(/^(\s*)(\w+)\s*=\s*(?:neopixel\.)?NeoPixel\((?:machine\.)?Pin\((\w+)\),\s*(\w+)\)\s*$/)
+  if(m){objects.add(m[2]);return m[1]+m[2]+' = pixelBus('+m[3]+','+m[4]+')'}
+  return line.replace(/^(\s*)(\w+)\[([^\]]+)\]\s*=\s*\((.+)\)\s*$/,(s,indent,id,index,rgb)=>objects.has(id)?indent+'pixelQueue('+id+','+index+','+rgb+')':s)
+  .replace(/^(\s*)(\w+)\.(fill|write)\((.*)\)\s*$/,(s,indent,id,op,rgb)=>objects.has(id)?indent+(op==='write'?'pixelFlush('+id+')':'pixelQueue('+id+',-1,'+rgb.replace(/^\((.*)\)$/,'$1')+')'):s)
  }).join('\n')
 }
 function pixelLibrary(name,[pin,index,r,g,b],m){
  m.pixelBuffers??=new Map()
  if(name==='pixelBus'){
- if(!Number.isInteger(index)||index<1||index>192)throw Error('Choisis entre 1 et 192 pixels.')
- m.pixelBuffers.set(pin,Array.from({length:index},()=>[0,0,0]))
- return pin
+  if(!Number.isInteger(index)||index<1||index>192)throw Error('Choisis entre 1 et 192 pixels.')
+  m.pixelBuffers.set(pin,Array.from({length:index},()=>[0,0,0]))
+  return pin
  }
  const list=m.pixelBuffers.get(pin)
  if(!list)throw Error('Initialise le ruban avant de l’utiliser.')
  if(name==='pixelBrightness'){
- m.luminance??=new Map();m.luminance.set(pin,Math.min(255,Math.max(0,index))/255);return 0
+  m.luminance??=new Map();m.luminance.set(pin,Math.min(255,Math.max(0,index))/255);return 0
  }
  if(name==='pixelQueue'){
- if(g==null){const value=r;r=(value>>>16)&255;g=(value>>>8)&255;b=value&255}
- if(index===-1)list.fill([r,g,b])
- else if(Number.isInteger(index)&&index>=0&&index<list.length)list[index]=[r,g,b]
- else throw Error('Numéro de pixel absent du ruban.')
- return 0
+  if(g==null){const value=r;r=(value>>>16)&255;g=(value>>>8)&255;b=value&255}
+  if(index===-1)list.fill([r,g,b])
+  else if(Number.isInteger(index)&&index>=0&&index<list.length)list[index]=[r,g,b]
+  else throw Error('Numéro de pixel absent du ruban.')
+  return 0
  }
- if(typeof pixelBus8==='function')pixelBus8(m,pin,list,m.luminance?.get(pin)??1)
+ sendPixels(m,pin,list,m.luminance?.get(pin)??1)
  return flushPixels(pin,list,m)
 }
 
 // Les octets SPI sont distribués en fonction des fils et du niveau de sélection.
-function spiPorts8(m){
+function spiPortsOf(m){
  const io=m.port
  if(!io.root)return []
  if(m.spiNet===io.root&&m.spiPins===String(m.spi))return m.links
@@ -168,18 +168,18 @@ function spiPorts8(m){
  m.links=[]
  m.spiFast=!parts.some(p=>['maxLed',...registers].includes(p.type)||p.type.startsWith('df'))
  for(const p of parts){
- const t=p.type
- if(!['rfid','sd','tft','touch','nokia','paper'].includes(t))continue
- const pin=k=>signalPin(p,k,io),display=['tft','touch','nokia','paper'].includes(t)
- const data=pin(t==='sd'?'DI':t==='paper'||t==='nokia'?'DIN':'MOSI')
- const clk=pin(t==='nokia'||t==='paper'?'CLK':'SCK')
- const cs=pin(t==='nokia'?'CE':t==='rfid'?'SDA':'CS')
- const dc=pin(t==='tft'||t==='touch'?'D/C':'DC')
- if(data!==m.spi[0]||clk!==m.spi[1]||cs==null)continue
- if(!display&&pin(t==='sd'?'DO':'MISO')!==m.miso)continue
- if(display&&dc==null)continue
- if(t==='rfid'?!moduleReady(p,io):!peripheralReady(p,io))continue
- m.links.push({id:p.id,t,cs,dc,rst:pin('RST')})
+  const t=p.type
+  if(!['rfid','sd','tft','touch','nokia','paper'].includes(t))continue
+  const pin=k=>signalPin(p,k,io),display=['tft','touch','nokia','paper'].includes(t)
+  const data=pin(t==='sd'?'DI':t==='paper'||t==='nokia'?'DIN':'MOSI')
+  const clk=pin(t==='nokia'||t==='paper'?'CLK':'SCK')
+  const cs=pin(t==='nokia'?'CE':t==='rfid'?'SDA':'CS')
+  const dc=pin(t==='tft'||t==='touch'?'D/C':'DC')
+  if(data!==m.spi[0]||clk!==m.spi[1]||cs==null)continue
+  if(!display&&pin(t==='sd'?'DO':'MISO')!==m.miso)continue
+  if(display&&dc==null)continue
+  if(t==='rfid'?!moduleReady(p,io):!peripheralReady(p,io))continue
+  m.links.push({id:p.id,t,cs,dc,rst:pin('RST')})
  }
  return m.links
 }
@@ -243,7 +243,7 @@ function spiEcho(m,b){
  if(!io.root||miso==null||miso<0)return 0
  const key=String([m.spi,miso])
  if(m.echo?.root!==io.root||m.echo.key!==key){
-  const type=m.model,p=typeof netOwner==='function'?parts.find(p=>p.id===netOwner(m)):null,ref=n=>{const q=(pins[type]||[]).find(q=>q.num===n);return p&&q?p.id+':'+q.id:null}
+  const type=m.model,p=parts.find(p=>p.id===netOwner(m)),ref=n=>{const q=(pins[type]||[]).find(q=>q.num===n);return p&&q?p.id+':'+q.id:null}
   const out=ref(m.spi?.[0]),into=ref(miso);let kind=''
   if(out&&into){
    const a=io.root(out),z=io.root(into),series=parts.some(q=>q.type==='res'&&(+q.value||0)<=22000&&[[1,2],[2,1]].some(([x,y])=>io.root(q.id+':'+x)===a&&io.root(q.id+':'+y)===z))
@@ -253,82 +253,82 @@ function spiEcho(m,b){
  }
  return m.echo.kind==='loop'?b:m.echo.kind==='high'?255:0
 }
-function spiByte8(m,b){
+function spiExchange(m,b){
  let response=spiEcho(m,b)
  const level=m.port.level
- for(const port of spiPorts8(m)){
- const {id,t,cs,dc,rst}=port
- if(level[cs]!==0||rst!=null&&level[rst]===0)continue
- if(t==='sd'){response=255;continue}
- if(t==='rfid'){
-  if(port.address==null)port.address=b
-  else{
-   const addr=(port.address>>1)&63
-   port.reg??=new Uint8Array(64)
-   if(port.address&128)response=addr===55?146:port.reg[addr]
-   else port.reg[addr]=b
-   port.address=null
+ for(const port of spiPortsOf(m)){
+  const {id,t,cs,dc,rst}=port
+  if(level[cs]!==0||rst!=null&&level[rst]===0)continue
+  if(t==='sd'){response=255;continue}
+  if(t==='rfid'){
+   if(port.address==null)port.address=b
+   else{
+    const addr=(port.address>>1)&63
+    port.reg??=new Uint8Array(64)
+    if(port.address&128)response=addr===55?146:port.reg[addr]
+    else port.reg[addr]=b
+    port.address=null
+   }
+   continue
   }
-  continue
- }
- const f=spiRaster(m,id,t),color=t==='tft'||t==='touch'
- if(t==='nokia'){
-  if(!level[dc]){
-   if((b&248)===32)f.ext=b&1
-   else if(!f.ext&&b&128)f.col=(b&127)%84
-   else if(!f.ext&&b&64)f.row=(b&7)%6
-   else if(!f.ext&&(b&248)===8)f.invert=b===13
-  }else{
-   for(let j=0;j<8;j++)f.pixels[(47-f.row*8-j)*84+83-f.col]=((b>>j&1)^+!!f.invert)?0:0xffffff
-   if(++f.col===84){f.col=0;f.row=(f.row+1)%6}
-   f.version++
-  }
-  continue
- }
- if(!level[dc]){
-  f.cmd=b;f.args=[];f.hi=null
-  if(color)rasterCommand(f,b)
-  if(t==='paper'){
-   if(b===18){f.ram=new Uint8Array(4736).fill(255);f.col=f.row=0;f.right=15;f.bottom=295;f.dir=0}
-   if(b===32&&f.ram){
-    for(let i=0;i<4736;i++)for(let j=0;j<8;j++)f.pixels[((i%16)*8+j)*296+(i>>4)]=f.ram[i]&(128>>j)?0xffffff:0
+  const f=spiRaster(m,id,t),color=t==='tft'||t==='touch'
+  if(t==='nokia'){
+   if(!level[dc]){
+    if((b&248)===32)f.ext=b&1
+    else if(!f.ext&&b&128)f.col=(b&127)%84
+    else if(!f.ext&&b&64)f.row=(b&7)%6
+    else if(!f.ext&&(b&248)===8)f.invert=b===13
+   }else{
+    for(let j=0;j<8;j++)f.pixels[(47-f.row*8-j)*84+83-f.col]=((b>>j&1)^+!!f.invert)?0:0xffffff
+    if(++f.col===84){f.col=0;f.row=(f.row+1)%6}
     f.version++
    }
+   continue
   }
-  continue
- }
- const a=f.args||[]
- if(a.length<4)a.push(b)
- if(t==='paper'){
-  if(f.cmd===17)f.dir=b
-  if(f.cmd===68&&a.length===2){f.x=a[0]%16;f.right=a[1]%16}
-  if(f.cmd===69&&a.length===4){f.y=(a[0]+256*a[1])%296;f.bottom=(a[2]+256*a[3])%296}
-  if(f.cmd===78)f.col=b%16
-  if(f.cmd===79&&a.length===2)f.row=(a[0]+256*a[1])%296
-  if(f.cmd===36){
-   f.ram??=new Uint8Array(4736).fill(255)
-   f.ram[f.row*16+f.col]=b
-   f.col+=f.dir&1?1:-1
-   if(f.col>f.right||f.col<f.x){
-    f.col=f.dir&1?f.x:f.right;f.row+=f.dir&2?1:-1
-    if(f.row>f.bottom||f.row<f.y)f.row=f.dir&2?f.y:f.bottom
+  if(!level[dc]){
+   f.cmd=b;f.args=[];f.hi=null
+   if(color)rasterCommand(f,b)
+   if(t==='paper'){
+    if(b===18){f.ram=new Uint8Array(4736).fill(255);f.col=f.row=0;f.right=15;f.bottom=295;f.dir=0}
+    if(b===32&&f.ram){
+     for(let i=0;i<4736;i++)for(let j=0;j<8;j++)f.pixels[((i%16)*8+j)*296+(i>>4)]=f.ram[i]&(128>>j)?0xffffff:0
+     f.version++
+    }
    }
+   continue
   }
- }else{
-  if(f.cmd===44){
-   if(f.hi==null){f.hi=b;continue}
-   rasterPlot(f,f.hi*256+b);f.hi=null
-  }else if(a.length<=4&&f.done!==a.length+f.cmd*8){f.done=a.length+f.cmd*8;rasterCommand(f,f.cmd,a)}
- }
+  const a=f.args||[]
+  if(a.length<4)a.push(b)
+  if(t==='paper'){
+   if(f.cmd===17)f.dir=b
+   if(f.cmd===68&&a.length===2){f.x=a[0]%16;f.right=a[1]%16}
+   if(f.cmd===69&&a.length===4){f.y=(a[0]+256*a[1])%296;f.bottom=(a[2]+256*a[3])%296}
+   if(f.cmd===78)f.col=b%16
+   if(f.cmd===79&&a.length===2)f.row=(a[0]+256*a[1])%296
+   if(f.cmd===36){
+    f.ram??=new Uint8Array(4736).fill(255)
+    f.ram[f.row*16+f.col]=b
+    f.col+=f.dir&1?1:-1
+    if(f.col>f.right||f.col<f.x){
+     f.col=f.dir&1?f.x:f.right;f.row+=f.dir&2?1:-1
+     if(f.row>f.bottom||f.row<f.y)f.row=f.dir&2?f.y:f.bottom
+    }
+   }
+  }else{
+   if(f.cmd===44){
+    if(f.hi==null){f.hi=b;continue}
+    rasterPlot(f,f.hi*256+b);f.hi=null
+   }else if(a.length<=4&&f.done!==a.length+f.cmd*8){f.done=a.length+f.cmd*8;rasterCommand(f,f.cmd,a)}
+  }
  }
  return response
 }
-function cardAction8(m,call,vars,args){
+function cardAction(m,call,vars,args){
  const [a,b]=args
  if(call==='SD.begin'){
   m.spi??=controller()?.type==='mega'?[51,52]:['uno','nano'].includes(controller()?.type)?[11,13]:[23,18]
   m.miso??=controller()?.type==='mega'?50:m.spi[0]===11?12:19
-  const p=spiPorts8(m).find(p=>p.t==='sd'&&p.cs===(a??10))
+  const p=spiPortsOf(m).find(p=>p.t==='sd'&&p.cs===(a??10))
   m.storage??=new Map()
   if(p&&!m.storage.has(p.id))m.storage.set(p.id,new Map())
   m.card=p&&m.storage.get(p.id)

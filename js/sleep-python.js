@@ -30,11 +30,11 @@ function picoNap(vm,deep,ms){
   return null
  }
  s.back=now=>{if(still)vm.still=(vm.still||0)+now-t;if(deep)vm.restart='machine.deepsleep()'}
- if(typeof powerMark==='function')powerMark(vm,t)
+ powerMark(vm,t)
  vm.wake=t;vm.sleep=s;vm.port.trace?.marks.push({t,kind:'sleep',text:s.name})
 }
 function pySleep(V,vm,fn,n){
- const esp=typeof sleepEsp==='function'&&sleepEsp(vm.model||'esp'),guard=(l,run)=>{try{return run()}catch(e){throw new V.Erreur(e.message,l,'ValueError')}}
+ const esp=sleepEsp(vm.model||'esp'),guard=(l,run)=>{try{return run()}catch(e){throw new V.Erreur(e.message,l,'ValueError')}}
  const nap=(deep,[t],l)=>{
   const ms=t&&t.t!=='none'?n(t,l):null
   if(/^pico/.test(vm.model||'')&&(ms==null||ms>1))return picoNap(vm,deep,ms)
@@ -63,7 +63,7 @@ function sleepModule(name,vm,fn,n,V){
  })
  return {vars:{_ext0:set('ext0','_ext0','ext0'),_ext1:set('ext1','_ext1','ext1'),_gpio:set('gpio','_gpio',''),
   _touch:fn('_touch',([on],_,l)=>{
-   if(typeof touchChip!=='function'||!touchChip(vm.model))throw new V.Erreur('Cette puce n’a pas de capteur tactile.',l,'AttributeError')
+   if(!touchChip(vm.model))throw new V.Erreur('Cette puce n’a pas de capteur tactile.',l,'AttributeError')
    if(V.vrai(on)&&vm.pyWake?.ext0)throw new V.Erreur('no resources. Le réveil par une touche et ext0 ne vont pas ensemble.',l,'ValueError')
    ;(vm.pyWake??={}).touch=V.vrai(on)
   }),

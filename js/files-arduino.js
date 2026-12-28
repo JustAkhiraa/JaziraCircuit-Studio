@@ -5,11 +5,11 @@ const fsNames={LittleFS:'FileSystem',SPIFFS:'FileSystem',FFat:'FileSystem',SD:'F
 const fsClasses=['FileSystem','File']
 const fsAlias={JzFS:'FileSystem',LittleFSFS:'FileSystem',SPIFFSFS:'FileSystem',SDFS:'FileSystem',SDClass:'FileSystem',F_Fat:'FileSystem',SDLibFile:'File'}
 const fsConstants={SeekSet:0,SeekCur:1,SeekEnd:2,CARD_NONE:0,CARD_MMC:1,CARD_SD:2,CARD_SDHC:3,CARD_UNKNOWN:4}
-const isEspModel=model=>typeof wifiBoards!=='undefined'&&wifiBoards.has(model)&&!/^pico/.test(model)||model==='h2'
+const isEspModel=model=>wifiBoards.has(model)&&!/^pico/.test(model)||model==='h2'
 // Sur ESP32, FILE_WRITE vaut "w" et efface ; ailleurs, c'est une suite d'options qui ajoute à la fin.
 // Broche CS du port SPI de chaque carte, prise par SD.begin() et par la constante SS.
 const defaultCS=model=>({mega:53,s3:10,s3cam:10,c3:7,c6:18,h2:0,s2:34,s2m:34})[model]??(isEspModel(model)?5:/^pico/.test(model)?17:10)
-const spiNames=model=>{const s=typeof spiPins==='undefined'?null:spiPins[model];return s?{MOSI:s[0],SCK:s[1],MISO:s[2],SS:defaultCS(model)}:{}}
+const spiNames=model=>{const s=spiPins[model];return s?{MOSI:s[0],SCK:s[1],MISO:s[2],SS:defaultCS(model)}:{}}
 const fileConstants=model=>isEspModel(model)?{FILE_READ:'r',FILE_WRITE:'w',FILE_APPEND:'a'}:{FILE_READ:1,FILE_WRITE:23,O_READ:1,O_RDONLY:1,O_WRITE:2,O_WRONLY:2,O_RDWR:3,O_APPEND:4,O_CREAT:16,O_EXCL:32,O_TRUNC:64}
 
 function fsType(cls,op){
@@ -27,9 +27,9 @@ const fsNew=cls=>cls==='File'?{open:false,path:''}:{name:''}
 const fsObject=(vm,name)=>(vm.fsObjects??={})[name]??=new NetObject('FileSystem',{name,vol:null})
 
 // Pièce qui porte la mémoire flash : la carte elle-même. Sans montage, la machine garde la sienne.
-const flashHost=vm=>typeof parts!=='undefined'&&parts.find(p=>p.id===netOwner(vm))||(vm.flash??={})
+const flashHost=vm=>parts.find(p=>p.id===netOwner(vm))||(vm.flash??={})
 const fsTip=(vm,text)=>{const p=flashHost(vm);if(p.id)partTip(vm,p.id,text)}
-const fsTime=vm=>typeof clockNow==='function'?Math.floor(clockNow(vm)/1000):0
+const fsTime=vm=>Math.floor(clockNow(vm)/1000)
 
 // ── Monter un volume ───────────────────────────────────────────────────
 function flashBegin(vm,s,format){
@@ -52,7 +52,7 @@ function flashBegin(vm,s,format){
  s.vol=vol;return 1
 }
 function sdWhy(vm,cs){
- const list=(typeof parts==='undefined'?[]:parts).filter(p=>p.type==='sd'),[mosi,sck]=vm.spi||[]
+ const list=parts.filter(p=>p.type==='sd'),[mosi,sck]=vm.spi||[]
  for(const p of list){
   const bad=[['CS',cs],['DI',mosi],['DO',vm.miso],['SCK',sck]].filter(([k,n])=>signalPin(p,k,vm.port)!==n).map(([k,n])=>k+' sur '+n)
   partTip(vm,p.id,bad.length?'SD.begin('+cs+') ne trouve pas la carte. Le programme attend '+bad.join(', ')+'.':'SD.begin('+cs+') ne trouve pas la carte. Vérifie son alimentation : VCC et GND.')
@@ -60,10 +60,10 @@ function sdWhy(vm,cs){
  if(!list.length)fsTip(vm,'SD.begin() ne trouve pas de carte : ajoute un lecteur microSD au montage.')
 }
 function sdBegin(vm,s,args){
- const esp=isEspModel(vm.model||''),bus=args.map(a=>a?.get&&!a.net?a.get():a).find(a=>a?.net),cs=typeof args[0]==='number'?args[0]:defaultCS(vm.model||'')
+ const bus=args.map(a=>a?.get&&!a.net?a.get():a).find(a=>a?.net),cs=typeof args[0]==='number'?args[0]:defaultCS(vm.model||'')
  return onBus(vm,bus,()=>{
   if(!vm.spi)vm.call('SPI.begin',[])
-  const found=spiPorts8(vm).find(p=>p.t==='sd'&&p.cs===cs),part=found&&parts.find(p=>p.id===found.id)
+  const found=spiPortsOf(vm).find(p=>p.t==='sd'&&p.cs===cs),part=found&&parts.find(p=>p.id===found.id)
   if(!part){s.vol=null;sdWhy(vm,cs);return 0}
   vm.tips?.delete(part.id)
   const vol=diskVolume(part);vol.kind='fat';s.vol=vol;return 1
@@ -128,7 +128,7 @@ function fsMethod(vm,o,op,args){
  if(op==='end'){s.vol=null;return 0}
  if(op==='open')return fsOpen(vm,s,a,b,c)
  if(op==='format'){
-  if(sd)unknownNet('SD',op)
+  if(sd)noMethod('SD',op)
   const vol=diskVolume(flashHost(vm));diskFormat(vol,s.name==='SPIFFS'?'spiffs':'littlefs');vm.dirty=true;return 1
  }
  const vol=s.vol
@@ -139,7 +139,7 @@ function fsMethod(vm,o,op,args){
  if(op==='numSectors')return vol?15523840:0
  if(op==='sectorSize')return vol?512:0
  if(sd&&!esp&&op==='rename'&&!/^pico/.test(vm.model||''))throw Error('La bibliothèque SD de cette carte ne sait pas renommer. Copie le fichier, puis efface l’ancien.')
- if(!['exists','remove','rename','mkdir','rmdir'].includes(op))unknownNet(s.name||'Ce système de fichiers',op)
+ if(!['exists','remove','rename','mkdir','rmdir'].includes(op))noMethod(s.name||'Ce système de fichiers',op)
  if(!vol){if(!s.asked)fsTip(vm,'Appelle '+s.name+'.begin() avant '+op+'(), et vérifie sa réponse.');return 0}
  const path=fsPath(vm,s,a);if(!path)return 0
  const file=vol.files.has(path),dir=path==='/'||vol.dirs.has(path)
@@ -224,7 +224,7 @@ function* fileMethod(vm,o,op,args){
   case 'setTimeout':h.timeout=Math.max(0,+a||0);return 0
   case 'setBufferSize':return +!!h.open
  }
- unknownNet('File',op)
+ noMethod('File',op)
 }
 // Contenu complet d'un fichier, pour un serveur Web. null : absent ou vide.
 function fsServe(vm,fs,path){

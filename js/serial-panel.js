@@ -5,8 +5,7 @@ function serialPanel(){
   action('slRun','Démarrer','play','primary')+'<div id="slList"></div>'+
   '<h3>Broches de cette carte</h3><div id="slPins"></div>'+
   pair(action('slScope','Voir les signaux','search'),action('slMulti','Programmes des cartes','code')),true)
- $('slRun').onclick=()=>$('run').click()
- live6('slRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
+ runButton('slRun')
  $('slScope').onclick=()=>analyserPanel()
  $('slMulti').hidden=names()<2;$('slMulti').onclick=()=>multiPanel()
  const cpu=controller(),units=serialUnits[cpu?.type]

@@ -32,7 +32,6 @@ function kitWords(source,now){
  if(now.globals.has('FastLED'))source=source.replace(/\bfl\s*::\s*(?=\w)/g,m=>' '.repeat(m.length)).replace(/\bCRGBArray\s*<\s*([\w+*() ]+?)\s*>\s*(\w+)\s*;/g,(m,n,w)=>('CRGB '+w+'['+n+'];').padEnd(m.length)).replace(/\bDEFINE_GRADIENT_PALETTE\s*\(\s*(\w+)\s*\)/g,(m,w)=>('const byte '+w+'[]=').padEnd(m.length))
  return source
 }
-const kitFail=(cls,op)=>{throw Error(cls+' n’a pas de fonction '+op+'() dans le studio.')}
 // Types courts des fiches : 'int', 'bool'… ou un type complet.
 const kitSort=t=>typeof t==='string'?cppTypes[t]||{k:'net',cls:t}:t
 const kitType=(cls,op)=>kitSort(kit[cls].types?.[op]||kit[cls].rest||'long')
@@ -44,7 +43,6 @@ const byte8={k:'int',bits:8,un:1},kitNum=v=>({k:'num',v,type:{k:'int',bits:0,un:
 const kitObj=name=>({k:'obj',name})
 // Un argument donné par adresse (&objet) ou directement.
 const kitNet=v=>v?.net?v:v?.get?kitNet(v.get()):Array.isArray(v)?kitNet(v[0]):null
-const kitText=v=>typeof v==='string'?v:cppText(v)
 const kitBuf=v=>v?.get&&!Array.isArray(v)?v.get():v
 const millisOf=vm=>vm.call('millis',[]),microsOf=vm=>vm.call('micros',[])
 function* kitWait(vm,ms){vm.wake=netClock(vm)+Math.max(0,ms);yield}
@@ -114,7 +112,7 @@ kit.Keypad={
    case 'addEventListener':s.fn=a||null;return 0
    case 'begin':s.map=kitKeys(a);return 0
   }
-  kitFail('Keypad',op)
+  noMethod('Keypad',op)
  }}
 // Touches écrites en tableau de tableaux, ou en un seul texte.
 const kitKeys=v=>{v=kitBuf(v);if(typeof v==='string')return [...v].map(c=>c.charCodeAt(0));return (Array.isArray(v)?v:v?.arr||[]).flat(3).map(c=>typeof c==='string'?c.charCodeAt(0):c)}
@@ -147,7 +145,7 @@ function bounceRun(vm,s,op,[a,b]){
 }
 const bounceTypes=Object.fromEntries('update read changed rose fell risingEdge fallingEdge isPressed pressed released getPressedState'.split(' ').map(k=>[k,'bool']))
 Object.assign(bounceTypes,{getPin:'int',currentDuration:'ulong',previousDuration:'ulong',duration:'ulong'})
-kit.Bounce={make:bounceNew,types:bounceTypes,run:(vm,s,op,args)=>bounceRun(vm,s,op,args)??kitFail('Bounce',op)}
+kit.Bounce={make:bounceNew,types:bounceTypes,run:(vm,s,op,args)=>bounceRun(vm,s,op,args)??noMethod('Bounce',op)}
 kit.Bounce2Button={make:bounceNew,types:bounceTypes,run(vm,s,op,args){
  const on=+(s.level===s.down)
  switch(op){
@@ -157,7 +155,7 @@ kit.Bounce2Button={make:bounceNew,types:bounceTypes,run(vm,s,op,args){
   case 'pressed':return +(s.changed&&on)
   case 'released':return +(s.changed&&!on)
  }
- return bounceRun(vm,s,op,args)??kitFail('Bounce2::Button',op)
+ return bounceRun(vm,s,op,args)??noMethod('Bounce2::Button',op)
 }}
 kitHeads['Bounce2.h']={names:{Bounce:'Bounce',Bounce2Button:'Bounce2Button',Debouncer:'Bounce'}}
 
@@ -168,7 +166,7 @@ kit.Stepper={
  run:function*(vm,s,op,[a]){
   if(op==='version')return 5
   if(op==='setSpeed'){if(!(a>0))throw Error('setSpeed() attend une vitesse en tours par minute, plus grande que 0.');s.wait=Math.floor(Math.floor(6e7/s.n)/a);return 0}
-  if(op!=='step')kitFail('Stepper',op)
+  if(op!=='step')noMethod('Stepper',op)
   if(!s.on){s.on=true;for(const p of s.pins)vm.call('pinMode',[p,1])}
   const table=s.pins.length===2?stepper2:s.pins.length===5?stepper5:stepper4
   for(let left=Math.abs(Math.trunc(a));left>0;left--){
@@ -250,7 +248,7 @@ kit.AccelStepper={
    case 'setEnablePin':s.pin=a===255?null:a;if(s.pin!=null){vm.call('pinMode',[a,1]);vm.call('digitalWrite',[a,1^s.pinFlip])}return 0
    case 'setPinsInverted':if(args.length>3){s.flip=args.slice(0,4).map(v=>+!!v);s.pinFlip=+!!args[4]}else{s.flip=[+!!b,+!!a,0,0];s.pinFlip=+!!c}return 0
   }
-  kitFail('AccelStepper',op)
+  noMethod('AccelStepper',op)
  }}
 kit.MultiStepper={
  make:()=>({list:[]}),types:{addStepper:'bool',run:'bool'},
@@ -265,7 +263,7 @@ kit.MultiStepper={
    case 'run':return yield* tick()
    case 'runSpeedToPosition':while(yield* tick())yield* kitWait(vm,.05);return 0
   }
-  kitFail('MultiStepper',op)
+  noMethod('MultiStepper',op)
  }}
 kitHeads['AccelStepper.h']={names:{AccelStepper:'AccelStepper',MultiStepper:'MultiStepper'}}
 kitHeads['MultiStepper.h']=kitHeads['AccelStepper.h']
@@ -292,7 +290,7 @@ kit.Encoder={
   if(op==='read')return s.pos
   if(op==='write'){s.pos=Math.trunc(v);return 0}
   if(op==='readAndReset'){const n=s.pos;s.pos=0;return n}
-  kitFail('Encoder',op)
+  noMethod('Encoder',op)
  },
  born:quadStart}
 kitHeads['Encoder.h']={names:{Encoder:'Encoder'}}
@@ -303,13 +301,13 @@ kit.Ticker={
  run(vm,s,op,[a,fn,arg]){
   const m=op.match(/^(attach|once)(_ms|_us|_scheduled|_ms_scheduled)?$/)
   if(m){
-   if(!/^esp|^s3|^c\d|^h\d|^s2|^pico/.test(vm.model||'')&&typeof wifiBoards!=='undefined'&&!wifiBoards.has(vm.model))throw Error('Ticker.h vient avec le cœur ESP32. Sur cette carte, compare millis() à une durée.')
+   if(!/^esp|^s3|^c\d|^h\d|^s2|^pico/.test(vm.model||'')&&!wifiBoards.has(vm.model))throw Error('Ticker.h vient avec le cœur ESP32. Sur cette carte, compare millis() à une durée.')
    s.timer?.stop();const ms=m[2]?.startsWith('_ms')?a:m[2]==='_us'?a/1000:a*1000
    if(!(ms>0))throw Error('Ticker attend une durée plus grande que 0.')
    s.timer=vm.addTimer(ms,m[1]==='attach',()=>{if(m[1]==='once')s.timer=null;kitCallNow(vm,fn,arg===undefined?[]:[arg])});return 0
   }
   if(op==='detach'){s.timer?.stop();s.timer=null;return 0}
   if(op==='active')return +!!s.timer
-  kitFail('Ticker',op)
+  noMethod('Ticker',op)
  }}
 kitHeads['Ticker.h']={names:{Ticker:'Ticker'}}

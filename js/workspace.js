@@ -40,13 +40,11 @@ function restoreLayout(){
  else if(parts.length)requestAnimationFrame(centerAll)
  return true
 }
-function forgetLayout(key){const all=readStore(layoutKey,{});if(all[key]){delete all[key];persist(layoutKey,all)}}
 function installWorkspace(restore){
  // Premier affichage d'un projet, exemple compris : le montage entier est visible.
  if(restore&&!restoreLayout()&&parts.length)requestAnimationFrame(centerAll)
  layoutReady=true
- const base=adjust
- adjust=function(){base();laterLayout()}
+ onStep('view',laterLayout)
  for(const id of ['program','serial','scope','work','components','edit','expand','collapse','schema','grid','magnet'])$(id)?.addEventListener('click',laterLayout)
  code.addEventListener('keyup',laterLayout);code.addEventListener('click',laterLayout);$('editor').addEventListener('scroll',laterLayout,{passive:true})
  addEventListener('pagehide',saveLayout)

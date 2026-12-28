@@ -24,7 +24,7 @@ function drawGlyph(set,x,y,code,color,back,size){
 }
 
 // Les bibliothèques d'écran appellent Wire.begin() elles-mêmes, sur les broches par défaut de la carte.
-const ownWire=m=>m.wire??=typeof wirePins==='undefined'?null:wirePins[m.model]||null
+const ownWire=m=>m.wire??=wirePins[m.model]||null
 
 // ── Contrôleur SSD1306 ─────────────────────────────────────────────────
 const oledArgs={0x20:1,0x21:2,0x22:2,0x26:6,0x27:6,0x29:5,0x2A:5,0x81:1,0x8D:1,0xA3:2,0xA8:1,0xD3:1,0xD5:1,0xD9:1,0xDA:1,0xDB:1}
@@ -193,7 +193,7 @@ function tmSend(m,p,list,pos,control){
  tr.busy=t;m.slow?.(t-from)
 }
 // ── Rubans WS2812 : 1,25 µs par bit, vert puis rouge puis bleu ─────────
-function pixelBus8(m,pin,list,light=1){
+function sendPixels(m,pin,list,light=1){
  const time=list.length*24*.00125+.3
  m.slow?.(time)
  const tr=m.port.trace;if(!tr)return

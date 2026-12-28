@@ -69,5 +69,5 @@ function* rfidMethod(vm,s,op,args,o){
  }
  if(/^(?:PCD_Authenticate|MIFARE_(?:Read|Write|SetValue|GetValue|Increment|Decrement|Restore|Transfer)|PICC_DumpMifareClassic(?:Sector)?ToSerial)$/.test(op))return yield* badgeMethod(vm,s,op,args,card,print)
  if(/Ultralight|NTAG/.test(op))throw Error(op+'() sert aux badges Ultralight et NTAG. Celui du studio est un MIFARE Classic 1K.')
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }

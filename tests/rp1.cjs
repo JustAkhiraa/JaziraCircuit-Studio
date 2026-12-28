@@ -1,14 +1,8 @@
 // Exécuter avec node tests/rp1.cjs. Contrôleur RP1 du Raspberry Pi 5 : fonctions des broches, registres, interruptions, bus et PWM.
 // Valeurs attendues : document « RP1 Peripherals » (tableaux 4, 7, 8 et 21).
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,TextEncoder,TextDecoder})
+const { jouer }=require('./charger.cjs')
+jouer(checks)
 
 function checks(){
  let count=0
@@ -19,7 +13,7 @@ function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...extra.map((p,i)=>({x:400,y:i*100,rot:0,...p}))]
   wires=links.map(([a,b])=>[a,place(b),'#2563eb',[]]);lab={}
   files=python?{'main.py':sketch,'sketch.ino':''}:{'sketch.ino':sketch,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const lines=()=>vm.log.map(e=>e.text).join('').trim().split('\n').map(l=>l.trim())
@@ -60,15 +54,17 @@ function checks(){
   r=rp1Registers(vm,22);assert.equal(r.pad>>2&1,1,'rappel bas');assert.equal(r.status>>>22&1,1)
  })
  group('Interruption : masque, front gardé, appel et effacement',()=>{
+  // Autorisations vers le processeur, une par broche (PCIE_INTE).
+  const autorisees=()=>vm.rp1.pins.reduce((v,p,n)=>p.mask?(v|1<<n)>>>0:v,0)
   start('int n=0;void press(){n++;}\nvoid setup(){pinMode(17,INPUT_PULLUP);attachInterrupt(17,press,FALLING);}'+loop,button);advance(20)
-  assert.equal(rp1Registers(vm,17).ctrl>>>20&15,1,'front descendant seul');assert.equal(rp1Enabled(vm),1<<17)
-  pressed=new Set(['B']);advance(30);assert.equal(vm.vars.n,1);assert.equal(vm.rp1.pins[17].irqs,1)
+  assert.equal(rp1Registers(vm,17).ctrl>>>20&15,1,'front descendant seul');assert.equal(autorisees(),1<<17)
+  pressed.add('B');advance(30);assert.equal(vm.vars.n,1);assert.equal(vm.rp1.pins[17].irqs,1)
   // Le front montant n'est pas autorisé : gardé dans STATUS, sans appel.
-  pressed=new Set();advance(30);assert.equal(vm.vars.n,1)
+  pressed.clear();advance(30);assert.equal(vm.vars.n,1)
   assert.equal(vm.rp1.pins[17].edges,2);assert.equal(rp1Registers(vm,17).status>>>21&1,1,'front montant gardé');assert.equal(rp1Registers(vm,17).status>>>29&1,0,'aucune demande')
   start('int n=0;void press(){n++;}\nvoid setup(){pinMode(17,INPUT_PULLUP);attachInterrupt(17,press,CHANGE);delay(100);detachInterrupt(17);}'+loop,button);advance(20)
-  pressed=new Set(['B']);advance(20);pressed=new Set();advance(20);assert.equal(vm.vars.n,2)
-  advance(100);assert.equal(rp1Enabled(vm),0);pressed=new Set(['B']);advance(30);assert.equal(vm.vars.n,2)
+  pressed.add('B');advance(20);pressed.clear();advance(20);assert.equal(vm.vars.n,2)
+  advance(100);assert.equal(autorisees(),0);pressed.add('B');advance(30);assert.equal(vm.vars.n,2)
  })
  group('I²C : contrôleur choisi par les broches, trames comptées',()=>{
   const imu=(sda,scl)=>({extra:[{id:'M',type:'imu'}],links:[['M:SDA',sda],['M:SCL',scl],['M:VCC','3V3'],['M:GND','GND']]})
@@ -98,7 +94,7 @@ function checks(){
  })
  group('MicroPython : interruption, I²C matériel, SoftI2C libre',()=>{
   start('from machine import Pin\nimport time\nn=0\ndef appui(p):\n    global n\n    n+=1\n    print(n)\nb=Pin(17,Pin.IN,Pin.PULL_UP)\nb.irq(trigger=Pin.IRQ_FALLING,handler=appui)\nwhile True:\n    time.sleep_ms(10)\n',{...button,python:true})
-  advance(30);pressed=new Set(['B']);advance(30);assert.deepEqual(lines(),['1']);assert.equal(vm.rp1.pins[17].irqs,1)
+  advance(30);pressed.add('B');advance(30);assert.deepEqual(lines(),['1']);assert.equal(vm.rp1.pins[17].irqs,1)
   const bus=(kind,scl,sda)=>'from machine import Pin,'+kind+'\ni='+kind+'('+(kind==='I2C'?'0,':'')+'scl=Pin('+scl+'),sda=Pin('+sda+'))\nprint(i.scan())\nprint(i.readfrom_mem(0x68,0x75,1))\n'
   const imu=(sda,scl)=>({python:true,extra:[{id:'M',type:'imu'}],links:[['M:SDA',sda],['M:SCL',scl],['M:VCC','3V3'],['M:GND','GND']]})
   start(bus('I2C',3,2),imu(2,3));advance(50);assert.deepEqual(lines(),['[104]',"b'h'"]);assert.equal(vm.rp1.i2c[1].frames>0,true)

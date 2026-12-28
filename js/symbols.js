@@ -177,16 +177,16 @@ function dwarfInfo(info,abbrev,str,lineStr,ranges,elf){
   let unit=null
   function form(f,k){
    switch(f){
-   case 1:return wide===2?r.u16():wide===4?r.u32():r.u64()
-   case 3:return r.take(r.u16());case 4:return r.take(r.u32());case 9:case 0x18:return r.take(r.uleb());case 0x0a:return r.take(r.u8())
-   case 5:case 0x12:{const v=r.u16();return f===5?v:start+v}
-   case 6:return r.u32();case 0x13:return start+r.u32();case 7:return r.u64();case 0x14:return start+r.u64()
-   case 8:return r.text();case 0x0b:case 0x0c:return r.u8();case 0x11:return start+r.u8();case 0x15:return start+r.uleb()
-   case 0x0d:return r.sleb();case 0x0e:return pooled(str,r.u32());case 0x1f:return pooled(lineStr,r.u32())
-   case 0x0f:case 0x1a:case 0x1b:case 0x22:case 0x23:return r.uleb()
-   case 0x10:return version===2?wide===2?r.u16():r.u32():r.u32()
-   case 0x16:return form(r.uleb(),0);case 0x17:return r.u32();case 0x19:return 1;case 0x1e:return r.take(16);case 0x20:r.skip(8);return null;case 0x21:return k
-   case 0x25:case 0x29:return r.u8();case 0x26:case 0x2a:return r.u16();case 0x27:case 0x2b:return r.u24();case 0x28:case 0x2c:return r.u32()
+    case 1:return wide===2?r.u16():wide===4?r.u32():r.u64()
+    case 3:return r.take(r.u16());case 4:return r.take(r.u32());case 9:case 0x18:return r.take(r.uleb());case 0x0a:return r.take(r.u8())
+    case 5:case 0x12:{const v=r.u16();return f===5?v:start+v}
+    case 6:return r.u32();case 0x13:return start+r.u32();case 7:return r.u64();case 0x14:return start+r.u64()
+    case 8:return r.text();case 0x0b:case 0x0c:return r.u8();case 0x11:return start+r.u8();case 0x15:return start+r.uleb()
+    case 0x0d:return r.sleb();case 0x0e:return pooled(str,r.u32());case 0x1f:return pooled(lineStr,r.u32())
+    case 0x0f:case 0x1a:case 0x1b:case 0x22:case 0x23:return r.uleb()
+    case 0x10:return version===2?wide===2?r.u16():r.u32():r.u32()
+    case 0x16:return form(r.uleb(),0);case 0x17:return r.u32();case 0x19:return 1;case 0x1e:return r.take(16);case 0x20:r.skip(8);return null;case 0x21:return k
+    case 0x25:case 0x29:return r.u8();case 0x26:case 0x2a:return r.u16();case 0x27:case 0x2b:return r.u24();case 0x28:case 0x2c:return r.u32()
    }
    throw Error('forme DWARF 0x'+f.toString(16)+' inconnue.')
   }
@@ -251,17 +251,17 @@ function describeType(dies,at,depth=0){
  if(!d||depth>6)return {kind:'inconnu',name:'?',size:0}
  const inner=()=>describeType(dies,d.type,depth+1)
  switch(d.tag){
- case 0x24:return {kind:({2:'bool',4:'float',5:'int',6:'char',7:'uint',8:'uchar'})[d.encoding]||'uint',name:d.name||'',size:d.size||1}
- case 0x16:{const t=inner();return {...t,name:t.kind==='struct'||!d.name?t.name:d.name}}
- case 0x26:case 0x35:return inner()
- case 0x0f:case 0x10:case 0x42:return {kind:'pointer',name:(d.type==null?'void':inner().name)+(d.tag===0x0f?' *':' &'),size:d.size||2}
- case 0x04:return {kind:'enum',name:d.name||'enum',size:d.size||2,values:(d.children||[]).filter(c=>c.tag===0x28).slice(0,200).map(c=>[c.value,c.name])}
- case 0x01:{
-  let t=inner()
-  for(const c of (d.children||[]).filter(c=>c.tag===0x21).reverse()){const n=c.count??(c.upper==null?0:c.upper+1);t={kind:'array',name:t.name+'[]',of:t,count:n,size:n*t.size}}
-  return t
- }
- case 0x13:case 0x02:case 0x17:return {kind:'struct',name:d.name||'struct',size:d.size||0,members:(d.children||[]).filter(c=>c.tag===0x0d&&c.name&&c.declaration==null).slice(0,60).map(c=>({name:c.name,offset:typeof c.offset==='number'?c.offset:c.offset instanceof Uint8Array&&c.offset[0]===0x23?byteReader(c.offset,1).uleb():0,type:describeType(dies,c.type,depth+1)}))}
+  case 0x24:return {kind:({2:'bool',4:'float',5:'int',6:'char',7:'uint',8:'uchar'})[d.encoding]||'uint',name:d.name||'',size:d.size||1}
+  case 0x16:{const t=inner();return {...t,name:t.kind==='struct'||!d.name?t.name:d.name}}
+  case 0x26:case 0x35:return inner()
+  case 0x0f:case 0x10:case 0x42:return {kind:'pointer',name:(d.type==null?'void':inner().name)+(d.tag===0x0f?' *':' &'),size:d.size||2}
+  case 0x04:return {kind:'enum',name:d.name||'enum',size:d.size||2,values:(d.children||[]).filter(c=>c.tag===0x28).slice(0,200).map(c=>[c.value,c.name])}
+  case 0x01:{
+   let t=inner()
+   for(const c of (d.children||[]).filter(c=>c.tag===0x21).reverse()){const n=c.count??(c.upper==null?0:c.upper+1);t={kind:'array',name:t.name+'[]',of:t,count:n,size:n*t.size}}
+   return t
+  }
+  case 0x13:case 0x02:case 0x17:return {kind:'struct',name:d.name||'struct',size:d.size||0,members:(d.children||[]).filter(c=>c.tag===0x0d&&c.name&&c.declaration==null).slice(0,60).map(c=>({name:c.name,offset:typeof c.offset==='number'?c.offset:c.offset instanceof Uint8Array&&c.offset[0]===0x23?byteReader(c.offset,1).uleb():0,type:describeType(dies,c.type,depth+1)}))}
  }
  return {kind:'inconnu',name:d.name||'?',size:d.size||0}
 }
@@ -270,24 +270,24 @@ function readTyped(t,memory,at,depth=0){
  if(at<0||at+(t.size||1)>memory.length)return 'hors mémoire'
  const num=(n,signed)=>{let v=0;for(let i=n;i--;)v=v*256+memory[at+i];return signed&&v>=2**(8*n-1)?v-2**(8*n):v}
  switch(t.kind){
- case 'bool':return !!memory[at]
- case 'int':return num(t.size,true)
- case 'char':case 'uchar':{const v=num(1,t.kind==='char');return v>31&&v<127?v+" '"+String.fromCharCode(v)+"'":v}
- case 'uint':return num(t.size)
- case 'float':{if(t.size!==4)return '?';const b=new DataView(new ArrayBuffer(4));for(let i=0;i<4;i++)b.setUint8(i,memory[at+i]);return Number(b.getFloat32(0,true).toPrecision(7))}
- case 'pointer':{const v=num(t.size);return v?'0x'+v.toString(16):'nul'}
- case 'enum':{const v=num(t.size),n=t.values.find(x=>x[0]===v);return n?n[1]:v}
- case 'array':{
-  if(/char/.test(t.of.kind)&&t.of.size===1){let s='';for(let i=0;i<Math.min(200,t.count)&&memory[at+i];i++)s+=String.fromCharCode(memory[at+i]);if(!/[^\x20-\x7e\n\r\t]/.test(s))return s}
-  if(depth>3)return '…'
-  return Array.from({length:Math.min(32,t.count)},(_,i)=>readTyped(t.of,memory,at+i*t.of.size,depth+1)).concat(t.count>32?['…']:[])
- }
- case 'struct':{
-  const m=n=>t.members.find(x=>x.name===n)
-  if(t.name==='String'&&m('buffer')&&m('len')){const p=memory[at+m('buffer').offset]|memory[at+m('buffer').offset+1]<<8,n=memory[at+m('len').offset]|memory[at+m('len').offset+1]<<8;return p&&p+n<=memory.length?utf8Text(String.fromCharCode(...memory.subarray(p,p+Math.min(400,n)))):''}
-  if(depth>3)return '…'
-  return Object.fromEntries(t.members.map(x=>[x.name,readTyped(x.type,memory,at+x.offset,depth+1)]))
- }
+  case 'bool':return !!memory[at]
+  case 'int':return num(t.size,true)
+  case 'char':case 'uchar':{const v=num(1,t.kind==='char');return v>31&&v<127?v+" '"+String.fromCharCode(v)+"'":v}
+  case 'uint':return num(t.size)
+  case 'float':{if(t.size!==4)return '?';const b=new DataView(new ArrayBuffer(4));for(let i=0;i<4;i++)b.setUint8(i,memory[at+i]);return Number(b.getFloat32(0,true).toPrecision(7))}
+  case 'pointer':{const v=num(t.size);return v?'0x'+v.toString(16):'nul'}
+  case 'enum':{const v=num(t.size),n=t.values.find(x=>x[0]===v);return n?n[1]:v}
+  case 'array':{
+   if(/char/.test(t.of.kind)&&t.of.size===1){let s='';for(let i=0;i<Math.min(200,t.count)&&memory[at+i];i++)s+=String.fromCharCode(memory[at+i]);if(!/[^\x20-\x7e\n\r\t]/.test(s))return s}
+   if(depth>3)return '…'
+   return Array.from({length:Math.min(32,t.count)},(_,i)=>readTyped(t.of,memory,at+i*t.of.size,depth+1)).concat(t.count>32?['…']:[])
+  }
+  case 'struct':{
+   const m=n=>t.members.find(x=>x.name===n)
+   if(t.name==='String'&&m('buffer')&&m('len')){const p=memory[at+m('buffer').offset]|memory[at+m('buffer').offset+1]<<8,n=memory[at+m('len').offset]|memory[at+m('len').offset+1]<<8;return p&&p+n<=memory.length?utf8Text(String.fromCharCode(...memory.subarray(p,p+Math.min(400,n)))):''}
+   if(depth>3)return '…'
+   return Object.fromEntries(t.members.map(x=>[x.name,readTyped(x.type,memory,at+x.offset,depth+1)]))
+  }
  }
  return '?'
 }

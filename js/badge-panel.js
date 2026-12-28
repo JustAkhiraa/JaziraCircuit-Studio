@@ -47,6 +47,6 @@ function badgePanel(id=badgeReader){
  if($('bdgReset'))$('bdgReset').onclick=()=>{remember();delete p.cards[badgeName(p)];if(!Object.keys(p.cards).length)delete p.cards;save();render();badgePanel(p.id);notice('Badge remis à neuf. Annuler le remet comme avant.')}
  // Le programme écrit pendant que l'écran est ouvert : on relit les blocs, sauf celui que l'on modifie.
  let seen=p.cardSeen||0
- live6('notice',()=>{if((p.cardSeen||0)===seen)return;seen=p.cardSeen;for(let k=0;k<4;k++){const el=$('bdg'+k),b=badgeBlock(p,first+k);if(!el||document.activeElement===el)continue;el.value=badgeHex(b);el.closest('label').querySelector('small').textContent=badgeKind(first+k,b)}})
+ livePanel('notice',()=>{if((p.cardSeen||0)===seen)return;seen=p.cardSeen;for(let k=0;k<4;k++){const el=$('bdg'+k),b=badgeBlock(p,first+k);if(!el||document.activeElement===el)continue;el.value=badgeHex(b);el.closest('label').querySelector('small').textContent=badgeKind(first+k,b)}})
 }
 register('Simulation','Mémoire du badge',()=>badgePanel(),'chip','RC522 RFID MIFARE secteur bloc clé A B lire écrire badge posé porte-monnaie')

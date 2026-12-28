@@ -1,12 +1,12 @@
 // Signal attendu de chaque montage comparé (point 90), déduit du schéma et des fiches, sans regarder aucun simulateur.
 // « value » : valeur que la théorie donne. Sans elle, la fiche ne permet pas de conclure et seul le relevé compte.
 const wokwiReadingDate='2026-12-18',wokwiEdition='Wokwi Web, version gratuite. Le site ne publie pas de numéro de version.'
-const pairs4=[[0,0],[0,1],[1,0],[1,1]],table4=f=>pairs4.map(([a,b])=>+f(a,b)).join('')
-const steps4='D2 et D3 prennent les valeurs 00, 01, 10, 11.'
+const truthPairs=[[0,0],[0,1],[1,0],[1,1]],truthTable=f=>truthPairs.map(([a,b])=>+f(a,b)).join('')
+const truthSteps='D2 et D3 prennent les valeurs 00, 01, 10, 11.'
 const expectedSignals={
- and2:[table4((a,b)=>a&b),'Sortie à 1 seulement si D2 et D3 valent 1. '+steps4],or2:[table4((a,b)=>a|b),'Sortie à 1 si D2 ou D3 vaut 1. '+steps4],xor2:[table4((a,b)=>a^b),'Sortie à 1 si D2 et D3 sont différents. '+steps4],
- nand2:[table4((a,b)=>!(a&b)),'Inverse de la porte ET. '+steps4],nor2:[table4((a,b)=>!(a|b)),'Inverse de la porte OU. '+steps4],xnor2:[table4((a,b)=>a===b),'Sortie à 1 si D2 et D3 sont égaux. '+steps4],
- inv:[table4(a=>!a),'Inverse de D2. '+steps4],mux:[table4((a,b)=>b?0:a),'D3 choisit l’entrée A (D2) ou l’entrée B (masse). '+steps4],
+ and2:[truthTable((a,b)=>a&b),'Sortie à 1 seulement si D2 et D3 valent 1. '+truthSteps],or2:[truthTable((a,b)=>a|b),'Sortie à 1 si D2 ou D3 vaut 1. '+truthSteps],xor2:[truthTable((a,b)=>a^b),'Sortie à 1 si D2 et D3 sont différents. '+truthSteps],
+ nand2:[truthTable((a,b)=>!(a&b)),'Inverse de la porte ET. '+truthSteps],nor2:[truthTable((a,b)=>!(a|b)),'Inverse de la porte OU. '+truthSteps],xnor2:[truthTable((a,b)=>a===b),'Sortie à 1 si D2 et D3 sont égaux. '+truthSteps],
+ inv:[truthTable(a=>!a),'Inverse de D2. '+truthSteps],mux:[truthTable((a,b)=>b?0:a),'D3 choisit l’entrée A (D2) ou l’entrée B (masse). '+truthSteps],
  dff:['0001','Q copie D2 à chaque front montant de D3 : 0, puis 1 au dernier front.'],dfr:['0001','Comme la bascule D, remise à zéro inactive.'],
  dfsr:['01010111','Après une remise à zéro, Q (D4) copie D2 au front montant de D3. D5 reste à 1 par son rappel.'],
  motion:['0000','Aucun mouvement : sortie à 0.'],sonar:['0000','Aucune mesure demandée au bon rythme : ECHO reste à 0.'],dht:['1111','Bus au repos : ligne tenue à 1.'],ds:['1111','Bus au repos : ligne tenue à 1.'],ir:['1111','Aucun signal reçu : sortie à 1.'],encoder:['1111','Axe immobile, contact ouvert : ligne à 1.'],

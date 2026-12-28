@@ -4,7 +4,7 @@ get('faces').innerHTML=['5','4, 6 ou 2, 8','4, 5, 6','2, 4, 6, 8','2, 4, 5, 6, 8
 const storage='ocs-uno-dice',cells=[],values=()=>cells.map(el=>el.value)
 let previous,counts
 function display(){
- histogram6()
+ unoHistogram()
  const list=values().filter(Boolean)
  counts=Array.from({length:6},(_,i)=>list.filter(v=>+v===i+1).length)
  get('count').textContent=list.length+' / 36 tirages'
@@ -20,11 +20,11 @@ for(let i=0;i<36;i++){
  el.onfocus=()=>el.select()
  el.oninput=()=>{if(!/^[1-6]$/.test(el.value))el.value='';else cells[i+1]?.focus();display()}
  el.onpaste=e=>{
- const raw=e.clipboardData.getData('text').trim().split(/[,;\s]+/)
- if(raw.length<2)return
- e.preventDefault()
- if(raw.some(v=>!/^[1-6]$/.test(v))){get('status').textContent='Colle uniquement des valeurs de 1 à 6.';return}
- const list=values();list.splice(i,raw.length,...raw);load(list)
+  const raw=e.clipboardData.getData('text').trim().split(/[,;\s]+/)
+  if(raw.length<2)return
+  e.preventDefault()
+  if(raw.some(v=>!/^[1-6]$/.test(v))){get('status').textContent='Colle uniquement des valeurs de 1 à 6.';return}
+  const list=values();list.splice(i,raw.length,...raw);load(list)
  }
  get('draws').append(el);cells.push(el)
 }
@@ -42,33 +42,33 @@ function exerciseMode(){
  tip.hidden=!hex
  tip.textContent=Object.keys(localAvrFiles).length===7?'Ouvre un montage puis clique sur « Démarrer HEX ». Les programmes compilés utilisent les sources du dossier exemples/uno.':'Ouvre un montage puis sélectionne le fichier .hex correspondant. Pour préparer les sept programmes automatiquement, consulte scripts/compiler.mjs dans le guide README.'
  for(const link of document.querySelectorAll('a[data-base], #exercises a[href*="#atelier-"], a[href$="#atelier-blink"]')){
- if(!link.dataset.base)link.dataset.base=link.getAttribute('href')
- link.setAttribute('href',hex?link.dataset.base.replace('#atelier-','#binaire-'):link.dataset.base+get('mode').value)
+  if(!link.dataset.base)link.dataset.base=link.getAttribute('href')
+  link.setAttribute('href',hex?link.dataset.base.replace('#atelier-','#binaire-'):link.dataset.base+get('mode').value)
  }
 }
 get('mode').onchange=exerciseMode
 exerciseMode()
-function histogram6(){
+function unoHistogram(){
  const a=values().filter(Boolean).map(Number),b=get('second6').value.split(/[,\s;]+/).filter(v=>/^[1-6]$/.test(v)).map(Number)
  function stats(name,arr){
- if(!arr.length)return name+' · aucun tirage'
- const m=arr.reduce((s,n)=>s+n,0)/arr.length
- return name+' · n = '+arr.length+' · moyenne '+m.toFixed(2)+' · écart type '+Math.sqrt(arr.reduce((s,n)=>s+(n-m)**2,0)/arr.length).toFixed(2)
+  if(!arr.length)return name+' · aucun tirage'
+  const m=arr.reduce((s,n)=>s+n,0)/arr.length
+  return name+' · n = '+arr.length+' · moyenne '+m.toFixed(2)+' · écart type '+Math.sqrt(arr.reduce((s,n)=>s+(n-m)**2,0)/arr.length).toFixed(2)
  }
  get('hist6').innerHTML=Array.from({length:6},(_,i)=>'<div>'+[a,b].map((arr,j)=>{
- const n=arr.filter(x=>x===i+1).length
- return '<label title="'+n+' tirages">'+(j?'B':'A')+(i+1)+'<i><b style="width:'+100*n/(arr.length||1)+'%"></b></i></label>'
+  const n=arr.filter(x=>x===i+1).length
+  return '<label title="'+n+' tirages">'+(j?'B':'A')+(i+1)+'<i><b style="width:'+100*n/(arr.length||1)+'%"></b></i></label>'
  }).join('')+'</div>').join('')
  get('statsDice').textContent=stats('A',a)+' | '+stats('B',b)
 }
-get('second6').oninput=histogram6
+get('second6').oninput=unoHistogram
 get('weight6').oninput=()=>get('ratio6').textContent='× '+get('weight6').value
 function rolls(weight){return Array.from({length:36},()=>Math.min(6,1+Math.floor(Math.random()*(5+weight))))}
-get('bias6').onclick=()=>{get('second6').value=rolls(+get('weight6').value).join(' ');histogram6()}
+get('bias6').onclick=()=>{get('second6').value=rolls(+get('weight6').value).join(' ');unoHistogram()}
 get('fair6').onclick=()=>{load(rolls(1));get('bias6').click()}
 const blinkLines=['int pinLed = 13;','void setup()','pinMode(pinLed, OUTPUT);','void loop()','digitalWrite(pinLed, HIGH);','delay(1000);','digitalWrite(pinLed, LOW);','delay(1000);']
-const functions6=['Déclare la broche','Commence l’initialisation','Configure la sortie','Commence la boucle','Allume la LED','Attend une seconde','Éteint la LED']
-const choices=functions6.map((s,i)=>'<option value="'+i+'">'+s+'</option>').sort(()=>Math.random()-.5).join('')
+const unoFunctions=['Déclare la broche','Commence l’initialisation','Configure la sortie','Commence la boucle','Allume la LED','Attend une seconde','Éteint la LED']
+const choices=unoFunctions.map((s,i)=>'<option value="'+i+'">'+s+'</option>').sort(()=>Math.random()-.5).join('')
 get('qa').innerHTML=blinkLines.map((s,i)=>'<label><code>'+(i+1)+'. '+s+'</code><select><option value="">Rôle de la ligne</option>'+choices+'</select></label>').join('')
 get('grade6').onclick=()=>{
  const boxes=[...get('qa').querySelectorAll('select')]
@@ -77,7 +77,7 @@ get('grade6').onclick=()=>{
  get('score6').textContent=scores.reduce((a,b)=>a+b,0)+' / 8'
  get('answers6').hidden=false;get('notes6').disabled=false
  get('notes6').onclick=()=>{
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Ligne;Score sur 1\n'+scores.map((s,i)=>[i+1,s].join(';')).join('\n')]))
- a.download='clignotement.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Ligne;Score sur 1\n'+scores.map((s,i)=>[i+1,s].join(';')).join('\n')]))
+  a.download='clignotement.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
  }
 }

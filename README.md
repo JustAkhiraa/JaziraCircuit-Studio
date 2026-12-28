@@ -4,7 +4,7 @@
 
 Dessine un circuit, programme une carte et observe les signaux dans ton navigateur. Au premier accès, le canevas est vide. Pour un premier essai, choisis Exemples puis « ESP32 · LED et bouton ». Lance la simulation, puis appuie sur le bouton du circuit.
 
-Atelier de circuits pour navigateur. Version 0.14.1, licence MIT.
+Atelier de circuits pour navigateur. Version 0.14.2, licence MIT.
 Fonctionne hors ligne en HTML, CSS et JavaScript.
 Aucune installation ni compilation.
 

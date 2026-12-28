@@ -1,21 +1,17 @@
 // Exécuter avec node tests/schema.cjs. Schéma modifiable : réseaux, placement, tracé, gestes reportés sur le montage.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
+const avec=['plan-edit','home','net-examples','esp32-projects','memory-examples','pi5-projects','tft-examples','ble-examples','air-examples']
 const root=join(__dirname,'..'),read=n=>readFileSync(join(root,'js',n+'.js'),'utf8')
-const base=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1])
-const order=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set([...base,'version','formats','plan','plan-edit','home','net-examples','esp32-examples','esp32-projects','memory-examples','pi5-projects','tft-examples','ble-examples','air-examples','uno-examples','starters'])
-const source=order.filter(n=>wanted.has(n)).map(read).join('\n;\n')
 const helpers=`
-let code={value:''},io,vm,running=false,selected='',drag=null,mode='select',space=false,said=[],saved=0,zoomed=0
-var viewOnly=false
-const pressed=new Set(),escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const $=()=>null,toast=t=>said.push(t),guide=()=>{},hideGuide=()=>{},render=()=>{},save=()=>saved++,changed=()=>{},wireColor=()=>2
+let drag=null,mode='select',space=false,said=[],saved=0,zoomed=0
+toast=t=>said.push(t);save=()=>saved++
+const guide=()=>{},hideGuide=()=>{},render=()=>{},changed=()=>{},wireColor=()=>2
 const snapshot=()=>JSON.stringify({parts,wires}),steps=[],remember=(b=snapshot())=>steps.push(b),freeSpot=p=>{p.x+=900}
 `
-runInNewContext(source+helpers+'\n;('+check+')()',{assert,console,crypto:globalThis.crypto,performance,structuredClone,TextEncoder,TextDecoder,setTimeout,clearTimeout,localStorage:{getItem:()=>null,setItem(){},removeItem(){}},toastless:true})
+jouer(check,{avec,decor:helpers,lance:false})
 function check(){
  const load=d=>{({parts,wires}=JSON.parse(JSON.stringify(d)));lab={};sheet='';selected='';planNet=planStart=''}
  const joined=(a,b)=>{const n=network(new Set());return n.root(a)===n.root(b)}

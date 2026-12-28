@@ -8,7 +8,7 @@ const wireNames=['Rouge','Noir','Vert','Bleu','Orange','Violet','Rose','Turquois
 // Réseaux conducteurs hors tension : boutons relâchés, relais dans leur état.
 // Un fil à mauvais contact reste un chemin conducteur pour l'ohmmètre.
 function conductiveNets(){
- const io=network(new Set()),nets=new Map(),link=new Map(),config=typeof lab==='undefined'?{}:lab
+ const io=network(new Set()),nets=new Map(),link=new Map(),config=lab
  const top=k=>{k=io.root(k);while(link.has(k))k=link.get(k);return k}
  for(const w of wires)if(contactOhm(w,config)){const a=top(w[0]),b=top(w[1]);if(a!==b)link.set(a,b)}
  for(const p of parts)for(const pin of layoutPins(p)||[]){
@@ -65,7 +65,7 @@ function crossings(a,b){
 }
 // Tracé d'un fil en coordonnées du montage : celui du rendu, ou la ligne directe à défaut.
 function wireTrace(w){
- try{if(typeof wirePoints==='function'&&typeof wireScene==='function')return wirePoints(w,wireScene())}catch(e){}
+ try{return wirePoints(w,wireScene())}catch(e){}
  return [endpoint(w[0]),...(w[3]||[]),endpoint(w[1])]
 }
 // Longueur à couper, en millimètres : le tracé (16 unités = 2,54 mm), plus 5 mm à chaque bout.
@@ -112,86 +112,86 @@ function flashNet(keys,ms=2600){
 // 21. Survol d'un trou de plaque : tous les trous qui lui sont vraiment reliés s'allument.
 let lastHole=''
 function installCircuitRead(){
-stage.addEventListener('pointerover',e=>{
- const pin=e.target.closest?.('.pin')
- if(!pin||drawing||probe){lastHole='';return}
- const owner=part(pin.dataset.key.split(':')[0])
- if(!owner||!breadboardTypes.includes(owner.type)||pin.dataset.key===lastHole)return
- lastHole=pin.dataset.key
- try{flashNet(peersOf(lastHole),1800)}catch(err){}
-})
-// 23. Pose d'un fil au zoom éloigné : une loupe montre les bornes autour du pointeur.
-stage.addEventListener('pointermove',e=>{
- const lens=$('pinZoom')
- if(!drawing||scale>=.9){if(lens&&!prefs.zoom6)lens.remove();return}
- let el=lens
- if(!el){
-  el=document.createElementNS(stage.namespaceURI,'svg');el.id='pinZoom'
-  el.style='background:#f8fafc;pointer-events:none;position:fixed;z-index:90;width:145px;height:145px;border:3px solid #7356ca;border-radius:50%;box-shadow:0 6px 15px #16172642'
-  el.innerHTML='<use href="#world"/>'
-  document.body.append(el)
- }
- const r=stage.getBoundingClientRect(),touch=e.pointerType==='touch'
- el.style.left=Math.min(innerWidth-155,Math.max(6,e.clientX+(touch?-72:18)))+'px'
- el.style.top=Math.max(6,e.clientY-(touch?190:155))+'px'
- el.setAttribute('viewBox',[e.clientX-r.left-25,e.clientY-r.top-25,50,50].join(' '))
-})
-stage.addEventListener('pointerup',()=>{if(!drawing&&!prefs.zoom6)$('pinZoom')?.remove()})
-// 27, 24, 30 : prises avant le canevas (capture), pour la continuité, les jonctions et les fils superposés.
-stage.addEventListener('pointerdown',e=>{
- $('wirePick')?.remove()
- if(probe){
+ stage.addEventListener('pointerover',e=>{
+  const pin=e.target.closest?.('.pin')
+  if(!pin||drawing||probe){lastHole='';return}
+  const owner=part(pin.dataset.key.split(':')[0])
+  if(!owner||!breadboardTypes.includes(owner.type)||pin.dataset.key===lastHole)return
+  lastHole=pin.dataset.key
+  try{flashNet(peersOf(lastHole),1800)}catch(err){}
+ })
+ // 23. Pose d'un fil au zoom éloigné : une loupe montre les bornes autour du pointeur.
+ stage.addEventListener('pointermove',e=>{
+  const lens=$('pinZoom')
+  if(!drawing||scale>=.9){if(lens&&!prefs.zoom6)lens.remove();return}
+  let el=lens
+  if(!el){
+   el=document.createElementNS(stage.namespaceURI,'svg');el.id='pinZoom'
+   el.style='background:#f8fafc;pointer-events:none;position:fixed;z-index:90;width:145px;height:145px;border:3px solid #7356ca;border-radius:50%;box-shadow:0 6px 15px #16172642'
+   el.innerHTML='<use href="#world"/>'
+   document.body.append(el)
+  }
+  const r=stage.getBoundingClientRect(),touch=e.pointerType==='touch'
+  el.style.left=Math.min(innerWidth-155,Math.max(6,e.clientX+(touch?-72:18)))+'px'
+  el.style.top=Math.max(6,e.clientY-(touch?190:155))+'px'
+  el.setAttribute('viewBox',[e.clientX-r.left-25,e.clientY-r.top-25,50,50].join(' '))
+ })
+ stage.addEventListener('pointerup',()=>{if(!drawing&&!prefs.zoom6)$('pinZoom')?.remove()})
+ // 27, 24, 30 : prises avant le canevas (capture), pour la continuité, les jonctions et les fils superposés.
+ stage.addEventListener('pointerdown',e=>{
+  $('wirePick')?.remove()
+  if(probe){
+   e.stopPropagation();e.preventDefault()
+   // Au doigt, la loupe de choix départage deux bornes voisines (point 96).
+   return touchPin(e,key=>key?probeTap(key):toast('Touche une borne, ou Échap pour arrêter.'))
+   const pin=e.target.closest('.pin')
+   if(!pin)return toast('Touche une borne, ou Échap pour arrêter.')
+   probeTap(pin.dataset.key)
+   return
+  }
+  function probeTap(key){
+   if(!probe)return
+   const pin=pinEl(key)
+   probe.push(key);pin?.classList.add('probed')
+   if(probe.length<2)return toast('Première borne : '+pinLabel(probe[0])+'. Touche la seconde.')
+   const [a,b]=probe,r=continuity(a,b)
+   probe=null;stage.querySelectorAll('.probed').forEach(el=>el.classList.remove('probed'))
+   flashNet(r.same?peersOf(a):[a,b],4000)
+   toast(r.same?'Continuité : oui. '+pinLabel(a)+' et '+pinLabel(b)+' sont reliées, réseau de '+r.members+' bornes et '+r.wires+' fil'+(r.wires>1?'s':'')+'.'
+    :'Continuité : non. Aucun chemin conducteur entre '+pinLabel(a)+' et '+pinLabel(b)+' (hors tension).')
+   return
+  }
+  if(junctionPick){
+   e.stopPropagation();e.preventDefault()
+   junctionPick=false
+   const at=point(e),near=nearWires(e.clientX,e.clientY,10)
+   if(near.length<2)return toast('Aucun croisement de deux fils ici. Relance « Ajouter une jonction » et touche le croisement.')
+   const [i,j]=near,spots=crossings(wireTrace(wires[i]),wireTrace(wires[j]))
+   if(!spots.length)return toast('Ces deux fils se touchent sans se croiser : rien à joindre.')
+   spots.sort((m,n)=>Math.hypot(m[0]-at[0],m[1]-at[1])-Math.hypot(n[0]-at[0],n[1]-at[1]))
+   const before=conductiveNets().nets.size
+   remember()
+   const id=addJunction(i,j,spots[0])
+   changed()
+   const after=conductiveNets().nets.size
+   requestAnimationFrame(()=>flashNet(peersOf(id+':J'),4000))
+   toast('Jonction ajoutée : les deux fils forment un seul réseau ('+before+' réseaux avant, '+after+' après).')
+   return
+  }
+  const wire=e.target.closest('[data-wire]')
+  if(!wire||e.shiftKey||drawing||e.button===2||schematic)return
+  const near=nearWires(e.clientX,e.clientY,8)
+  if(near.length<2)return
   e.stopPropagation();e.preventDefault()
-  // Au doigt, la loupe de choix départage deux bornes voisines (point 96).
-  if(typeof touchPin==='function')return touchPin(e,key=>key?probeTap(key):toast('Touche une borne, ou Échap pour arrêter.'))
-  const pin=e.target.closest('.pin')
-  if(!pin)return toast('Touche une borne, ou Échap pour arrêter.')
-  probeTap(pin.dataset.key)
-  return
- }
- function probeTap(key){
-  if(!probe)return
-  const pin=pinEl(key)
-  probe.push(key);pin?.classList.add('probed')
-  if(probe.length<2)return toast('Première borne : '+pinLabel(probe[0])+'. Touche la seconde.')
-  const [a,b]=probe,r=continuity(a,b)
-  probe=null;stage.querySelectorAll('.probed').forEach(el=>el.classList.remove('probed'))
-  flashNet(r.same?peersOf(a):[a,b],4000)
-  toast(r.same?'Continuité : oui. '+pinLabel(a)+' et '+pinLabel(b)+' sont reliées, réseau de '+r.members+' bornes et '+r.wires+' fil'+(r.wires>1?'s':'')+'.'
-   :'Continuité : non. Aucun chemin conducteur entre '+pinLabel(a)+' et '+pinLabel(b)+' (hors tension).')
-  return
- }
- if(junctionPick){
-  e.stopPropagation();e.preventDefault()
-  junctionPick=false
-  const at=point(e),near=nearWires(e.clientX,e.clientY,10)
-  if(near.length<2)return toast('Aucun croisement de deux fils ici. Relance « Ajouter une jonction » et touche le croisement.')
-  const [i,j]=near,spots=crossings(wireTrace(wires[i]),wireTrace(wires[j]))
-  if(!spots.length)return toast('Ces deux fils se touchent sans se croiser : rien à joindre.')
-  spots.sort((m,n)=>Math.hypot(m[0]-at[0],m[1]-at[1])-Math.hypot(n[0]-at[0],n[1]-at[1]))
-  const before=conductiveNets().nets.size
-  remember()
-  const id=addJunction(i,j,spots[0])
-  changed()
-  const after=conductiveNets().nets.size
-  requestAnimationFrame(()=>flashNet(peersOf(id+':J'),4000))
-  toast('Jonction ajoutée : les deux fils forment un seul réseau ('+before+' réseaux avant, '+after+' après).')
-  return
- }
- const wire=e.target.closest('[data-wire]')
- if(!wire||e.shiftKey||drawing||e.button===2||schematic)return
- const near=nearWires(e.clientX,e.clientY,8)
- if(near.length<2)return
- e.stopPropagation();e.preventDefault()
- wireChooser(near,e.clientX,e.clientY)
-},true)
-document.addEventListener('keydown',e=>{
- if(e.key!=='Escape')return
- if(probe){probe=null;stage.querySelectorAll('.probed').forEach(el=>el.classList.remove('probed'));toast('Continuité arrêtée.')}
- junctionPick=false;$('wirePick')?.remove()
- if(jumperPreview){jumperPreview=null;render()}
- if(isolated){isolated='';render()}
-},true)
+  wireChooser(near,e.clientX,e.clientY)
+ },true)
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return
+  if(probe){probe=null;stage.querySelectorAll('.probed').forEach(el=>el.classList.remove('probed'));toast('Continuité arrêtée.')}
+  junctionPick=false;$('wirePick')?.remove()
+  if(jumperPreview){jumperPreview=null;render()}
+  if(isolated){isolated='';render()}
+ },true)
 }
 // Fils dont le tracé passe à moins de tol pixels du point (coordonnées de l'écran).
 function nearWires(x,y,tol){
@@ -241,7 +241,7 @@ function readDecorate(){
  $('canvas').insertAdjacentHTML('beforeend','<button id="showAll" class="float">'+icon('layers')+'Circuit entier</button>')
  $('showAll').onclick=()=>{isolated='';render()}
 }
-if(typeof decorate==='function'){const baseDecorate=decorate;decorate=function(){baseDecorate();readDecorate()}}
+onStep('decorate',readDecorate)
 // Réglages ajoutés à la barre d'une pièce : isolement, rails coupés, jonction.
 function readProperties(p){
  if(!p)return

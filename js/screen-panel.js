@@ -46,7 +46,7 @@ function screenPanel(id=bigScreen){
   if(turn===1){c.translate(0,h);c.rotate(-Math.PI/2)}else if(turn===2){c.translate(w,h);c.rotate(Math.PI)}else if(turn===3){c.translate(w,0);c.rotate(Math.PI/2)}
   c.drawImage(rasterCanvas(frame),0,0)
  }
- live6('bsState',el=>{draw();const s=screenState(p);if(el.textContent!==s)el.textContent=s})
+ livePanel('bsState',el=>{draw();const s=screenState(p);if(el.textContent!==s)el.textContent=s})
  $('bsRun').onclick=()=>{$('run').click();screenPanel(p.id)}
  $('bsSave').onclick=()=>view.toBlob(b=>b&&download(b,'png','ecran-'+p.id.replace(/[^\w-]/g,'')))
  if($('bsPick'))$('bsPick').onchange=()=>screenPanel($('bsPick').value)

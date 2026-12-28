@@ -19,7 +19,7 @@ function initializeExtra(p){
  for(const [key,,, ,v] of ranges[p.type]||[])p[key]=v
 }
 function extraArt(p){
- if(typeof modulesV4!=='undefined'&&modulesV4[p.type])return extendedArt(p)
+ if(moduleTypes[p.type])return extendedArt(p)
  if(logicTable[p.type])return logicArt(p.type)
  const type=p.type
  if(type==='capacitor')return path('M-48 0H48','#9a9da7',5)+rect(-19,-24,38,48,'#245296',6)+rect(8,-24,6,48,'#cad9ef')+txt(-4,3,(p.capacitance||100)+'µ',8)
@@ -43,15 +43,15 @@ function extraArt(p){
 }
 function moduleSettings(p){
  if(p.type==='diode')return pick('diodeKind','Type de diode',Object.entries(diodeKinds).map(([k,d])=>[k,d.name+' · '+String(d.drop).replace('.',',')+' V dans le sens passant']),p.kind||'si')+note('L’anneau clair est du côté de la cathode K. Le courant passe de A vers K.'+(diodeKind(p).back?' Dans l’autre sens, elle laisse passer au-delà de '+String(diodeKind(p).back).replace('.',',')+' V.':''))
- if(p.type==='touchPad')return note('Une simple surface de cuivre, reliée par un seul fil. Pendant la simulation, garde le doigt dessus : touchRead() change de valeur. Elle ne marche que sur une broche tactile : '+(typeof touchChip==='function'&&touchChip(controller()?.type)?touchPins(touchChip(controller().type)).join(', ')+' sur cette carte.':'cette carte n’en a pas.'))
+ if(p.type==='touchPad')return note('Une simple surface de cuivre, reliée par un seul fil. Pendant la simulation, garde le doigt dessus : touchRead() change de valeur. Elle ne marche que sur une broche tactile : '+(touchChip(controller()?.type)?touchPins(touchChip(controller().type)).join(', ')+' sur cette carte.':'cette carte n’en a pas.'))
  if(p.type==='inductor')return note('Une bobine refuse un arrêt brusque de son courant. Sans diode, la tension monte à la coupure jusqu’à '+coilBreak+' V dans ce simulateur. Mets une diode en parallèle, K du côté plus.')
  if(['gridLed','matrix'].includes(p.type))return (p.sizeMissing?note('Le diagramme ne précise ni rows ni cols. Cette matrice reste éteinte jusqu’à validation de ses dimensions.')+action('fixSize8','Activer la matrice 8 × 8','bolt'):'')+check('snake7','Serpentin · inverser une ligne sur deux',p.serpentine)
  if(['strip','ring'].includes(p.type))return input('pixels7','Nombre de pixels (1 à 192)',pixelCount(p),'number','min="1" max="192" step="1"')
  if(p.type==='meter')return note('La jauge de référence mesure le premier pixel après deux envois. Consulte les paramètres physiques pour le bilan de la trame complète.')
  if(['caption','logoMark','wifi'].includes(p.type))return input('partNote',p.type==='wifi'?'Nom du réseau simulé':'Texte affiché',p.note||({wifi:'MyNetwork',logoMark:'OC',caption:'Note'})[p.type],'text','maxlength="32"')+(p.type==='wifi'?input('apChannel9','Canal',p.channel||6,'number','min="1" max="13"')+input('apKey9','Clé fictive de l’exemple',p.demoKey||'','text','maxlength="63" autocomplete="off"')+input('apSignal','Force du signal (dBm)',p.rssi??-55,'number','min="-100" max="-20"')+note('Sous -92 dBm, la carte ne voit plus le réseau. La clé figure en clair dans les exports : passe par « Partager sans les clés ».')+action('apNet','Ouvrir l’écran Réseau','wifi')+check('localAP','Activer dans le simulateur hors ligne',p.enabled):input('borderColor','Couleur du cadre',p.color||'#5848b5','color'))
  if(p.type==='customChip'&&p.wasm)return chipSettings(p)
- if(p.type==='customChip')return pick('logicMode','Logique locale · P1 et P2 vers P3',[['','Inactive'],'NOT','AND','OR','XOR'],p.logic||'')+note('Pour une puce importée, P1, P2 et P3 suivent l’ordre des premiers contacts du fichier.')+(typeof chipPanel==='function'?action('chipOpen','Utiliser un programme .wasm','chip'):'')
- if(typeof i2cDefaults!=='undefined'&&Object.hasOwn(i2cDefaults,p.type))return input('i2cAddress','Adresse I²C décimale (8 à 119)',p.address??i2cDefaults[p.type],'number','min="8" max="119"')+(p.type==='lcd'?check('screenLight','Rétroéclairage',p.light!=='off')+input('cursorPos','Curseur (0 à 31)',p.position||0,'number'):'')
+ if(p.type==='customChip')return pick('logicMode','Logique locale · P1 et P2 vers P3',[['','Inactive'],'NOT','AND','OR','XOR'],p.logic||'')+note('Pour une puce importée, P1, P2 et P3 suivent l’ordre des premiers contacts du fichier.')+action('chipOpen','Utiliser un programme .wasm','chip')
+ if(Object.hasOwn(i2cDefaults,p.type))return input('i2cAddress','Adresse I²C décimale (8 à 119)',p.address??i2cDefaults[p.type],'number','min="8" max="119"')+(p.type==='lcd'?check('screenLight','Rétroéclairage',p.light!=='off')+input('cursorPos','Curseur (0 à 31)',p.position||0,'number'):'')
  if(p.type==='rfid')return input('badgeID','Numéro du badge',p.uid||'A001','text','list="badgeList" maxlength="32" spellcheck="false" autocapitalize="characters"')+'<datalist id="badgeList">'+['A001','B002','C003','ADMIN','04 A2 2B 7C'].map(v=>'<option value="'+v+'">').join('')+'</datalist>'+note('Pour la bibliothèque MFRC522 : quatre, sept ou dix octets en hexadécimal, comme 04 A2 2B 7C. Un autre texte donne le code de ses lettres.')+pair(action('useBadge','Présenter ce badge'),action('badgeMem','Mémoire du badge','chip'))
  if(p.type==='lcd')return check('screenLight','Rétroéclairage',p.light!=='off')+input('cursorPos','Curseur (0 à 31)',p.position||0,'number')
  if(p.type==='stick'||p.type==='encoder')return action('pushSwitch','Presser le bouton central')
@@ -62,9 +62,9 @@ function bindModuleSettings(p){
  if($('fixSize8'))$('fixSize8').onclick=()=>{remember();p.sizeMissing=false;p.rows=8;p.columns=8;changed();closePanel();notice('Dimensions ajoutées. Relance la simulation.')}
  if($('snake7'))$('snake7').onchange=()=>{remember();p.serpentine=$('snake7').checked;changed()}
  if($('pixels7'))$('pixels7').onchange=()=>{
- const n=Number(val('pixels7'))
- if(!Number.isInteger(n)||n<1||n>192)return notice('Choisis de 1 à 192 pixels.')
- remember();p.pixels=n;changed()
+  const n=Number(val('pixels7'))
+  if(!Number.isInteger(n)||n<1||n>192)return notice('Choisis de 1 à 192 pixels.')
+  remember();p.pixels=n;changed()
  }
  if($('partNote'))$('partNote').onchange=()=>{remember();p.note=val('partNote');changed()}
  if($('borderColor'))$('borderColor').onchange=()=>{remember();p.color=val('borderColor');changed()}
@@ -80,47 +80,47 @@ function bindModuleSettings(p){
  if($('badgeMem'))$('badgeMem').onclick=()=>badgePanel(p.id)
  if(p.type==='rfid')$('useBadge').onclick=()=>{p.uid=val('badgeID').trim().slice(0,32)||'A001';save();closePanel();$('badge').click()}
  if(p.type==='lcd'){
- $('screenLight').onchange=()=>{if($('screenLight').checked)delete p.light;else p.light='off';updateModules();save()}
- $('cursorPos').oninput=()=>{p.position=Math.min(31,Math.max(0,+val('cursorPos')));updateModules();save()}
+  $('screenLight').onchange=()=>{if($('screenLight').checked)delete p.light;else p.light='off';updateModules();save()}
+  $('cursorPos').oninput=()=>{p.position=Math.min(31,Math.max(0,+val('cursorPos')));updateModules();save()}
  }
  if($('pushSwitch'))$('pushSwitch').onclick=()=>{p.down=true;notice('Appui en cours');setTimeout(()=>{p.down=false;notice('Bouton relâché')},550)}
 }
 function drawExtra(p,el,get,powered){
  const type=p.type,t=vm?.now||0
- if(modulesV4[type])return drawPeripheral(p,el,get)
+ if(moduleTypes[type])return drawPeripheral(p,el,get)
  if(logicTable[type]){
- const v=get('Q')
- el.querySelector('.logicState').setAttribute('fill',v==null?'#676e81':v>1.5?'#4ef1a3':'#13141b')
- return
+  const v=get('Q')
+  el.querySelector('.logicState').setAttribute('fill',v==null?'#676e81':v>1.5?'#4ef1a3':'#13141b')
+  return
  }
  if(type==='matrix'){
- powered=powered&&(vm?.frames?.has(p.id)||signalPin(p,'DIN')!=null)
- const rows=Math.min(12,Math.max(1,p.rows||8)),cols=Math.min(16,Math.max(1,p.columns||8))
- const key=rows+'-'+cols+'-'+(vm?.matrixVersion||0)+'-'+powered
- if(key!==el.dataset.paint){
- el.dataset.paint=key
- el.querySelectorAll('.pixel').forEach(node=>node.remove())
- const radius=Math.min(50/cols,35/rows)
- el.insertAdjacentHTML('beforeend',seq(rows*cols,i=>dot(12+(i%cols+.5)*104/cols,8+(Math.floor(i/cols)+.5)*75/rows,radius*.84,powered&&(vm.frames?.get(p.id)||vm.matrix)?.[pixelOrder(p,i)]||'#382531','class="pixel"')))
- }
+  powered=powered&&(vm?.frames?.has(p.id)||signalPin(p,'DIN')!=null)
+  const rows=Math.min(12,Math.max(1,p.rows||8)),cols=Math.min(16,Math.max(1,p.columns||8))
+  const key=rows+'-'+cols+'-'+(vm?.matrixVersion||0)+'-'+powered
+  if(key!==el.dataset.paint){
+   el.dataset.paint=key
+   el.querySelectorAll('.pixel').forEach(node=>node.remove())
+   const radius=Math.min(50/cols,35/rows)
+   el.insertAdjacentHTML('beforeend',seq(rows*cols,i=>dot(12+(i%cols+.5)*104/cols,8+(Math.floor(i/cols)+.5)*75/rows,radius*.84,powered&&(vm.frames?.get(p.id)||vm.matrix)?.[pixelOrder(p,i)]||'#382531','class="pixel"')))
+  }
  }
  if(type==='lcd'){
- drawLcd(p,el,powered&&busReady(p))
+  drawLcd(p,el,powered&&busReady(p))
  }
  if(type==='stick')el.querySelector('.stickBall').setAttribute('transform','translate('+((p.xAxis??50)-50)*.4+' '+((p.yAxis??50)-50)*.4+')')
  if(type==='relay')el.querySelector('.relayContact').setAttribute('d',p.closed?'M87 22v51m0-25 22 18':'M87 22v51m0-25 22-18')
  if(['encoder','motor','stepper','bipolar'].includes(type)){
- let angle=type==='encoder'?(p.position||0)*9:p.angle||0
- if(type==='motor'){
- // Point 50 : la vitesse rejoint sa valeur finale avec la mise en vitesse du moteur.
- const dir=powered?((+(get('IN1')>1.5))-(+(get('IN2')>1.5))):0,duty=Math.max(0,Math.min(1,(get('PWM')??logicVoltage())/logicVoltage())),dt=Math.max(0,t-(p.lastTime||0))
- const rpm=typeof dcMotorStep==='function'?dcMotorStep(p,dir*duty,(lab.load||0)/100,dt,lab):dir*Math.round(180*Math.max(0,duty-(lab.load||0)/100))
- angle=p.angle=(angle+rpm*.006*dt)%360
- p.lastTime=t
- el.querySelector('.rpm').textContent=(powered&&dir&&duty&&(lab.load||0)/100>=duty?'Bloqué':Math.round(rpm)+' tr/min')
- }
- if(type==='stepper'||type==='bipolar')el.querySelector('.rpm').textContent=type==='bipolar'?Math.round(angle/1.8)+' pas':angle.toFixed(1)+'°'+(p.lost?' · '+p.lost+' perdus':'')
- el.querySelector('.shaft').setAttribute('transform','rotate('+angle+' 64 45)')
+  let angle=type==='encoder'?(p.position||0)*9:p.angle||0
+  if(type==='motor'){
+   // Point 50 : la vitesse rejoint sa valeur finale avec la mise en vitesse du moteur.
+   const dir=powered?((+(get('IN1')>1.5))-(+(get('IN2')>1.5))):0,duty=Math.max(0,Math.min(1,(get('PWM')??logicVoltage())/logicVoltage())),dt=Math.max(0,t-(p.lastTime||0))
+   const rpm=dcMotorStep(p,dir*duty,(lab.load||0)/100,dt,lab)
+   angle=p.angle=(angle+rpm*.006*dt)%360
+   p.lastTime=t
+   el.querySelector('.rpm').textContent=(powered&&dir&&duty&&(lab.load||0)/100>=duty?'Bloqué':Math.round(rpm)+' tr/min')
+  }
+  if(type==='stepper'||type==='bipolar')el.querySelector('.rpm').textContent=type==='bipolar'?Math.round(angle/1.8)+' pas':angle.toFixed(1)+'°'+(p.lost?' · '+p.lost+' perdus':'')
+  el.querySelector('.shaft').setAttribute('transform','rotate('+angle+' 64 45)')
  }
 }
 function extraCall(name,args,vm){
@@ -128,62 +128,62 @@ function extraCall(name,args,vm){
  if(name.startsWith('ledc')||/^analogWrite(?:Resolution|Freq(?:uency)?)$/.test(name))return ledcCall(name,args,vm)
  if(['sensorValue','screenPrint','setPixel','irRead','cardWrite','cardRead'].includes(name))return peripheralCall(name,args,vm)
  switch(name){
- case 'pixelBrightness':case 'pixelBus':case 'pixelQueue':case 'pixelFlush':return pixelLibrary(name,args,vm)
- case 'screenAt':case 'screenCell':case 'pixelAt':case 'readPart':case 'wifiConnected':return localHardware(name,args,vm)
- case 'tftPins':vm.tftPins=args;return 0
- case 'len':return a.length
- case 'scanBus':case 'oneScan':case 'oneConvert':case 'oneRead':case 'pulseDuty':case 'pulseNs':case 'pyFloat':return serialBusCall(name,args,vm)
- case 'pixel':
- vm.matrix??={}
- if(a>=0&&a<192)vm.matrix[a]='rgb('+[b,c,d].map(n=>Math.max(0,Math.min(255,Number(n)||0))).join(',')+')'
- vm.matrixVersion=(vm.matrixVersion||0)+1;return 0
- case 'lcdPrint':vm.lcd=String(a).padEnd(16)+String(b??'');return 0
- case 'keypad':return parts.find(p=>p.type==='keypad'&&moduleReady(p))?.key||''
- case 'badgeId':return parts.find(p=>p.type==='rfid'&&p.badge&&moduleReady(p))?.uid||''
- case 'encoder':return parts.find(p=>p.type==='encoder'&&moduleReady(p))?.position||0
- default:return moduleCall(name,a,b,vm.port,vm,c)
+  case 'pixelBrightness':case 'pixelBus':case 'pixelQueue':case 'pixelFlush':return pixelLibrary(name,args,vm)
+  case 'screenAt':case 'screenCell':case 'pixelAt':case 'readPart':case 'wifiConnected':return localHardware(name,args,vm)
+  case 'tftPins':vm.tftPins=args;return 0
+  case 'len':return a.length
+  case 'scanBus':case 'oneScan':case 'oneConvert':case 'oneRead':case 'pulseDuty':case 'pulseNs':case 'pyFloat':return serialBusCall(name,args,vm)
+  case 'pixel':
+  vm.matrix??={}
+  if(a>=0&&a<192)vm.matrix[a]='rgb('+[b,c,d].map(n=>Math.max(0,Math.min(255,Number(n)||0))).join(',')+')'
+  vm.matrixVersion=(vm.matrixVersion||0)+1;return 0
+  case 'lcdPrint':vm.lcd=String(a).padEnd(16)+String(b??'');return 0
+  case 'keypad':return parts.find(p=>p.type==='keypad'&&moduleReady(p))?.key||''
+  case 'badgeId':return parts.find(p=>p.type==='rfid'&&p.badge&&moduleReady(p))?.uid||''
+  case 'encoder':return parts.find(p=>p.type==='encoder'&&moduleReady(p))?.position||0
+  default:return moduleCall(name,a,b,vm.port,vm,c)
  }
 }
 function modulePress(e,p){
  if(!p||!running)return false
  if(p.type==='touch'){
- const [px,py]=point(e),a=-(p.rot||0)*Math.PI/180
- const x=(px-p.x)*Math.cos(a)-(py-p.y)*Math.sin(a)-10
- const y=(px-p.x)*Math.sin(a)+(py-p.y)*Math.cos(a)-12
- const w=modulesV4.touch.width-20
- if(x>=0&&x<w&&y>=0&&y<54){
- p.xAxis=Math.floor(x*240/w);p.yAxis=Math.floor(y*320/54)
- toast('Écran tactile · '+p.xAxis+', '+p.yAxis)
- window.addEventListener('pointerup',()=>{p.xAxis=p.yAxis=-1},{once:true})
- return true
+  const [px,py]=point(e),a=-(p.rot||0)*Math.PI/180
+  const x=(px-p.x)*Math.cos(a)-(py-p.y)*Math.sin(a)-10
+  const y=(px-p.x)*Math.sin(a)+(py-p.y)*Math.cos(a)-12
+  const w=moduleTypes.touch.width-20
+  if(x>=0&&x<w&&y>=0&&y<54){
+   p.xAxis=Math.floor(x*240/w);p.yAxis=Math.floor(y*320/54)
+   toast('Écran tactile · '+p.xAxis+', '+p.yAxis)
+   window.addEventListener('pointerup',()=>{p.xAxis=p.yAxis=-1},{once:true})
+   return true
+  }
  }
- }
- if(modulesV4[p.type]&&pressPeripheral(e,p))return true
+ if(moduleTypes[p.type]&&pressPeripheral(e,p))return true
  if(p.type==='keypad'){
- const k=e.target.closest('[data-pad]')
- if(k){p.key='123A456B789C*0#D'[k.dataset.pad];toast('Touche '+p.key);setTimeout(()=>{p.key=''},500);return true}
+  const k=e.target.closest('[data-pad]')
+  if(k){p.key='123A456B789C*0#D'[k.dataset.pad];toast('Touche '+p.key);setTimeout(()=>{p.key=''},500);return true}
  }
  if(!['stick','encoder'].includes(p.type))return false
  const [cx,cy]=position(p,64,45)
  if(p.type==='stick'){
- const [x,y]=point(e)
- p.down=Math.hypot(x-cx,y-cy)<9
+  const [x,y]=point(e)
+  p.down=Math.hypot(x-cx,y-cy)<9
  }
  const move=ev=>{
- const [x,y]=point(ev)
- if(p.type==='stick'){
- const a=-(p.rot||0)*Math.PI/180
- const axis=n=>Math.round(Math.max(0,Math.min(100,50+n*1.5)))
- p.xAxis=axis((x-cx)*Math.cos(a)-(y-cy)*Math.sin(a))
- p.yAxis=axis((x-cx)*Math.sin(a)+(y-cy)*Math.cos(a))
- }else p.position=Math.round(20+20*Math.atan2(x-cx,cy-y)/Math.PI)
+  const [x,y]=point(ev)
+  if(p.type==='stick'){
+   const a=-(p.rot||0)*Math.PI/180
+   const axis=n=>Math.round(Math.max(0,Math.min(100,50+n*1.5)))
+   p.xAxis=axis((x-cx)*Math.cos(a)-(y-cy)*Math.sin(a))
+   p.yAxis=axis((x-cx)*Math.sin(a)+(y-cy)*Math.cos(a))
+  }else p.position=Math.round(20+20*Math.atan2(x-cx,cy-y)/Math.PI)
  }
  move(e)
  stage.setPointerCapture(e.pointerId)
  stage.addEventListener('pointermove',move)
  const release=()=>{
- stage.removeEventListener('pointermove',move)
- if(p.type==='stick'){p.down=false;p.xAxis=p.yAxis=50}
+  stage.removeEventListener('pointermove',move)
+  if(p.type==='stick'){p.down=false;p.xAxis=p.yAxis=50}
  }
  stage.addEventListener('lostpointercapture',release,{once:true})
  return true

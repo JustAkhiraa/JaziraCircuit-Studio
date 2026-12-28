@@ -1,17 +1,12 @@
 // Exécuter avec node tests/formats.cjs. Migration des anciens projets (84), champs gardés d'un projet (83), catalogue des modèles (85).
 const { readFileSync, readdirSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const { execFileSync }=require('node:child_process')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
 const root=join(__dirname,'..')
-const base=readFileSync(join(__dirname,'accueil.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const order=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set(['version',...base,'cross','fixtures','share','net-examples','formats','import-check','module-wasm','native','trace-panel','view-link','model-versions','model-catalogue'])
-const source=order.filter(n=>wanted.has(n)&&n!=='trace-panel').map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
-const store={getItem:()=>null,setItem(){},removeItem(){},length:0,key:()=>null}
 const old=Object.fromEntries(readdirSync(join(__dirname,'anciens')).filter(f=>f.endsWith('.json')).map(f=>[f.slice(0,-5),JSON.parse(readFileSync(join(__dirname,'anciens',f),'utf8'))]))
-runInNewContext(source+';let code={value:""},vm=null,io=null,lastSample,lastLog,samples,lastPress;const pressed=new Set();('+verify+')()',{console,assert,old,localStorage:store,sessionStorage:store,crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,URLSearchParams,atob,btoa})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','import-check','view-link','model-versions','model-catalogue'],plus:{old},lance:false})
 // Chaque modèle a une fiche, et son empreinte correspond au code.
 console.log(execFileSync('node',[join(root,'scripts','modeles.mjs')],{encoding:'utf8'}).trim())
 

@@ -37,9 +37,9 @@ function filterProjects(list,f={}){
 }
 function openProject(key){
  try{
-  if(typeof leaveProject==='function')leaveProject()
+  leaveProject()
   localStorage.setItem(activeStorage,key)
-  if(typeof leaveView==='function')leaveView()
+  leaveView()
   location.reload()
  }catch{toast('Ouverture impossible. Vérifie le stockage local.')}
 }

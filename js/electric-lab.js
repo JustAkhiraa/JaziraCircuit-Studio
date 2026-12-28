@@ -46,8 +46,8 @@ function groundOf(io){
 }
 // Réseau de mesure : l'état des sorties si la simulation tourne, sinon le repos (condensateurs chargés).
 function benchNet(){
- if(typeof vm!=='undefined'&&vm&&typeof io!=='undefined'&&io?.states){
-  const down=typeof pressed==='undefined'?new Set():new Set(pressed)
+ if(vm&&io?.states){
+  const down=new Set(pressed)
   return network(down,-1,{states:io.states,memory:new Map(io.memory),capState:{...io.capState},now:io.now})
  }
  const n=network(new Set());n.setTime(1e9);return n
@@ -171,7 +171,7 @@ function startupDip({kind='motor',v=5,rs=.5,board=80,stall=700,run=120,tm=60,c=4
 function sweepFields(p){
  if(!p)return []
  if(p.type==='res')return [['value','Résistance',1,1e7,'Ω']]
- return (typeof ranges!=='undefined'&&ranges[p.type]||[]).map(([k,name,min,max,,unit])=>[k,name,min,max,unit||''])
+ return (ranges[p.type]||[]).map(([k,name,min,max,,unit])=>[k,name,min,max,unit||''])
 }
 function sweepValues(a,b,n,log){
  n=Math.max(2,Math.min(60,Math.round(n)||2))
@@ -227,7 +227,7 @@ function elTicks(a,b,n=5){
 // series : [{pts:[[x,y]], color, dash, label}]. Options : x, y (unités), xLog, marks, title.
 function elChart(series,o={}){
  // Écran étroit : dessin plus petit, donc texte plus grand une fois mis à l'échelle.
- const narrow=typeof innerWidth!=='undefined'&&innerWidth<560,W=narrow?340:560,H=narrow?250:240,L=narrow?44:54,R=16,T=24,B=34
+ const narrow=innerWidth<560,W=narrow?340:560,H=narrow?250:240,L=narrow?44:54,R=16,T=24,B=34
  const ok=([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&(!o.xLog||x>0)
  const all=series.flatMap(s=>s.pts.filter(ok))
  if(!all.length)return note(o.empty||'Aucune valeur à tracer.')
@@ -340,7 +340,7 @@ function meterPanel(){
  $('meterGo').onclick=()=>{meterCustom=val('meterR');meterPanel()}
 }
 function contactsPanel(){
- const list=contactList(),live=typeof vm!=='undefined'&&vm&&io?.currents
+ const list=contactList(),live=vm&&io?.currents
  let body=note('Un fil oxydé ou un trou de plaque usé ajoute une résistance. Sélectionne un fil, puis règle « Contact » dans sa barre. 0 Ω rend le contact parfait.')
  if(list.length)body+=elTable(['Fil','Contact','Courant','Chute'],list.map(({w,i,r})=>{
   const cur=live?io.currents['w'+i]:null
@@ -469,7 +469,7 @@ function solverMarks(u){
  }
 }
 function watchSolver(){
- const u=typeof io!=='undefined'&&io?.physical?.unstable,key=u?u.since+'|'+u.ids.join():''
+ const u=io?.physical?.unstable,key=u?u.since+'|'+u.ids.join():''
  if(key===solverAlert)return
  solverAlert=key
  solverMarks(u)
@@ -480,9 +480,8 @@ function watchSolver(){
 
 // ── Installation ───────────────────────────────────────────────────────
 function contactDecorate(){
- if(typeof stage==='undefined')return
  // Pendant un diagnostic de carte, un mauvais contact ne se voit pas : il se trouve au multimètre.
- const hide=typeof exoHides==='function'&&exoHides(),lines=$('wires')?.children||[]
+ const hide=exoHides(),lines=$('wires')?.children||[]
  wires.forEach((w,i)=>{
   const g=lines[i],r=hide?0:contactOhm(w,lab)
   if(!g)return
@@ -495,10 +494,10 @@ function contactDecorate(){
   }
  })
  // Les marques d'un calcul instable ne valent que pendant la simulation.
- if(typeof vm!=='undefined'&&vm&&io?.physical?.unstable)solverMarks(io.physical.unstable)
+ if(vm&&io?.physical?.unstable)solverMarks(io.physical.unstable)
  else solverAlert=''
 }
-if(typeof decorate==='function'){const baseDecorate=decorate;decorate=function(){baseDecorate();contactDecorate()}}
+onStep('decorate',contactDecorate)
 function installElectricLab(){
  stage.addEventListener('pointerdown',e=>{
   if(!terminalPick)return

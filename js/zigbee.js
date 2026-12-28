@@ -13,7 +13,6 @@ const zbValues={
  press:{cluster:0x0403,name:'Pression',unit:'hPa',step:1},flow:{cluster:0x0404,name:'Débit',unit:'m³/h',step:.1},occ:{cluster:0x0406,name:'Présence'},
  co2:{cluster:0x040d,name:'CO₂',unit:'ppm',step:1},pm25:{cluster:0x042a,name:'Particules fines',unit:'µg/m³',step:.1},wind:{cluster:0x040b,name:'Vent',unit:'m/s',step:.01},
  zone:{cluster:0x0500,name:'Contact'},battery:{cluster:0x0001,name:'Pile',unit:'%',step:.5}}
-const zbClusterNames={0x0001:'pile',0x0003:'identification',0x0006:'marche et arrêt',0x0008:'niveau',0x0300:'couleur',0x0400:'lumière',0x0402:'température',0x0403:'pression',0x0404:'débit',0x0405:'humidité',0x0406:'présence',0x040b:'vent',0x040d:'CO₂',0x042a:'particules',0x0500:'alarme'}
 // Ce que chaque classe sait faire : son numéro dans la norme, ce qu'elle porte (has) et ce qu'elle commande (asks).
 const zbKinds={
  ZigbeeLight:{id:0x0100,label:'Ampoule',has:['on']},
@@ -75,7 +74,6 @@ function zbSteer(lan,node,t){
   lan.at(u+130,v=>{if(z.gen===gen&&node.up&&!z.net)zbJoin(lan,node,open,v)})
  })
 }
-function zbParent(node){const net=node.zb.net,path=net&&node!==net.coord&&airPath(zbMembers(net),node,net.coord,zbRelay);return path?path[1]:null}
 function zbJoin(lan,node,net,t){
  const z=node.zb;let short=0
  for(let k=0;!short||zbFind(net,short);k++)short=airDraw(lan,'short|'+node.owner+k,1,0xfff7)

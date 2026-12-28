@@ -21,7 +21,6 @@ const avrDefines={'_BV(jzB)':'(1 << (jzB))','bit_is_set(jzR,jzB)':'((jzR) & (1 <
 // Mots que l'éditeur ne souligne pas.
 const avrWords=new Set('ISR SIGNAL EMPTY_INTERRUPT _BV bit_is_set bit_is_clear loop_until_bit_is_set loop_until_bit_is_clear'.split(' '))
 const avrClock=vm=>Math.max(vm.now,vm.wake)
-const avrBoard={uno:'Uno',nano:'Nano',mega:'Mega'}
 function avrNeed(vm,name){const c=avrChip(vm.model);if(!c)throw Error(name+'() est une fonction des cartes AVR : Uno, Nano, Mega, ATmega32U4 et ATtiny85.');return c}
 
 // ── Installation : seulement si le programme se sert des registres ─────

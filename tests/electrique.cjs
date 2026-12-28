@@ -1,15 +1,11 @@
 // Exécuter avec node tests/electrique.cjs. Simulation électrique : points 31 à 40.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','routing','projects','oled-lib','display-bus','lcd-view','home','autosave','selection','circuit-read','electric-lab','motor-model'];files.push('exercises')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
+const { jouer }=require('./charger.cjs')
 function memoryStorage(){
  const data=new Map()
  return {get length(){return data.size},key:i=>[...data.keys()][i]??null,getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),clear:()=>data.clear()}
 }
-runInNewContext(source+'\n;('+verify.toString()+')()',{assert,localStorage:memoryStorage(),sessionStorage:memoryStorage(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,console})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','electric-lab']})
 console.log('Diodes en série, mauvais contacts, charge RC, ponts chargés, sondes, bobine, démarrage, point de repos, balayage, calcul instable, seuils et moteurs sous charge vérifiés.')
 
 function verify(){

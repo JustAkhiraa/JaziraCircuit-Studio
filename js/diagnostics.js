@@ -1,4 +1,4 @@
-let tool='program',lastLog='',samples=[],lastSample=-1
+let tool='program'
 function openTool(id){
  tool=id
  for(const name of ['program','serial','scope'])$(name).classList.toggle('active',name===id)
@@ -30,16 +30,16 @@ function diagnosticTools(){
  $('baud').onchange=()=>serialDisplay(true)
  $('clear').onclick=()=>{if(vm)vm.log.length=0;$('terminal').textContent='';lastLog='';drawSerialPlot('')}
  $('send').onsubmit=e=>{
- e.preventDefault()
- if(!vm||!running){$('terminal').textContent='Démarre la simulation pour envoyer une commande.';return}
- if(+$('baud').value!==vm.baud){serialDisplay(true);return}
- let text=$('command').value
- vm.rx+=text+'\n'
- if(typeof receiveTrace==='function')receiveTrace(text+'\n')
- vm.log.push({t:vm.now,text:'› '+text+'\n'})
- if(typeof recordText==='function')recordText(text)
- $('command').value=''
- serialDisplay(true)
+  e.preventDefault()
+  if(!vm||!running){$('terminal').textContent='Démarre la simulation pour envoyer une commande.';return}
+  if(+$('baud').value!==vm.baud){serialDisplay(true);return}
+  let text=$('command').value
+  vm.rx+=text+'\n'
+  receiveTrace(text+'\n')
+  vm.log.push({t:vm.now,text:'› '+text+'\n'})
+  recordText(text)
+  $('command').value=''
+  serialDisplay(true)
  }
  $('measure').onchange=()=>{probeOptions();plot()}
  for(const id of ['ch1','ch2','duration','probe','trace'])$(id).onchange=()=>{$(id).dataset.picked='1';plot()}
@@ -48,8 +48,8 @@ function diagnosticTools(){
 function serialDisplay(force=false){
  const el=$('terminal')
  if(!vm){
- if(!el.textContent)el.textContent='Démarre la simulation pour lire les messages.'
- return
+  if(!el.textContent)el.textContent='Démarre la simulation pour lire les messages.'
+  return
  }
  const end=vm.log.at(-1),key=end?.t+':'+vm.log.length+':'+vm.baud
  if(!force&&lastLog===key)return
@@ -59,13 +59,13 @@ function serialDisplay(force=false){
  const filter=$('logFilter')?.value.toLowerCase()||''
  let last
  const msg=vm.log.filter(entry=>{
- const ok=entry.text.toLowerCase().includes(filter)&&(!$('dedup')?.checked||entry.text!==last)
- last=entry.text
- return ok
+  const ok=entry.text.toLowerCase().includes(filter)&&(!$('dedup')?.checked||entry.text!==last)
+  last=entry.text
+  return ok
  }).map(entry=>{
- const prefix=lineStart&&times?new Date(entry.t).toISOString().slice(14,23)+'  ':''
- lineStart=entry.text.endsWith('\n')
- return prefix+entry.text
+  const prefix=lineStart&&times?new Date(entry.t).toISOString().slice(14,23)+'  ':''
+  lineStart=entry.text.endsWith('\n')
+  return prefix+entry.text
  }).join('')
  el.textContent=vm.baud!==+$('baud').value?'Choisis '+vm.baud+' bauds pour lire le programme.':msg||'En attente de données…'
  if($('scrollLog')?.checked)el.scrollTop=el.scrollHeight
@@ -73,13 +73,13 @@ function serialDisplay(force=false){
 }
 function probeOptions(){
  const board=controller()
- if(typeof refreshLabels==='function')refreshLabels()
- const gpios=board?pins[board.type].filter(p=>p.num!=null).map(p=>[p.num,typeof traceLabels!=='undefined'&&traceLabels[p.num]?traceLabels[p.num]+' ('+p.num+')':'GPIO '+p.num]):[]
+ refreshLabels()
+ const gpios=board?pins[board.type].filter(p=>p.num!=null).map(p=>[p.num,traceLabels[p.num]?traceLabels[p.num]+' ('+p.num+')':'GPIO '+p.num]):[]
  const leds=parts.filter(p=>p.type==='led').map((p,i)=>[p.id,'LED '+(i+1)])
  function fill(id,items,fallback){
- let el=$(id),value=el.dataset.picked&&el.value||fallback
- el.innerHTML=items.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')
- if(items.some(([v])=>String(v)===String(value)))el.value=value
+  let el=$(id),value=el.dataset.picked&&el.value||fallback
+  el.innerHTML=items.map(([v,label])=>`<option value="${v}">${label}</option>`).join('')
+  if(items.some(([v])=>String(v)===String(value)))el.value=value
  }
  // Tant que rien n'est choisi, les instruments regardent les broches reliées par un fil.
  const wired=board?[...new Set(wires.flatMap(w=>w.slice(0,2)))].filter(r=>r.startsWith(board.id+':')).map(r=>pins[board.type].find(p=>board.id+':'+p.id===r)?.num).filter(n=>n!=null):[]
@@ -111,17 +111,17 @@ function plot(){
  ctx.stroke()
  if(!vm)return
  ;['ch1','ch2'].forEach((id,j)=>{
- let previous
- ctx.beginPath();ctx.lineWidth=4;ctx.strokeStyle=j?'#b7a3ff':'#55e6b0'
- const end=triggerTime(signals,vm.now,+val("duration"),val("ch1"))
- for(const s of signals){
- let v=s.values[$(id).value]||0
- const x=640+(s.t-end)*640/Number($('duration').value)
- let y=digital?155+j*190-110*Number(v>vcc/2):355-v*320/vcc
- if(previous!==undefined&&digital)ctx.lineTo(x,previous)
- ctx.lineTo(x,y)
- previous=y
- }
- ctx.stroke()
+  let previous
+  ctx.beginPath();ctx.lineWidth=4;ctx.strokeStyle=j?'#b7a3ff':'#55e6b0'
+  const end=triggerTime(signals,vm.now,+val("duration"),val("ch1"))
+  for(const s of signals){
+   let v=s.values[$(id).value]||0
+   const x=640+(s.t-end)*640/Number($('duration').value)
+   let y=digital?155+j*190-110*Number(v>vcc/2):355-v*320/vcc
+   if(previous!==undefined&&digital)ctx.lineTo(x,previous)
+   ctx.lineTo(x,y)
+   previous=y
+  }
+  ctx.stroke()
  })
 }

@@ -1,5 +1,3 @@
-let running=false,vm,io,start,frame,lastPress
-const pressed=new Set()
 function state(text,error=false){
  $('state').innerHTML='<span class="dot"></span>'+text
  $('state').style.color=error?'var(--danger)':''
@@ -12,50 +10,52 @@ function clock(ms){
  if(innerWidth<=660&&ms)state(time)
 }
 function lights(values={}){
+ // Mode calme : les clignotements rapides deviennent un éclairage fixe.
+ if(vm&&calmMode())values=calmLights(values)
  updateReading(values);updateModules()
  planLive(values)
  stage.querySelectorAll('.shine').forEach(el=>{
- const p=part(el.closest('[data-id]').dataset.id)
- if(!p||p.type!=='led')return;let n=values[p.id]||0
- el.setAttribute('opacity',Math.pow(n,.42))
- el.parentElement.classList.toggle('illuminated',n>0)
- el.parentElement.style.filter=n?'drop-shadow(0 0 '+Math.round(10+16*Math.sqrt(n))+'px '+p.color+')':''
+  const p=part(el.closest('[data-id]').dataset.id)
+  if(!p||p.type!=='led')return;let n=values[p.id]||0
+  el.setAttribute('opacity',Math.pow(n,.42))
+  el.parentElement.classList.toggle('illuminated',n>0)
+  el.parentElement.style.filter=n?'drop-shadow(0 0 '+Math.round(10+16*Math.sqrt(n))+'px '+p.color+')':''
  })
 }
 function controls(){
  $('run').innerHTML=running?icon('pause')+'<span>Pause</span>':icon('play')+'<span>'+(vm?'Reprendre':'Démarrer la simulation')+'</span>'
  $('run').title=running?'Pause':vm?'Reprendre':'Démarrer la simulation'
- if(firmware7){$('run').title+=' · HEX';$('run').querySelector('span').textContent=running?'Pause HEX':vm?'Reprendre HEX':'Démarrer HEX'}
+ if(loadedFirmware){$('run').title+=' · HEX';$('run').querySelector('span').textContent=running?'Pause HEX':vm?'Reprendre HEX':'Démarrer HEX'}
  $('run').setAttribute('aria-label',$('run').title)
  $('stop').disabled=!vm
  $('step').disabled=running
 }
 function halt(){
- releaseIr8(vm,Infinity)
+ releaseIr(vm,Infinity)
  if(vm?.dirty)save()
- pendingRecord=null
  drawing=null;placement=null
  if($('draft'))$('draft').innerHTML=''
  markStep()
  cancelAnimationFrame(frame)
- if(typeof endTrace==='function')endTrace()
+ endTrace()
  running=false;vm=null;pressed.clear();clearFaults();faultMarks()
  solverMarks(null);solverAlert=''
  hostStop();stopChips()
  clearTimeout(pulseTimer);hideGuide();clearFault()
- $('counts').innerHTML=icon('box')+countText(parts.length,'composant')+' '+icon('wire')+countText(wires.length,'fil')
+ showCounts()
  stage.querySelector('.pushed')?.classList.remove('pushed')
  $('fault')?.remove()
  controls();state('Prêt');debugDock();lights();updateExampleBar();clock(0);if(tool==='scope')plot()
 }
 function failure(e){
- if(typeof failTrace==='function')failTrace(e)
+ runStep('failure',e)
+ failTrace(e)
  halt()
  state(e.short?'Court-circuit':'Erreur',true)
  if(e.short){
- if(schematic)switchView(false)
- const p=part(e.short)
- $('world').insertAdjacentHTML('beforeend',group(p.x+150,p.y+74,dot(0,0,29,'#e63346')+path('M4-19 -12 2H0L-4 19 13-3H2Z','white',4),'id="fault"'))
+  if(schematic)switchView(false)
+  const p=part(e.short)
+  $('world').insertAdjacentHTML('beforeend',group(p.x+150,p.y+74,dot(0,0,29,'#e63346')+path('M4-19 -12 2H0L-4 19 13-3H2Z','white',4),'id="fault"'))
  }
  diagnose(e)
 }
@@ -72,25 +72,26 @@ function markStep(line,file=isPy()?'main.py':'sketch.ino'){
 function showFrame(){lights(shownLights(io));updateExampleBar();clock(vm.now);updateProbes();watchSolver();hostFrame();faultMarks();sleepFrame()}
 function tick(t,step=false){
  try{
- if(!vm){prepareRun();start=t}
- runTo(Math.max(0,Math.floor(t-start)),step)
- showFrame()
- if(running)frame=requestAnimationFrame(tick)
+  if(!vm){prepareRun();start=t}
+  runTo(Math.max(0,Math.floor(t-start)),step)
+  showFrame()
+  if(running)frame=requestAnimationFrame(tick)
  }catch(e){failure(e)}
 }
 $('run').onclick=()=>{
+ runStep('run')
  $('toast').hidden=true
  enableAudio()
  running=!running
  cancelAnimationFrame(frame)
  hideGuide();clearFault()
  if(running){
- debugResume()
- markStep()
- state('En cours')
- start=performance.now()-(vm?.now||0)
- tick(performance.now())
- if(vm)offerLedHelp()
+  debugResume()
+  markStep()
+  state('En cours')
+  start=performance.now()-(vm?.now||0)
+  tick(performance.now())
+  if(vm)offerLedHelp()
  }else state('En pause')
  controls()
 }
@@ -107,31 +108,31 @@ if(launch){
  try{localStorage.setItem(activeStorage,key);history.replaceState(null,'',location.pathname)}catch{}
 }
 const showRed=location.hash==='#led-s3'
-const adapted8=location.hash.match(/^#adaptation-([a-zA-Z0-9]+)$/)?.[1]
-const useAdapter8=[...adaptedIds8,...fallback8].includes(adapted8)
+const adaptedProjects=location.hash.match(/^#adaptation-([a-zA-Z0-9]+)$/)?.[1]
+const useAdapter=[...adaptedIds,...adapterFallback].includes(adaptedProjects)
 const digitalMux=location.hash==='#comparaison-mux16-numerique'
 const firstTrial=location.hash.match(/^#comparaison-(matrix|meter|gridLed)-initial$/)?.[1]
-const trial=(useAdapter8&&adapted8)||firstTrial|| (digitalMux?'mux16':location.hash.match(/^#(?:essai|comparaison)-([a-zA-Z0-9]+)$/)?.[1])
+const trial=(useAdapter&&adaptedProjects)||firstTrial|| (digitalMux?'mux16':location.hash.match(/^#(?:essai|comparaison)-([a-zA-Z0-9]+)$/)?.[1])
 const testType=Object.hasOwn(catalog,trial)&&Object.hasOwn(pins,trial)?trial:''
-const startHex7=location.hash==='#avr-rouge'
+const startHex=location.hash==='#avr-rouge'
 const compiledExercise=location.hash.match(/^#binaire-(blink|rouge|bouton|inverse|suite|de|diagonale)$/)?.[1]
-const exerciseKey=startHex7?'rouge':compiledExercise||location.hash.match(/^#atelier-([a-z]+)(?:-code|-cablage)?$/)?.[1]
+const exerciseKey=startHex?'rouge':compiledExercise||location.hash.match(/^#atelier-([a-z]+)(?:-code|-cablage)?$/)?.[1]
 const openAtelier=Object.hasOwn(ateliers,exerciseKey)
 const storageKey=viewData?viewKey:openAtelier||testType?projectPrefix+idFor():showRed?projectPrefix+'rouge-s3-v3':launch?exampleKey(launch[0],launch[1]):activeKey()
+// Le projet ouvert par l'adresse devient le projet courant, et l'adresse redevient simple.
+const keepAsCurrent=()=>{try{localStorage.setItem(activeStorage,storageKey);history.replaceState(null,'',location.pathname)}catch{}}
 if(testType||openAtelier){
- const data=validateProject(useAdapter8?(fallback8.includes(adapted8)?crossProject(adapted8):testProject(adapted8)):openAtelier?atelierProject(exerciseKey):location.hash.startsWith('#comparaison-')&&Object.hasOwn(crossTests(),testType)?crossProject(testType,digitalMux,!!firstTrial):testProject(testType))
+ const data=validateProject(useAdapter?(adapterFallback.includes(adaptedProjects)?crossProject(adaptedProjects):testProject(adaptedProjects)):openAtelier?atelierProject(exerciseKey):location.hash.startsWith('#comparaison-')&&Object.hasOwn(crossTests(),testType)?crossProject(testType,digitalMux,!!firstTrial):testProject(testType))
  if(openAtelier&&location.hash.endsWith('-code')){
- data.files[data.activeFile]=data.activeFile.endsWith('.py')?'# Écris ton programme ici\n':'void setup() {\n  // Configure les broches\n}\n\nvoid loop() {\n  // Écris ta boucle\n}\n'
- data.name+=' · à programmer'
+  data.files[data.activeFile]=data.activeFile.endsWith('.py')?'# Écris ton programme ici\n':'void setup() {\n  // Configure les broches\n}\n\nvoid loop() {\n  // Écris ta boucle\n}\n'
+  data.name+=' · à programmer'
  }
  if(openAtelier&&location.hash.endsWith('-cablage')){data.wires=[];data.name+=' · à câbler'}
- if(persist(storageKey,data)){
- try{localStorage.setItem(activeStorage,storageKey);history.replaceState(null,'',location.pathname)}catch{}
- }
+ if(persist(storageKey,data))keepAsCurrent()
 }
 if(showRed){
  if(!readStore(storageKey,null))persist(storageKey,redExample())
- try{localStorage.setItem(activeStorage,storageKey);history.replaceState(null,'',location.pathname)}catch{}
+ keepAsCurrent()
 }
 profiles.forEach(registerProfile)
 // « garde » : champs d'une version plus récente, rendus à l'export. « modeles » : révisions utilisées par ce montage.
@@ -139,6 +140,7 @@ let projectKept=null,revisionNews=[]
 function project(){saveFile();return {format:projectFormat,lab,profiles,name:$('title').value,parts,wires,files,activeFile,enabledLibs,code:code.value,tags:projectTags,status:projectStatus,modeles:usedRevisions(parts),...(projectKept?{garde:projectKept}:{})}}
 // Chaque modification est enregistrée. L'état reste visible dans la barre du bas.
 function save(){
+ if(trialRun)return
  if(viewOnly){if(viewGuard()){halt();render()}return}
  if(saveBlocked)return keepDraft()
  const data=project()
@@ -146,7 +148,7 @@ function save(){
  try{localStorage.setItem(storageKey,JSON.stringify(data));savedOk(data.savedAt)}
  catch{savedFail()}
 }
-function changed(){viewGuard();if(lab.contacts&&typeof contactPrune==='function')contactPrune();halt();render();probeOptions();save();lastResult='';updateReading({})}
+function changed(){viewGuard();if(lab.contacts)contactPrune();halt();render();probeOptions();save();lastResult='';updateReading({})}
 function mobileView(id){
  $('toast').hidden=true
  document.body.classList.toggle('showCode',id==='edit')
@@ -164,11 +166,8 @@ function focusCode(){
  $('expand').title=document.body.classList.contains('focusCode')?'Retour au montage':'Agrandir le code'
 }
 // Sur tablette, le panneau s'ouvre à côté du montage ; toucher à nouveau son onglet le referme.
-for(let id of ['work','components','edit'])$(id).onclick=()=>mobileView(id!=='work'&&$(id).classList.contains('active')&&$('canvas').offsetWidth?'work':id)
-for(const [id,plan] of [['work',false],['schemaTab',true]]){
- const before=$(id).onclick
- $(id).onclick=()=>{if($('schemaTab').offsetWidth&&schematic!==plan)switchView(plan);before?before():mobileView('work');markTabs()}
-}
+for(const id of ['components','edit'])$(id).onclick=()=>mobileView($(id).classList.contains('active')&&$('canvas').offsetWidth?'work':id)
+for(const [id,plan] of [['work',false],['schemaTab',true]])$(id).onclick=()=>{if($('schemaTab').offsetWidth&&schematic!==plan)switchView(plan);mobileView('work');markTabs()}
 $('expand').onclick=focusCode
 $('program').onclick=()=>code.focus()
 $('select').onclick=()=>setMode('select')
@@ -209,18 +208,18 @@ function download(blob,ext,stem){
 }
 function picture(){
  if(!stage.clientWidth){
- document.body.classList.remove('focusCode');mobileView('work');adjust()
+  document.body.classList.remove('focusCode');mobileView('work');adjust()
  }
  
  const svg=stage.cloneNode(true)
  svg.setAttribute('width',stage.clientWidth);svg.setAttribute('height',stage.clientHeight)
  const img=new Image()
  img.onload=()=>{
- let c=document.createElement('canvas'),ctx=c.getContext('2d')
- c.width=img.width*2;c.height=img.height*2
- ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,c.width,c.height)
- ctx.drawImage(img,0,0,c.width,c.height)
- c.toBlob(blob=>download(blob,'png'))
+  let c=document.createElement('canvas'),ctx=c.getContext('2d')
+  c.width=img.width*2;c.height=img.height*2
+  ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,c.width,c.height)
+  ctx.drawImage(img,0,0,c.width,c.height)
+  c.toBlob(blob=>download(blob,'png'))
  }
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))
 }
@@ -251,30 +250,30 @@ window.onkeydown=e=>{
  if($('popup')?.open)return
  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();$('run').click();return}
  if(e.key==='Escape'){
- if(rotation){cancelRotation();return}
- pendingTap=null;clearGroup()
- drawing=null;selected='';planStart='';planNet='';$('menu').hidden=true;document.body.classList.remove('focusCode')
- mobileView('work');render();return
+  if(rotation){cancelRotation();return}
+  pendingTap=null;clearGroup()
+  drawing=null;selected='';planStart='';planNet='';$('menu').hidden=true;document.body.classList.remove('focusCode')
+  mobileView('work');render();return
  }
  if(e.target.matches('input,textarea,select')||e.defaultPrevented)return
  let cmd=e.metaKey||e.ctrlKey
  if(e.key==='/'||cmd&&e.key==='f'){
- e.preventDefault()
- if(innerWidth<=1010)mobileView('components')
- document.body.classList.remove('hideLib','focusCode')
- $('search').focus()
+  e.preventDefault()
+  if(innerWidth<=1010)mobileView('components')
+  document.body.classList.remove('hideLib','focusCode')
+  $('search').focus()
  }
  if(e.key===' '&&!e.target.closest('button')){space=true;e.preventDefault()}
  if(!cmd&&!e.altKey&&['f','g','+','=','-','?'].includes(e.key.toLowerCase())){
- e.preventDefault()
- const k=e.key.toLowerCase()
- if(k==='?')workshop()
- else $(({f:'fit',g:'grid','+':'in','=':'in','-':'out'})[k]).click()
+  e.preventDefault()
+  const k=e.key.toLowerCase()
+  if(k==='?')workshop()
+  else $(({f:'fit',g:'grid','+':'in','=':'in','-':'out'})[k]).click()
  }
  if(e.altKey&&e.key==='Enter'){
- e.preventDefault()
- if(document.fullscreenElement)document.exitFullscreen()
- else document.documentElement.requestFullscreen?.().catch(()=>toast('Plein écran indisponible.'))
+  e.preventDefault()
+  if(document.fullscreenElement)document.exitFullscreen()
+  else document.documentElement.requestFullscreen?.().catch(()=>toast('Plein écran indisponible.'))
  }
  if(e.key==='v')setMode('select')
  if(schematic&&e.key.startsWith('Arrow')&&!cmd){if(planNudge(e))e.preventDefault();return}
@@ -288,8 +287,8 @@ window.onkeydown=e=>{
  if(cmd&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
  if(cmd&&['+','=','-','0'].includes(e.key)){e.preventDefault();$(e.key==='0'?'fit':e.key==='-'?'out':'in').click()}
  if(/^[1-9]$/.test(e.key)){
- if(drawing)chooseColor(Number(e.key)-1)
- else if(selected.startsWith('w')){remember();wires[+selected.slice(1)][2]=Number(e.key)-1;changed()}
+  if(drawing)chooseColor(Number(e.key)-1)
+  else if(selected.startsWith('w')){remember();wires[+selected.slice(1)][2]=Number(e.key)-1;changed()}
  }
 }
 window.onkeyup=e=>{if(e.key===' ')space=false}
@@ -297,20 +296,20 @@ window.onblur=()=>{space=false;pressed.clear()}
 try{
  let stored=viewData||JSON.parse(localStorage.getItem(storageKey))
  if(stored){
- // Ancien format : une version d'avant la mise à niveau reste dans « Versions et modèles ».
- const level=migrateProject(stored)
- if(!viewData&&level.log.some(e=>e.what!=='Ajouté'))persist('ocs-history-'+storageKey,[{label:'Avant la mise à niveau · format '+level.from,data:stored},...readStore('ocs-history-'+storageKey,[])])
- stored=level.data
- revisionNews=revisionChanges(stored.modeles)
- projectKept=stored.garde||null
- lab=stored.lab||{}
- for(const d of stored.profiles||[])if(!models.includes(d.type)){registerProfile(d);profiles.push(d)}
- parts=stored.parts;wires=stored.wires;files=stored.files||{...files,'sketch.ino':stored.code};activeFile=stored.activeFile||'sketch.ino';enabledLibs=stored.enabledLibs||enabledLibs;code.value=files[activeFile];$('title').value=stored.name
- projectTags=cleanTags(stored.tags);projectStatus=projectStates.some(s=>s[0]===stored.status)?stored.status:''
+  // Ancien format : une version d'avant la mise à niveau reste dans « Versions et modèles ».
+  const level=migrateProject(stored)
+  if(!viewData&&level.log.some(e=>e.what!=='Ajouté'))persist('ocs-history-'+storageKey,[{label:'Avant la mise à niveau · format '+level.from,data:stored},...readStore('ocs-history-'+storageKey,[])])
+  stored=level.data
+  revisionNews=revisionChanges(stored.modeles)
+  projectKept=stored.garde||null
+  lab=stored.lab||{}
+  for(const d of stored.profiles||[])if(!models.includes(d.type)){registerProfile(d);profiles.push(d)}
+  parts=stored.parts;wires=stored.wires;files=stored.files||{...files,'sketch.ino':stored.code};activeFile=stored.activeFile||'sketch.ino';enabledLibs=stored.enabledLibs||enabledLibs;code.value=files[activeFile];$('title').value=stored.name
+  projectTags=cleanTags(stored.tags);projectStatus=projectStates.some(s=>s[0]===stored.status)?stored.status:''
  }else{
- // Premier accès ou nouveau projet : canevas vide, aucun exemple chargé.
- const blank=blankProject()
- parts=blank.parts;wires=blank.wires;files=blank.files;activeFile=blank.activeFile;code.value=files[activeFile];$('title').value=blank.name
+  // Premier accès ou nouveau projet : canevas vide, aucun exemple chargé.
+  const blank=blankProject()
+  parts=blank.parts;wires=blank.wires;files=blank.files;activeFile=blank.activeFile;code.value=files[activeFile];$('title').value=blank.name
  }
 }catch{}
 installSelection()
@@ -321,7 +320,7 @@ if((openAtelier||testType||lab.origin&&!readStore(layoutKey,{})[storageKey])&&pa
 diagnosticTools();programs();installProjects();initWorkshop();initExampleBar();installExercises()
 // Points 95 à 99 : lecteur d'écran, cibles au doigt, animations réduites, fluidité, disposition retrouvée.
 installReader();installTouch();installPlan();installMotion();installFluidity()
-installWorkspace(!viewData&&!launch&&!openAtelier&&!testType&&!showRed&&!startHex7)
+installWorkspace(!viewData&&!launch&&!openAtelier&&!testType&&!showRed&&!startHex)
 if(viewData)installView(viewAsked)
 else{
  offerLedHelp()
@@ -331,7 +330,7 @@ else{
  installHomeTip()
 }
 if(showRed)requestAnimationFrame(()=>{if(innerWidth>1010&&stage.clientHeight<700)zoomBy(1.25);pulse();clearTimeout(pulseTimer);pulseTimer=setTimeout(trialEnd,3000)})
-if(startHex7){firmwarePanel();$('demoHex').click()}
+if(startHex){firmwarePanel();$('demoHex').click()}
 else if(compiledExercise&&openAtelier)firmwarePanel(compiledExercise)
 if(location.hash==='#brochages')pinGuide()
 if(location.hash==='#nouveau'){

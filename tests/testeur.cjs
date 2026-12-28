@@ -3,17 +3,13 @@ const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
 const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { ordre,jouer,projetOuvert }=require('./charger.cjs')
 const root=join(__dirname,'..'),read=n=>readFileSync(join(root,n),'utf8')
-const base=eval(read('tests/references.cjs').match(/const files=(\[.*?\])/)[1])
-const order=[...read('index.html').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set([...base,'version','projects','home','autosave','selection','circuit-read','electric-lab','formats','wiring','board-notes','net-examples','ble-examples','air-examples','tft-examples','pi5-projects','esp32-projects','memory-examples'])
-const source=order.filter(n=>wanted.has(n)).map(n=>read('js/'+n+'.js')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
 const said=[]
-runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastLog,lastPress,running=false,firmware7=null;const escapeText=s=>s,pressed=new Set(),testButton=()=>parts.find(p=>p.type==='button'),testLED=()=>part('D'),storageKey='essai',$=()=>null,save=()=>{},remember=()=>{},changed=()=>{};saveFile=()=>{files[activeFile]=code.value};(${verify.toString()})()`,{assert,console,said,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:t=>said.push(t),setTimeout,clearTimeout,TextEncoder,structuredClone,navigator:{userAgent:'Essai'}})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','electric-lab','wiring','board-notes'],donnees:{said},plus:{toast:t=>said.push(t),remember(){},changed(){}},decor:projetOuvert,lance:false})
 // Atelier : chaque commande a une place, une seule, et les plus utiles sont en haut.
 {
- const names=order.map(n=>[n,read('js/'+n+'.js')]),made=names.flatMap(([,s])=>[...s.matchAll(/register\('([^']+)','([^']+)'/g)].map(([,group,title])=>({group,title,help:''})))
+ const names=ordre.map(n=>[n,read('js/'+n+'.js')]),made=names.flatMap(([,s])=>[...s.matchAll(/register\('([^']+)','([^']+)'/g)].map(([,group,title])=>({group,title,help:''})))
  const c={list:made};runInNewContext("const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');"+read('js/workshop-order.js')+';this.all=orderedActions(list);this.names=workshopOrder;this.find=q=>findActions(list,q).map(x=>x.action.title);this.extra=orderedActions([...list,{group:"Montage",title:"Nouvel outil"},{group:"Autre",title:"À part"}])',c)
  const titles=[...c.names].flatMap(([,t])=>[...t]),known=new Set(made.map(m=>m.title))
  assert.equal(new Set(titles).size,titles.length,'une commande est rangée deux fois')

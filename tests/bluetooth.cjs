@@ -1,14 +1,7 @@
 // Exécuter avec node tests/bluetooth.cjs. Bluetooth LE simulé : annonces, recherche, services, notifications, téléphone et MicroPython.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','net-examples','ble-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance,TextEncoder}).catch(e=>{console.error(e);process.exit(1)})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['net-examples','ble-examples']})
 
 async function checks(){
  let count=0
@@ -17,7 +10,7 @@ async function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...others.map((source,i)=>({id:'BCD'[i],type:types[i]||'c3',x:400*(i+1),y:0,rot:0,enabled:true,source,...(python?{python:true}:{})}))]
   wires=[];lab=ble?{net:cleanNet({ble})}:{}
   files=python?{'main.py':sketch,'sketch.ino':''}:{'sketch.ino':sketch,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const lit=id=>(io.lights()[id]||0)>.05
@@ -307,7 +300,7 @@ void loop(){if(SerialBT.available()){String s=SerialBT.readStringUntil('\\n');Se
   phoneUnpair(lan,vm.now);advance(100);assert.equal(lines().at(-1),'ferme')
  })
  await group('Exemples de la galerie : ils tournent en C++ et en MicroPython',()=>{
-  const open=(id,py)=>{const d=validateProject(JSON.parse(JSON.stringify(bleExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
+  const open=(id,py)=>{const d=validateProject(JSON.parse(JSON.stringify(bleExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
   for(const py of [false,true]){
    open('ble-lampe',py);advance(600);const lan=io.lan,p=phoneOf(lan)
    phoneScan(lan,vm.now);advance(300);const f=[...p.found.values()][0];assert.equal(f.name,'Lampe atelier');phoneConnect(lan,f.mac,vm.now);advance(800)

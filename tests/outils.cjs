@@ -1,37 +1,29 @@
 // Exécution hors ligne, aucune dépendance externe.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
-const rows=runInNewContext(source+`
-let code={},vm,io,lastSample,lastLog,samples,lastPress
-const pressed=new Set(),toast=()=>{},testButton=()=>part('B')
-(${verify.toString()})()
-`.replace('\n(function','\n;(function'),{assert,console})
+const { jouer }=require('./charger.cjs')
+const rows=jouer(verify)
 function verify(){
  const rows=[]
  function load(data){
- vm=null;pressed.clear()
- ;({parts,wires,files,activeFile,lab}=validateProject(data))
- code.value=files[activeFile]
- prepareRun()
+  vm=null;pressed.clear()
+  ;({parts,wires,files,activeFile,lab}=validateProject(data))
+  code.value=files[activeFile]
+  prepareRun()
  }
  function advance(ms){const end=vm.now+ms;while(vm.now<end)runTo(end,false)}
  let groundCount=0
  for(const [t,list] of Object.entries(pins)){
- if(!exchangeTypes[t])continue
- for(const pin of list.filter(k=>/^(?:GND|AGND|VSS)(?:\.|$)/.test(exchangePin(t,k))))for(const rot of [0,90,180,270]){
- const project=testProject(t),target=project.parts.find(p=>p.type===t)
- target.rot=rot
- const ref=target.id+':'+pin.id
- project.parts.push({type:'ground',id:'testG',x:600,y:600})
- project.wires=[[ref,'testG:GND',1,[]]]
- const data=fromDiagram(diagramData(validateProject(project),false))
- assert(data.wires.some(w=>w.includes(ref)),t+' '+ref+' '+rot)
- groundCount++
- }
+  if(!exchangeTypes[t])continue
+  for(const pin of list.filter(k=>/^(?:GND|AGND|VSS)(?:\.|$)/.test(exchangePin(t,k))))for(const rot of [0,90,180,270]){
+   const project=testProject(t),target=project.parts.find(p=>p.type===t)
+   target.rot=rot
+   const ref=target.id+':'+pin.id
+   project.parts.push({type:'ground',id:'testG',x:600,y:600})
+   project.wires=[[ref,'testG:GND',1,[]]]
+   const data=fromDiagram(diagramData(validateProject(project),false))
+   assert(data.wires.some(w=>w.includes(ref)),t+' '+ref+' '+rot)
+   groundCount++
+  }
  }
  console.log(groundCount+' retours de masse testés après rotation et réimport')
  const setup=(source,options={})=>{const data=testProject('uno');data.lab=options;data.files['sketch.ino']=source;load(data)}

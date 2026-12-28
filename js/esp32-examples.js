@@ -124,22 +124,22 @@ function exampleProject(n,mode='demo'){
  const cpu=basic?{id:'cpu',type:'s3',x:306,y:55}:{id:'cpu',type:'esp38',x:220,y:490,rot:270}
  let items=[cpu],links
  if(basic){
- items.push({id:'B',type:'button',rowContacts:true,x:115,y:151},{id:'D',type:'led',anodeRight:true,color:'#13d4e5',x:126,y:429},{id:'R',type:'res',x:185,y:309,value:220,rot:90})
- links=[
- ['cpu:l3','B:4',2,[]],['cpu:r0','B:1',1,[]],
- ['cpu:l7','R:1',2,[[185,231]]],['R:2','D:A',0,[[185,445]]],
- ['D:K','cpu:l21',1,[[110,483]]]]
+  items.push({id:'B',type:'button',rowContacts:true,x:115,y:151},{id:'D',type:'led',anodeRight:true,color:'#13d4e5',x:126,y:429},{id:'R',type:'res',x:185,y:309,value:220,rot:90})
+  links=[
+   ['cpu:l3','B:4',2,[]],['cpu:r0','B:1',1,[]],
+   ['cpu:l7','R:1',2,[[185,231]]],['R:2','D:A',0,[[185,445]]],
+   ['D:K','cpu:l21',1,[[110,483]]]]
  }else{
- items.push({id:'sensor',type:'dht',x:42,y:95,temperature:20,humidity:55},{id:'D',type:'led',color:'#f3262c',anodeRight:true,x:506,y:236},{id:'R',type:'res',x:522,y:335,value:220,rot:90})
- links=[
- ['sensor:VCC','cpu:t18',0,[[78,265],[182,265],[182,150]]],
- ['sensor:DATA','cpu:t8',2,[[94,320]]],
- ['sensor:GND','cpu:t5',1,[[126,371]]],
- ['cpu:b3','R:2',0,[[522,405]]],['R:1','D:A',0,[]],['D:K','cpu:b12',1,[]]]
+  items.push({id:'sensor',type:'dht',x:42,y:95,temperature:20,humidity:55},{id:'D',type:'led',color:'#f3262c',anodeRight:true,x:506,y:236},{id:'R',type:'res',x:522,y:335,value:220,rot:90})
+  links=[
+   ['sensor:VCC','cpu:t18',0,[[78,265],[182,265],[182,150]]],
+   ['sensor:DATA','cpu:t8',2,[[94,320]]],
+   ['sensor:GND','cpu:t5',1,[[126,371]]],
+   ['cpu:b3','R:2',0,[[522,405]]],['R:1','D:A',0,[]],['D:K','cpu:b12',1,[]]]
  }
  let src=lessonCodes[n]
  if(mode==='fill'){
- src=basic?src.replace('Pin(15','Pin(____').replace('Pin(4','Pin(____'):`from machine import Pin
+  src=basic?src.replace('Pin(15','Pin(____').replace('Pin(4','Pin(____'):`from machine import Pin
 from time import sleep
 import ____
 
@@ -174,14 +174,14 @@ function startExample(n,mode){
 }
 function examplesMenu(){
  panel('Exemples à compléter',action('openUno','Arduino Uno · sept montages et relevé du dé','book','primary')+'<h3>ESP32 · MicroPython et Arduino</h3>'+note('Chaque exemple commence en MicroPython. Pour l’essayer en Arduino, choisis le langage au bas de l’éditeur. Les fichiers sont indépendants.')+
- lessonNames.map((name,i)=>`<section class="lessonChoice"><h3>${i===0||i===3?'ESP32-S3':'DevKitC V4'} · ${name}</h3>${pair(action('openExample'+i,'Essayer','play','primary'),...(i<2?[action('fillExample'+i,'Compléter','code'),action('wireExample'+i,'Câbler','wire')]:[]))}</section>`).join('')+
- action('allExamples','Tous les exemples','book')+action('leaveExamples','Mes autres projets','box'),true)
+  lessonNames.map((name,i)=>`<section class="lessonChoice"><h3>${i===0||i===3?'ESP32-S3':'DevKitC V4'} · ${name}</h3>${pair(action('openExample'+i,'Essayer','play','primary'),...(i<2?[action('fillExample'+i,'Compléter','code'),action('wireExample'+i,'Câbler','wire')]:[]))}</section>`).join('')+
+  action('allExamples','Tous les exemples','book')+action('leaveExamples','Mes autres projets','box'),true)
  for(let i=0;i<4;i++){
- $('openExample'+i).onclick=()=>startExample(i,'demo')
- if(i<2){
- $('fillExample'+i).onclick=()=>startExample(i,'fill')
- $('wireExample'+i).onclick=()=>startExample(i,'wire')
- }
+  $('openExample'+i).onclick=()=>startExample(i,'demo')
+  if(i<2){
+   $('fillExample'+i).onclick=()=>startExample(i,'fill')
+   $('wireExample'+i).onclick=()=>startExample(i,'wire')
+  }
  }
  $('openUno').onclick=()=>window.open('Exemples-Uno.html','_blank','noopener')
  $('allExamples').onclick=exampleGallery
@@ -200,37 +200,37 @@ function initExampleBar(){
  const narrow=innerWidth<=660||$('canvas').clientHeight<600
  $('canvas').insertAdjacentHTML('beforeend',`<section id="exampleBar"><div>${sensor?action('barTune','Réglages'):''}<strong>${lessonNames[n]}</strong>${action('exampleHelp','Aide','code')}</div>${sensor?`<div id="temps">${steps.map((t,i)=>action('preset'+i,t+'°')).join('')}${action('barFault','Panne','bolt')}</div><div id="barSliders"${narrow?' hidden':''}><label>Température <input type="range" min="-40" max="80" step="0.1" id="barTemp" value="${sensor.temperature}"><output id="tempOut"></output></label><label>Humidité <input type="range" min="0" max="100" step="0.1" id="barHum" value="${sensor.humidity}"><output id="humOut"></output></label></div>`:''}<div id="barMessage" role="status"></div></section>`)
  $('exampleHelp').onclick=()=>{
- const answer=isPy()?lessonCodes[n]:lessonArduino(n),target=isPy()?'main.py':'sketch.ino'
- panel(isPy()?'Aide MicroPython':'Aide Arduino',note('Le programme complet peut remplacer ton fichier. La version actuelle est sauvegardée avant.')+'<pre>'+esc(answer)+'</pre>'+action('loadFull','Charger ce programme','code','primary'))
- $('loadFull').onclick=()=>{
- if(!checkpoint('Avant le programme complet'))return
- if(activeFile!==target)switchFile(target)
- code.value=answer;code.dispatchEvent(new Event('input'));closePanel();openTool('program')
- }
+  const answer=isPy()?lessonCodes[n]:lessonArduino(n),target=isPy()?'main.py':'sketch.ino'
+  panel(isPy()?'Aide MicroPython':'Aide Arduino',note('Le programme complet peut remplacer ton fichier. La version actuelle est sauvegardée avant.')+'<pre>'+esc(answer)+'</pre>'+action('loadFull','Charger ce programme','code','primary'))
+  $('loadFull').onclick=()=>{
+   if(!checkpoint('Avant le programme complet'))return
+   if(activeFile!==target)switchFile(target)
+   code.value=answer;code.dispatchEvent(new Event('input'));closePanel();openTool('program')
+  }
  }
  if(sensor){
- $('barTune').classList.toggle('chosen',!$('barSliders').hidden)
- $('barTune').onclick=()=>{
- $('barSliders').hidden=!$('barSliders').hidden
- $('barTune').classList.toggle('chosen',!$('barSliders').hidden)
- adjust()
- }
- const change=()=>{
- const sensor=part('sensor');if(!sensor)return
- sensor.temperature=+val('barTemp');sensor.humidity=+val('barHum');save()
- updateExampleBar()
- }
- $('barTemp').oninput=$('barHum').oninput=change
- steps.forEach((v,i)=>$('preset'+i).onclick=()=>{
- $('barTemp').value=v;change()
- if(!running)$('run').click()
- })
- $('barFault').onclick=()=>{
- const sensor=part('sensor');if(!sensor)return
- sensor.unplugged=!sensor.unplugged
- $('barFault').classList.toggle('failed',!!sensor.unplugged)
- $('barFault').querySelector('span').textContent=sensor.unplugged?'Rétablir':'Panne'
- }
+  $('barTune').classList.toggle('chosen',!$('barSliders').hidden)
+  $('barTune').onclick=()=>{
+   $('barSliders').hidden=!$('barSliders').hidden
+   $('barTune').classList.toggle('chosen',!$('barSliders').hidden)
+   adjust()
+  }
+  const change=()=>{
+   const sensor=part('sensor');if(!sensor)return
+   sensor.temperature=+val('barTemp');sensor.humidity=+val('barHum');save()
+   updateExampleBar()
+  }
+  $('barTemp').oninput=$('barHum').oninput=change
+  steps.forEach((v,i)=>$('preset'+i).onclick=()=>{
+   $('barTemp').value=v;change()
+   if(!running)$('run').click()
+  })
+  $('barFault').onclick=()=>{
+   const sensor=part('sensor');if(!sensor)return
+   sensor.unplugged=!sensor.unplugged
+   $('barFault').classList.toggle('failed',!!sensor.unplugged)
+   $('barFault').querySelector('span').textContent=sensor.unplugged?'Rétablir':'Panne'
+  }
  }
  updateExampleBar()
  // Le cadrage du canevas tient compte de la barre qui vient d'apparaître.
@@ -240,11 +240,11 @@ function updateExampleBar(){
  if(!$('barMessage'))return
  const sensor=part('sensor')
  if(sensor&&$('tempOut')){
- $('barFault').classList.toggle('failed',!!sensor.unplugged)
- const buttonLabel=sensor.unplugged?'Rétablir':'Panne'
- if($('barFault').querySelector('span').textContent!==buttonLabel)$('barFault').querySelector('span').textContent=buttonLabel
- $('tempOut').textContent=sensor.temperature+' °C';$('humOut').textContent=sensor.humidity+' %'
- $('barTemp').value=sensor.temperature;$('barHum').value=sensor.humidity
+  $('barFault').classList.toggle('failed',!!sensor.unplugged)
+  const buttonLabel=sensor.unplugged?'Rétablir':'Panne'
+  if($('barFault').querySelector('span').textContent!==buttonLabel)$('barFault').querySelector('span').textContent=buttonLabel
+  $('tempOut').textContent=sensor.temperature+' °C';$('humOut').textContent=sensor.humidity+' %'
+  $('barTemp').value=sensor.temperature;$('barHum').value=sensor.humidity
  }
  const msg=vm?(sensor?(vm.log.at(-1)?.text?.includes('Erreur')?'Erreur DHT22 · nouvelle tentative dans 2 s':vm.measurement?vm.measurement.temp.toFixed(1)+' °C  ·  '+(vm.measurement.temp*1.8+32).toFixed(1)+' °F  ·  '+vm.measurement.hum.toFixed(1)+' %  ·  LED '+(io.lights().D>0?'allumée':'éteinte'):'Première lecture dans 2 secondes…'):'GPIO4  ·  '+(io.read(4)>1.65?'1 · relâché':'0 · appuyé')+'     →     GPIO15  ·  '+(io.read(15)>1.65?'1':'0')):sensor?'Lance la simulation puis choisis une température.':'Clique sur Tester le bouton ou maintiens B.'
  if($('barMessage').textContent!==msg)$('barMessage').textContent=msg

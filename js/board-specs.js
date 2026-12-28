@@ -36,7 +36,7 @@ const pwmPins={bone:beaglePwm,green:beaglePwm}
 const analogPins={bone:new Set(beagleP9.map((fn,i)=>/^AIN\d$/.test(fn)?901+i:0).filter(Boolean))}
 analogPins.green=analogPins.bone
 const analogMax={bone:1.8,green:1.8}
-const boardNames9={bone:beagleNames,green:beagleNames}
+const boardConstants={bone:beagleNames,green:beagleNames}
 
 // Noms A0, A1… et LED intégrée : définitions du cœur Arduino pour ESP32 et pour Pico (21 décembre 2026).
 const suite=(a,n)=>Array.from({length:n},(_,i)=>a+i)

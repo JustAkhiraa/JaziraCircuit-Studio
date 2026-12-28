@@ -23,7 +23,7 @@ const netTexts=new Set('SSID psk BSSIDstr macAddress getHostname softAPSSID soft
 const netIps=new Set('localIP gatewayIP subnetMask dnsIP broadcastIP networkID softAPIP softAPBroadcastIP remoteIP queryHost'.split(' '))
 const netBools=new Set('isListening overflow isConnected connected hasArg hasHeader hasClient authenticate subscribe publish unsubscribe loop config softAP softAPConfig softAPdisconnect disconnect reconnect getAutoReconnect setAutoReconnect getSleep hostByName setHostname eraseAP'.split(' '))
 function netType(cls,op,args){
- if(typeof kit!=='undefined'&&Object.hasOwn(kit,cls))return kitType(cls,op)
+ if(Object.hasOwn(kit,cls))return kitType(cls,op)
  if(cls==='BLEDevice'||bleTypes[cls])return bleType(cls,op,args)
  if(airIs(cls))return airType(cls,op,args)
  if(thHelpers.has(cls))return cppTypes.bool
@@ -49,7 +49,7 @@ function netType(cls,op,args){
 // ── Temps et liaison avec la machine ───────────────────────────────────
 const netClock=vm=>Math.max(vm.now,vm.wake)
 function lanOf(vm){return vm.port.lan??=newLan()}
-const netOwner=vm=>vm.port.owner||(typeof controller==='function'&&controller()?.id)||'carte'
+const netOwner=vm=>vm.port.owner||(controller()?.id)||'carte'
 function netCheck(vm){
  const type=vm.model||''
  if(type&&!wifiBoards.has(type))throw Error('Cette carte n’a pas de Wi-Fi. Choisis un ESP32 ou un Raspberry Pi Pico W.')
@@ -101,7 +101,7 @@ class NetObject{
  toJSON(){return this.cls}
 }
 function netNew(cls,args=[]){
- if(typeof kit!=='undefined'&&Object.hasOwn(kit,cls)){
+ if(Object.hasOwn(kit,cls)){
   const o=new NetObject(cls,kit[cls].make(args))
   for(const k of kit[cls].shown||[])Object.defineProperty(o,k,{get:()=>o.s[k]})
   return o
@@ -303,7 +303,7 @@ const structuredCopy=v=>Array.isArray(v)?v.map(structuredCopy):v&&typeof v==='ob
 function* netMethod(vm,o,op,args,ts){
  if(o?.get&&!o.net)o=o.get()
  if(!o?.net)throw Error('Cet objet est vide : '+op+'() est impossible.')
- if(typeof kit!=='undefined'&&Object.hasOwn(kit,o.cls))return yield* kitRun(vm,o,op,args,ts)
+ if(Object.hasOwn(kit,o.cls))return yield* kitRun(vm,o,op,args,ts)
  if(o.cls==='HardwareSerial'||o.cls==='SoftwareSerial')return yield* serialMethod(vm,o.s,op,args,o)
  if(o.cls==='Servo')return servoMethod(vm,o.s,op,args)
  if(o.cls==='ESP32PWM')return pwmMethod(vm,o.s,op,args)
@@ -320,8 +320,9 @@ function* netMethod(vm,o,op,args,ts){
  const run={WiFiClient:clientMethod,WiFiClientSecure:clientMethod,WiFiServer:serverMethod,WiFiUDP:udpMethod,HTTPClient:httpMethod,WebServer:webMethod,PubSubClient:mqttMethod,NTPClient:ntpMethod,WebSocketsClient:wsClientMethod,WebSocketsServer:wsServerMethod}[o.cls]||asyncMethod
  return yield* run(vm,o.s,op,args,o)
 }
-const unknownNet=(cls,op)=>{throw Error(cls+' n’a pas de fonction '+op+'() dans le studio.')}
 
+// Ce que write(a, b) et print(a) envoient : un octet, un tableau (b octets au plus) ou un texte.
+const netSent=(a,b)=>typeof a==='number'?String.fromCharCode(a&255):Array.isArray(a)?netStr(b!=null?a.slice(0,b):a):netStr(a)
 function* clientMethod(vm,s,op,args,o){
  const lan=lanOf(vm),t=netClock(vm),[a,b,c]=args,conn=s.conn
  const readUntil=function*(stop){ // Lecture qui attend au plus le délai du flux.
@@ -339,7 +340,7 @@ function* clientMethod(vm,s,op,args,o){
   }
   case 'connected':return +!!(conn&&(!conn.ended(s.side,t)||conn.size(s.side,t)>0))
   case 'available':return conn?conn.size(s.side,t):0
-  case 'write':case 'print':{const text=typeof a==='number'?String.fromCharCode(a&255):Array.isArray(a)?netStr(b!=null?a.slice(0,b):a):netStr(a);return conn?.send(s.side,text,t)?text.length:0}
+  case 'write':case 'print':{const text=netSent(a,b);return conn?.send(s.side,text,t)?text.length:0}
   case 'read':
    if(Array.isArray(a)){const x=conn?.take(s.side,t,Math.min(a.length,+b||a.length))||'';for(let i=0;i<x.length;i++)a[i]=x.charCodeAt(i);return x.length||-1}
    {const x=conn?.take(s.side,t,1);return x?x.charCodeAt(0):-1}
@@ -364,7 +365,7 @@ function* clientMethod(vm,s,op,args,o){
   case 'localIP':return netStation(vm).ip
   case 'fd':return conn?conn.id:-1
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 function* serverMethod(vm,s,op,args,o){
  const lan=lanOf(vm),key=netOwner(vm)+':'+s.port
@@ -375,7 +376,7 @@ function* serverMethod(vm,s,op,args,o){
   case 'end':case 'stop':case 'close':lan.listeners.delete(key);s.open=false;return 0
   case 'setNoDelay':case 'setTimeout':return 0
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 function* udpMethod(vm,s,op,args,o){
  const lan=lanOf(vm),t=netClock(vm),me=netOwner(vm),[a,b]=args
@@ -383,7 +384,7 @@ function* udpMethod(vm,s,op,args,o){
   case 'begin':case 'beginMulticast':s.port=typeof a==='number'?a:+b;s.box={owner:me,queue:[]};lan.udp.set(me+':'+s.port,s.box);return +(netStation(vm).phase==='linked'||!!netStation(vm).soft)
   case 'beginPacket':s.out=a==null?{...s.reply,text:''}:{host:netStr(a),port:+b,text:''};return +!!s.out.host
   case 'beginMulticastPacket':s.out={host:'224.0.0.1',port:s.port,text:''};return 1
-  case 'write':case 'print':{if(!s.out)return 0;const text=typeof a==='number'?String.fromCharCode(a&255):Array.isArray(a)?netStr(b!=null?a.slice(0,b):a):netStr(a);s.out.text+=text;return text.length}
+  case 'write':case 'print':{if(!s.out)return 0;const text=netSent(a,b);s.out.text+=text;return text.length}
   case 'endPacket':{const p=s.out;s.out=null;return p?+udpSend(lan,me,p.host,p.port,p.text,t,s.port):0}
   case 'parsePacket':{const q=s.box?.queue;if(!q?.length||q[0].t>t)return 0;s.packet=q.shift();s.reply={host:s.packet.ip,port:s.packet.port};return s.packet.data.length}
   case 'available':return s.packet?.data.length||0
@@ -398,7 +399,7 @@ function* udpMethod(vm,s,op,args,o){
   case 'stop':lan.udp.delete(me+':'+s.port);s.box=null;return 0
   case 'flush':case 'clear':s.packet=null;return 0
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── HTTPClient ─────────────────────────────────────────────────────────
@@ -500,7 +501,7 @@ function* httpMethod(vm,s,op,args,o){
   case 'errorToString':return httpErrors[a]||''
   case 'useHTTP10':case 'setAcceptEncoding':return 0
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── WebServer : la carte répond aux navigateurs et aux autres cartes ───
@@ -607,7 +608,7 @@ function* webMethod(vm,s,op,args,o){
   case 'urlDecode':return httpDecode(netStr(a))
   case 'responseCodeToString':return httpText[a]||''
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 
 // ── PubSubClient : MQTT ────────────────────────────────────────────────
@@ -678,5 +679,5 @@ function* mqttMethod(vm,s,op,args,o){
    return +up()
   }
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }

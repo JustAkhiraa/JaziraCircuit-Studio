@@ -7,17 +7,16 @@ import {createHash} from 'node:crypto'
 import {join,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import vm from 'node:vm'
+import {createRequire} from 'node:module'
+const {jouer}=createRequire(import.meta.url)('../tests/charger.cjs')
 const root=join(dirname(fileURLToPath(import.meta.url)),'..'),file=join(root,'js','model-versions.js')
 export function modelStates(){
- const list=readFileSync(join(root,'tests','accueil.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
- const source=['version',...list,'formats'].map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
- const store={getItem:()=>null,setItem(){},removeItem(){},length:0,key:()=>null}
- const read=`;JSON.stringify(Object.fromEntries(Object.keys(catalog).filter(t=>pins[t]).map(t=>[t,{
+ const read=`JSON.stringify(Object.fromEntries(Object.keys(catalog).filter(t=>pins[t]).map(t=>[t,{
   name:catalog[t].name,box:catalog[t].box||'',ref:exchangeTypes[t]||'',ranges:ranges[t]||[],support:t==='jonction'?'':fixtureSupport(t),
   pins:pins[t].map(p=>[p.id,p.name||'',p.num??null,p.net||'',p.label||'',p.port||'',p.x,p.y]),
   specs:[wirePins,spiPins,adcBits,analogNames,rgbPins,builtinLed,boardLed,analogMax,reservedPins].map(o=>o[t]??null).concat(noAnalog.has(t),pwmPins[t]?[...pwmPins[t]].join():'',analogPins[t]?[...analogPins[t]].join():'')
  }])))`
- return JSON.parse(vm.runInNewContext(source+read,{console,localStorage:store,sessionStorage:store,crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout}))
+ return JSON.parse(jouer(read))
 }
 export const mark=state=>createHash('sha256').update(JSON.stringify(state)).digest('hex').slice(0,12)
 export const readCatalogue=()=>vm.runInNewContext(readFileSync(file,'utf8')+';({steps:modelSteps,models:modelVersions})',{})

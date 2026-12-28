@@ -1,18 +1,17 @@
 // Bibliothèques d'écrans, de rubans et de capteurs : mêmes résultats que le vrai code (tests/ecrans-cas.json,
 // fabriqué par outils/ecrans-cas.py), et mêmes octets reçus par les pièces.
-const { readFileSync }=require('node:fs'),{ join }=require('node:path'),{ runInNewContext }=require('node:vm'),assert=require('node:assert/strict')
-const list=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const source=[...list,'library-index','libraries'].map(n=>readFileSync(join(__dirname,'..','js',n+'.js'),'utf8')).join('\n;\n')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0}),cas=JSON.parse(readFileSync(join(__dirname,'ecrans-cas.json'),'utf8'))
-const done=runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,cas,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,TextEncoder,TextDecoder,performance,matchMedia:()=>({matches:false}),structuredClone,URL,Blob})
-done.catch(e=>{console.error(e);process.exit(1)})
+const { readFileSync }=require('node:fs')
+const { join }=require('node:path')
+const { jouer }=require('./charger.cjs')
+const cas=JSON.parse(readFileSync(join(__dirname,'ecrans-cas.json'),'utf8'))
+jouer(checks,{plus:{cas,matchMedia:()=>({matches:false})}})
 async function checks(){
  let count=0;const same=(a,b,why)=>assert.equal(JSON.stringify(a),JSON.stringify(b),why)
  const group=async(name,run)=>{await run();count++;console.log('· '+name)}
  const wire=(id,map,board)=>Object.entries(map).map(([k,v])=>[id+':'+k,'A:'+(typeof v==='number'?pins[board].find(p=>p.num===v):pins[board].find(p=>p.label===v)).id,2,[]])
  function start(text,pieces=[],board='esp',more={}){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...pieces.map(([type,,extra],i)=>({id:'M'+(i||''),type,x:400,y:i*200,rot:0,enabled:true,...extra}))]
-  wires=pieces.flatMap(([,map],i)=>wire('M'+(i||''),map,board));files={'sketch.ino':text};lab=more;activeFile='sketch.ino';code.value=text;enabledLibs=['OLED','DHT','Servo','RFID','Sonar'];vm=null;pressed=new Set();prepareRun()
+  wires=pieces.flatMap(([,map],i)=>wire('M'+(i||''),map,board));files={'sketch.ino':text};lab=more;activeFile='sketch.ino';code.value=text;enabledLibs=['OLED','DHT','Servo','RFID','Sonar'];vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end&&!vm.error)runTo(Math.min(end,vm.now+20),false);if(vm.error)throw Error(vm.error)}
  const log=()=>vm.log.map(e=>e.text).join('').replace(/\r/g,'').trim()

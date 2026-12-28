@@ -1,6 +1,6 @@
 // Écran Réseau (points 72 à 80) : cartes, conditions et scénario, services de test, journal des échanges.
 let netView={tab:'cartes',visit:null,socket:null,ws:{port:80,path:'/ws',text:''},filter:'',draft:{do:'wifi',target:'',value:'',for:5000,at:5000}}
-const netLan=()=>typeof io!=='undefined'?io?.lan:null
+const netLan=()=>io?.lan||null
 const netCfg=()=>{const c=netConfig();return lab.net={...(lab.net||{}),delay:c.delay,jitter:c.jitter,loss:c.loss,seed:c.seed,dhcp:c.dhcp,events:c.events,http:structuredClone(c.http),mqtt:structuredClone(c.mqtt),saved:c.saved}}
 // Les réglages changés pendant la simulation agissent tout de suite.
 function netApply(){
@@ -39,12 +39,11 @@ function netPanel(tab=netView.tab){
  d.classList.add('xl');d.scrollTop=0
  for(const [k] of tabs)$('ntTab_'+k).onclick=()=>netPanel(k)
  d.querySelector('.netTabs').onkeydown=e=>{const i=tabs.findIndex(([k])=>k===tab),n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:-1;if(tabs[n]){netPanel(tabs[n][0]);$('ntTab_'+tabs[n][0]).focus()}}
- $('ntRun').onclick=()=>$('run').click()
- live6('ntRun',el=>{const text=running?'Pause':vm?'Reprendre':'Démarrer';if(el.dataset.t!==text){el.dataset.t=text;el.innerHTML=icon(running?'pause':'play')+'<span>'+text+'</span>'}})
+ runButton('ntRun')
  ;({cartes:bindCards,scenario:bindScenario,services:bindServices,log:bindLog})[tab]()
 }
 // Un bloc vivant ne se réécrit que s'il change : la saisie et le défilement restent en place.
-const netLive=(id,html,after)=>live6(id,el=>{const h=html();if(el.dataset.html!==h){el.dataset.html=h;el.innerHTML=h;after?.(el)}})
+const netLive=(id,html,after)=>livePanel(id,el=>{const h=html();if(el.dataset.html!==h){el.dataset.html=h;el.innerHTML=h;after?.(el)}})
 
 // ── Cartes ─────────────────────────────────────────────────────────────
 function cardsHtml(){
@@ -64,7 +63,7 @@ function bindCards(){
  if($('ntMulti'))$('ntMulti').onclick=()=>multiPanel()
  aps.forEach((p,i)=>$('ntAp'+i).onchange=()=>{p.enabled=$('ntAp'+i).checked;save();render()})
  boards.forEach((p,i)=>{
-  live6('ntSt'+i,el=>{const t=netState(p.id);if(el.textContent!==t)el.textContent=t;const s=netLan()?.stations.get(p.id),cut=$('ntCut'+i),span=cut?.querySelector('span');if(span){cut.disabled=!vm||!s;const w=s?.cut?'Rétablir son Wi-Fi':'Couper son Wi-Fi';if(span.textContent!==w)span.textContent=w};if($('ntBoot'+i))$('ntBoot'+i).disabled=!vm})
+  livePanel('ntSt'+i,el=>{const t=netState(p.id);if(el.textContent!==t)el.textContent=t;const s=netLan()?.stations.get(p.id),cut=$('ntCut'+i),span=cut?.querySelector('span');if(span){cut.disabled=!vm||!s;const w=s?.cut?'Rétablir son Wi-Fi':'Couper son Wi-Fi';if(span.textContent!==w)span.textContent=w};if($('ntBoot'+i))$('ntBoot'+i).disabled=!vm})
   $('ntCut'+i).onclick=()=>{
    const lan=netLan(),s=lan?.stations.get(p.id);if(!s)return
    if(s.cut){
@@ -75,7 +74,7 @@ function bindCards(){
   }
   $('ntBoot'+i).onclick=()=>netNowEvent({do:'reset',target:p.id,value:0,for:0})
   $('ntLog'+i).onclick=()=>{$('ntOut'+i).hidden=!$('ntOut'+i).hidden;$('ntLog'+i).classList.toggle('chosen',!$('ntOut'+i).hidden)}
-  live6('ntOut'+i,el=>{if(el.hidden)return;const m=p===controller()?vm:others.find(o=>o.p===p)?.run,t=(m?.log||[]).map(e=>e.text).join('').split('\n').slice(-14).join('\n').trim()||'Rien pour l’instant.';if(el.textContent!==t){el.textContent=t;el.scrollTop=el.scrollHeight}})
+  livePanel('ntOut'+i,el=>{if(el.hidden)return;const m=p===controller()?vm:others.find(o=>o.p===p)?.run,t=(m?.log||[]).map(e=>e.text).join('').split('\n').slice(-14).join('\n').trim()||'Rien pour l’instant.';if(el.textContent!==t){el.textContent=t;el.scrollTop=el.scrollHeight}})
  })
  netLive('ntOutage',()=>{
   const rows=boards.flatMap(p=>netOutages(netLan()?.stations.get(p.id),vm?.now||0).map(o=>[esc(partLabel(p)),esc(netTime(o.from)),esc(wifiReasons[o.why]||'arrêt de la carte'),o.to==null?'<span class="warn">pas encore</span>':esc(netTime(o.to)),esc(netTime(o.ms))]))
@@ -128,7 +127,7 @@ function bindSocket(){
  }
  const send=()=>{const text=val('ntWsText'),s=live();netView.ws.text=text;if(!s?.send(text))return notice('Ouvre d’abord la liaison.');if(!running)notice('La simulation est en pause : reprends-la pour recevoir la réponse.')}
  $('ntWsSend').onclick=send;$('ntWsText').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}}
- live6('ntWsState',el=>{
+ livePanel('ntWsState',el=>{
   const s=live(),t=!s?(netView.socket?'La simulation a redémarré. Ouvre de nouveau la liaison.':'Fermé.'):({opening:'Ouverture…',open:'Ouvert.',closed:s.error||'Fermé.',failed:s.error})[s.state]
   if(el.textContent!==t)el.textContent=t
   const span=$('ntWsGo').querySelector('span'),word=s&&['open','opening'].includes(s.state)?'Fermer':'Ouvrir';if(span&&span.textContent!==word)span.textContent=word
@@ -275,7 +274,7 @@ function bindLog(){
  $('nlShow').onchange=()=>{netView.filter=val('nlShow')}
  netLive('nlSum',()=>{const l=netServices(netLan()).sort((a,b)=>b.errors-a.errors||b.count-a.count);return l.length?'<div class="netTable">'+elTable(['Carte','Destination','Échanges','Erreurs','Délai moyen','Le plus long'],l.map(r=>[esc(netName(r.owner)),esc(r.proto+' · '+r.dest)+(r.real?' <b>réel</b>':''),String(r.count),r.errors?'<span class="warn">'+r.errors+' · '+esc(r.why)+'</span>':'0',r.mean==null?'—':esc(netTime(r.mean)),r.timed?esc(netTime(r.max)):'—']))+'</div>':note(vm?'Le programme n’a encore appelé aucun service.':'Lance la simulation : chaque service appelé apparaîtra ici, avec ses délais et ses erreurs.')})
  netLive('nlList',()=>{const l=(netLan()?.journal||[]).filter(logKeep).slice(-120).sort((a,b)=>b.t-a.t);return l.length?'<ul class="netList">'+l.map(e=>'<li class="'+(e.error?'warn':'')+'"><b>'+esc(netTime(e.t))+'</b> '+esc(netName(e.owner)+' · '+e.proto+' · '+e.dest+' · '+e.what+' · '+(e.error||e.status||'')+(Number.isFinite(e.ms)?' · '+netTime(e.ms):'')+(e.real?' · échange réel':''))+'</li>').join('')+'</ul>':note('Rien à afficher.')})
- live6('nlPackets',el=>{const p=netLan()?.packets||[],lost=p.filter(x=>x.lost).length,t=p.length?p.length+' paquets suivis, '+lost+' perdu'+(lost>1?'s':'')+' ('+(lost/p.length*100).toFixed(1).replace('.',',')+' %).':'';if(el.textContent!==t)el.textContent=t})
+ livePanel('nlPackets',el=>{const p=netLan()?.packets||[],lost=p.filter(x=>x.lost).length,t=p.length?p.length+' paquets suivis, '+lost+' perdu'+(lost>1?'s':'')+' ('+(lost/p.length*100).toFixed(1).replace('.',',')+' %).':'';if(el.textContent!==t)el.textContent=t})
  $('nlCsv').onclick=()=>{const l=netLan()?.journal||[];if(!l.length)return notice('Rien à exporter.');download(new Blob([netCSV(netLan())],{type:'text/csv'}),'csv','echanges-reseau')}
 }
 function netCSV(lan){const cell=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s};return [['ms','carte','protocole','destination','demande','resultat','erreur','duree_ms','reel'],...lan.journal.map(e=>[e.t.toFixed(1),netName(e.owner),e.proto,e.dest,e.what,e.status||'',e.error||'',Number.isFinite(e.ms)?e.ms.toFixed(1):'',e.real?'oui':'non'])].map(r=>r.map(cell).join(';')).join('\n')}

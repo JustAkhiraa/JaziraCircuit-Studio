@@ -10,8 +10,8 @@ function can(x,y,r){
 }
 function socket(x,y,w,h,tab='#25282d'){
  return group(x,y,rect(0,2,w,h,ink,3)+rect(0,0,w,h,satin,3,'stroke="#676e73"')+
- path(`M2 3h${w-4}M2 ${h-3}h${w-4}`,'#ffffff90')+rect(w-7,1,7,h-2,tab,1)+rect(w-3,1,3,h-2,alu,1)+
- seq(2,i=>rect(5+i*w*.46,h*.36,w*.24,h*.28,'#656b70',1)+rect(6+i*w*.46,h*.36,w*.19,h*.22,alu,1)))
+  path(`M2 3h${w-4}M2 ${h-3}h${w-4}`,'#ffffff90')+rect(w-7,1,7,h-2,tab,1)+rect(w-3,1,3,h-2,alu,1)+
+  seq(2,i=>rect(5+i*w*.46,h*.36,w*.24,h*.28,'#656b70',1)+rect(6+i*w*.46,h*.36,w*.19,h*.22,alu,1)))
 }
 function flex(x,y,n){
  return group(x,y,rect(0,1,14,n*3+9,'#151817',2)+rect(8,0,8,n*3+8,'#ede7d7',1)+seq(n,i=>rect(9,4+i*3,11,1.3,'#ebc172')))
@@ -33,14 +33,14 @@ function piArt(five){
  a+=txt(182,218,'Raspberry Pi '+(five?'5':'4 B'),14,'white','font-weight="bold"')+txt(179,232,'Raspberry Pi Ltd',8)
  a+=socket(40,263,51,37)+socket(141,267,39,34)+socket(211,267,39,34)+txt(66,258,'USB-C',8)+txt(160,261,'HDMI 0',8)+txt(230,261,'HDMI 1',8)
  if(five){
- a+=flex(3,46,9)+txt(41,67,'PCIe',8)+flex(337,208,20)+flex(307,233,17)+rect(370,50,21,30,'#f9f8e6',2)+txt(381,90,'FAN',8)
- a+=rect(186,267,18,24,'#eee9d9',2)+rect(94,267,19,24,'#eee9d9',2)+rect(-3,206,18,27,alu,2)
+  a+=flex(3,46,9)+txt(41,67,'PCIe',8)+flex(337,208,20)+flex(307,233,17)+rect(370,50,21,30,'#f9f8e6',2)+txt(381,90,'FAN',8)
+  a+=rect(186,267,18,24,'#eee9d9',2)+rect(94,267,19,24,'#eee9d9',2)+rect(-3,206,18,27,alu,2)
  }else a+=flex(338,188,23)+rect(275,245,34,52,ink,3)+rect(280,284,24,21,'#2c3032',3)
  for(let i=0;i<3;i++){
- const y=13+i*97,lan=i===(five?2:0)
- a+=socket(lan?388:402,y,lan?89:75,75,lan?'#343639':i===1?'#3385cc':'#202326')
- if(lan)a+=rect(462,y+4,10,7,'#b7c94d')+rect(462,y+63,10,7,'#fcaf21')
- else a+=path('M404 '+(y+37)+'h66','#757f89',1.4)
+  const y=13+i*97,lan=i===(five?2:0)
+  a+=socket(lan?388:402,y,lan?89:75,75,lan?'#343639':i===1?'#3385cc':'#202326')
+  if(lan)a+=rect(462,y+4,10,7,'#b7c94d')+rect(462,y+63,10,7,'#fcaf21')
+  else a+=path('M404 '+(y+37)+'h66','#757f89',1.4)
  }
  return a
 }
@@ -62,7 +62,7 @@ function unoArt(){
 function detailedBoard(t){
  if(t==='uno')return unoArt()
  if(t==='mega'){
- return rect(4,2,553,312,'#077e99',13)+traces(106,24,32,56)+traces(308,98,28,44)+socket(-4,76,80,61)+rect(2,225,65,41,ink,4)+can(95,249,16)+can(136,249,16)+chip(97,92,42,38,7)+group(286,152,group(0,0,chip(-46,-46,92,92,21)+txt(0,4,'ATmega2560',11),'style="transform:rotate(45deg)"'))+smd(369,72,13)+smd(369,216,13)+txt(230,68,'ARDUINO',26)+txt(413,165,'MEGA 2560',24)+mount(25,27)+mount(25,286)+mount(482,265)+rect(170,134,37,18,alu,8)
+  return rect(4,2,553,312,'#077e99',13)+traces(106,24,32,56)+traces(308,98,28,44)+socket(-4,76,80,61)+rect(2,225,65,41,ink,4)+can(95,249,16)+can(136,249,16)+chip(97,92,42,38,7)+group(286,152,group(0,0,chip(-46,-46,92,92,21)+txt(0,4,'ATmega2560',11),'style="transform:rotate(45deg)"'))+smd(369,72,13)+smd(369,216,13)+txt(230,68,'ARDUINO',26)+txt(413,165,'MEGA 2560',24)+mount(25,27)+mount(25,286)+mount(482,265)+rect(170,134,37,18,alu,8)
  }
  if(t==='stm32'||t==='stm64')return nucleoArt(t==='stm64')
  if(t==='pi4'||t==='pi5')return piArt(t==='pi5')
@@ -82,8 +82,8 @@ function computerArt(t){
  body+=mount(23,h-17)+rect(w*.35+69,y-29,29,53,ink,3)
  if(!l)body+=smd(44,y-14,4)+can(54,y+16,10)
  if(w>245){
- body+=socket(w-49,59,58,51)+socket(w-42,117,51,44,'#1b67c1')
- if(w>340)body+=flex(w-109,64,18)+chip(w-156,76,30,30,6)
+  body+=socket(w-49,59,58,51)+socket(w-42,117,51,44,'#1b67c1')
+  if(w>340)body+=flex(w-109,64,18)+chip(w-156,76,30,30,6)
  }
  if(bone)body+=rect(43,59,25,14,alu)+seq(4,i=>rect(71+i*9,65,5,9,'#52b9ee',1))
  body+=txt(w*.52,h-9,catalog[t].name,11,'#ffffff')

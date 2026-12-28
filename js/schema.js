@@ -1,6 +1,5 @@
 // Vue schéma : le même circuit que le montage, dessiné par plan.js et modifié par plan-edit.js.
 let schematic=false
-const schemaArt=()=>planArt(typeof sheet==='undefined'?'':sheet)
 function switchView(value){
  schematic=value;selected='';drawing=null;placement=null;planStart='';planNet=''
  hideGuide()

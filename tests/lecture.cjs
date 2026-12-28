@@ -1,17 +1,9 @@
 // Exécuter avec node tests/lecture.cjs. Lecture seule (86) et liens de démonstration (87).
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const zlib=require('node:zlib')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const base=readFileSync(join(__dirname,'accueil.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-const order=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set(['version',...base,'cross','fixtures','share','net-examples','formats','import-check','view-link','model-versions','model-catalogue'])
-const source=order.filter(n=>wanted.has(n)).map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
-const store={getItem:()=>null,setItem(){},removeItem(){},length:0,key:()=>null}
+const { jouer }=require('./charger.cjs')
 const messages=[]
-runInNewContext(source+';const escapeText=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");let code={value:""},vm=null,io=null,drawing=null,selected="";const pressed=new Set(),previous=[],next=[],syntax=()=>{};('+verify+')().then(done,fail)',{console,assert,zlib,messages,done:n=>console.log(n),fail:e=>{console.error(e);process.exit(1)},localStorage:store,sessionStorage:store,crypto:globalThis.crypto,toast:t=>messages.push(t),setTimeout,clearTimeout,structuredClone,TextEncoder,TextDecoder,URLSearchParams,atob,btoa,Blob,Response,CompressionStream,performance})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','import-check','view-link','model-versions','model-catalogue'],plus:{zlib,messages,toast:t=>messages.push(t),drawing:null,previous:[],next:[],syntax(){},Response,CompressionStream},lance:false}).then(n=>console.log(n))
 
 async function verify(){
  const plain=v=>JSON.parse(JSON.stringify(v)),same=(a,b,m)=>assert.deepEqual(plain(a),plain(b),m)

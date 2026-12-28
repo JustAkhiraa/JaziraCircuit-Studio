@@ -2,17 +2,14 @@
 // cpp-cas.json : programmes et sorties produites le 21 décembre 2026 par un vrai compilateur C++ (clang), avec des entiers de 32 bits.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1])
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
+const { jouer }=require('./charger.cjs')
 const cases=JSON.parse(readFileSync(join(__dirname,'cpp-cas.json'),'utf8')),carte=JSON.parse(readFileSync(join(__dirname,'carte-s3.json'),'utf8'))
 // Fonctions anonymes, std::function et static_cast : sorties de clang, produites par outils/cpp-captures.py.
 cases.push(...JSON.parse(readFileSync(join(__dirname,'cpp-captures.json'),'utf8')))
 // Modèles, opérateurs, héritage, surcharges et bibliothèque standard : outils/cpp-classes.py.
 cases.push(...JSON.parse(readFileSync(join(__dirname,'cpp-classes.json'),'utf8')))
-runInNewContext(source+"\n;let code={value:''},io;("+verify.toString()+')(cases,carte)',{cases,carte,assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
+jouer(verify,{donnees:{cases,carte}})
 
 function verify(cases,carte){
  const start=(text,board='s3',setup={})=>{

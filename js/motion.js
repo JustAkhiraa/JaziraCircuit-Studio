@@ -24,7 +24,4 @@ function calmLights(values,now=performance.now()){
 function installMotion(){
  applyMotion()
  matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',applyMotion)
- // lights() reçoit la luminosité calculée ; en mode calme, les clignotements rapides deviennent un éclairage fixe.
- const base=lights
- lights=function(values={}){return base(calmMode()&&vm?calmLights(values):values)}
 }

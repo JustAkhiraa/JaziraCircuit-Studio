@@ -1,26 +1,28 @@
 // Exécuter avec node tests/confort.cjs. Points 95 à 99 : descriptions lues, animations réduites, disposition, fluidité.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
+const { runInNewContext,Script }=require('node:vm')
 const assert=require('node:assert/strict')
+const { ordre,scripts,listeMoteur,script,jouer,projetOuvert }=require('./charger.cjs')
 const root=join(__dirname,'..')
-const base=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1])
-const order=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set([...base,'version','projects','home','autosave','selection','circuit-read','electric-lab','chip-run','trace-panel','faults-panel','formats','exercises','exercise-list','describe','motion','fluidity','workspace'])
-const source=order.filter(n=>wanted.has(n)).map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastLog,lastPress,running=false,firmware7=null;const escapeText=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),pressed=new Set(),testButton=()=>parts.find(p=>p.type==='button'),testLED=()=>part('D'),storageKey='essai',$=id=>id==='title'?{value:'Essai'}:null,project=()=>({lab,profiles,name:'Essai',parts,wires,files,activeFile,code:code.value}),save=()=>{};saveFile=()=>{files[activeFile]=code.value};(${verify.toString()})()`,{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,TextEncoder,structuredClone,performance,navigator:{userAgent:'Essai'}})
+jouer(verify,{avec:['projects','home','autosave','selection','circuit-read','electric-lab','trace-panel','faults-panel','describe','motion','fluidity','workspace'],decor:projetOuvert,lance:false})
 // Deux scripts de la même page ne déclarent jamais la même fonction : la seconde remplacerait la première sans erreur.
 // (Le 22 décembre, « pinRole » et « modelPanel » ouvraient le mauvais écran pour cette raison.)
 {
  const seen=new Map(),twice=[]
- for(const n of order){for(const m of readFileSync(join(root,'js',n+'.js'),'utf8').matchAll(/^(?:async )?function ([\w$]+)/gm)){if(seen.has(m[1]))twice.push(m[1]+' : '+seen.get(m[1])+' et '+n);else seen.set(m[1],n)}}
+ for(const n of ordre){for(const m of script(n).matchAll(/^(?:async )?function ([\w$]+)/gm)){if(seen.has(m[1]))twice.push(m[1]+' : '+seen.get(m[1])+' et '+n);else seen.set(m[1],n)}}
  assert.deepEqual(twice,[],'fonctions déclarées deux fois')
 }
+// Le moteur a une seule liste, dans index.html. Les deux autres pages en portent la copie exacte.
+for(const autre of ['Natif.html','Comparaisons.html']){
+ const liste=scripts(readFileSync(join(root,autre),'utf8'))
+ assert.deepEqual(liste.slice(0,listeMoteur.length),listeMoteur,autre+' : recopier le bloc « Moteur » d’index.html')
+}
+assert.deepEqual(ordre.slice(0,listeMoteur.length),listeMoteur,'le moteur vient en premier');assert.equal(ordre.at(-1),'studio')
 // Même chose pour const et let : le navigateur refuserait le second script entier. (Le 24 décembre, « trial » existait déjà.)
 for(const page of ['index.html','Natif.html','Comparaisons.html']){
- const scripts=[...readFileSync(join(root,page),'utf8').matchAll(/src="(js\/[^"]+)"/g)].map(m=>readFileSync(join(root,m[1]),'utf8'))
- assert.doesNotThrow(()=>new (require('node:vm').Script)(scripts.join('\n;\n')),page+' : un nom est déclaré deux fois')
+ const textes=scripts(readFileSync(join(root,page),'utf8')).map(script)
+ assert.doesNotThrow(()=>new Script(textes.join('\n;\n')),page+' : un nom est déclaré deux fois')
 }
 // Un libellé reçu (nom de fil, de projet) ne sort jamais de l'attribut d'un bouton. Faille trouvée le 22 décembre dans « Gérer les fils ».
 {

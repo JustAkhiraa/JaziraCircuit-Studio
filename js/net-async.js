@@ -131,7 +131,7 @@ function* asyncMethod(vm,s,op,args,o){
   }break
   case 'AsyncStaticWebHandler':
    if(op==='setDefaultFile')s.index=netStr(a);else if(op==='setCacheControl')s.cache=netStr(a);else if(op==='setTemplateProcessor')s.fn=asyncFunction(vm,a);else if(op==='setFilter')s.filter=asyncFunction(vm,a);else if(op==='setIsDir')s.isDir=!!a
-   else if(!asyncTypes.AsyncStaticWebHandler[op])unknownNet(o.cls,op)
+   else if(!asyncTypes.AsyncStaticWebHandler[op])noMethod(o.cls,op)
    return o
   case 'AsyncWebParameter':case 'AsyncWebHeader':switch(op){
    case 'name':return s.name
@@ -192,7 +192,7 @@ function* asyncMethod(vm,s,op,args,o){
    }
   }
  }
- unknownNet(o.cls,op)
+ noMethod(o.cls,op)
 }
 // Demandes et messages arrivés : la liste des fonctions à lancer, à leur heure.
 function asyncEvents(vm,until,out){

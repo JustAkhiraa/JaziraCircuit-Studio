@@ -10,7 +10,7 @@ function placeChip(spec,bytes,target=null){
  guardWasm(bytes,spec.name,chipBudget())
  if(target){remember();const linked=new Set(spec.ports.map((_,i)=>'P'+(i+1)));wires=wires.filter(w=>!w.slice(0,2).some(k=>k.startsWith(target.id+':')&&!linked.has(k.split(':')[1])))}else add('customChip')
  const p=target||parts.at(-1)
- Object.assign(p,{rawType:'chip-'+(normalize(spec.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'puce'),chipLabel:spec.name,ports:spec.ports,wasm:chipEncode(bytes),controls:spec.controls,attrs:{}})
+ Object.assign(p,{rawType:'chip-'+(normalize(spec.name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'puce'),chipLabel:spec.name,ports:spec.ports,wasm:toBase64(bytes),controls:spec.controls,attrs:{}})
  delete p.logic;if(spec.display)p.display=spec.display;else delete p.display
  changed();return p
 }
@@ -22,11 +22,11 @@ function chipPanel(){
   note('Une puce qui dépasse une limite est arrêtée. Le message donne son nom et la limite. Pas encore imités : la liaison série (UART) et la lecture de la mémoire du processeur.'),true)
  $('chipFiles').onchange=async()=>{try{const p=await importChip($('chipFiles').files);chipPanel();notice(chipName(p)+' est sur le montage, avec '+p.ports.length+' contacts. Relie-les, puis lance la simulation.')}catch(e){notice(e.message)}}
  $('chipDemo').onclick=()=>{
-  try{const d=testProject('customChip'),made=buildChip9(d.parts.find(p=>p.type==='customChip'),d,false);placeChip({name:'OU exclusif',ports:['P1','P2','P3'],controls:[],display:null},made.bytes);chipPanel();notice('Puce ajoutée. P1 et P2 sont les entrées, P3 la sortie.')}catch(e){notice(e.message)}
+  try{const d=testProject('customChip'),made=buildNativeChip(d.parts.find(p=>p.type==='customChip'),d,false);placeChip({name:'OU exclusif',ports:['P1','P2','P3'],controls:[],display:null},made.bytes);chipPanel();notice('Puce ajoutée. P1 et P2 sont les entrées, P3 la sortie.')}catch(e){notice(e.message)}
  }
  $('chipSteps').onchange=()=>{if(!$('chipSteps').reportValidity())return;lab.chipSteps=+val('chipSteps');halt();save();notice('Limite enregistrée. Elle s’applique au prochain lancement.')}
  $('chipMemory').onchange=()=>{if(!$('chipMemory').reportValidity())return;lab.chipPages=Math.ceil(+val('chipMemory')/64);halt();save();notice('Limite enregistrée. Elle s’applique au prochain lancement.')}
- live6('chipList',node=>{
+ livePanel('chipList',node=>{
   const live=chipRuns.size?[...chipRuns.values()].map(chipState):chipReport
   const html=own.length?'<h3>Sur le montage</h3>'+elTable(['Puce','Au plus fort','Mémoire','État'],own.map(p=>{
    const s=live.find(x=>x.id===p.id);if(!s)return [esc(chipName(p)),'—','—','Pas encore lancée']

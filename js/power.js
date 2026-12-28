@@ -17,7 +17,7 @@ const powerChips={
  pico:{volt:5,whole:true,sleep:1300,dormant:800},
  pico2:{volt:5,whole:true,cpu:{150:[null,9.4]}}
 }
-const powerModels={...typeof sleepModels==='undefined'?{}:sleepModels,uno:'m328',nano:'m328',mega:'m2560',pico:'pico',picow:'pico',pico2:'pico2',pico2w:'pico2'}
+const powerModels={...sleepModels,uno:'m328',nano:'m328',mega:'m2560',pico:'pico',picow:'pico',pico2:'pico2',pico2w:'pico2'}
 const powerChip=model=>powerChips[powerModels[model||'esp']]||null
 // États, dans l'ordre d'affichage : nom, puis explication courte.
 const powerStates={run:['En marche','le programme calcule'],idle:['En attente','delay(), la puce patiente'],radio:['Radio allumée','écoute sans pause'],light:['Veille légère','mémoire gardée'],deep:['Veille profonde','presque tout est éteint'],nap:['Veille « idle »','minuteries en marche'],down:['Veille « power-down »','horloge arrêtée'],dormant:['Horloges arrêtées','réveil par une broche'],sleep:['Horloges ralenties','réveil par le temps']}
@@ -26,10 +26,10 @@ const powerRests=new Set(['delay','sleep','vTaskDelay','asyncio'])
 const powerNew=t=>({last:t,rest:0,ms:new Map(),links:new Set(),starts:1})
 const powerOf=vm=>vm.power??=powerNew(vm.born||0)
 const powerSpeed=vm=>{const c=powerChip(vm.model);if(!c?.cpu)return 0;const list=Object.keys(c.cpu).map(Number).sort((a,b)=>a-b),want=vm.mhz??list.at(-1);return list.find(f=>f>=want)??list.at(-1)}
-function powerRest(vm,name,ms){if(powerRests.has(name)&&typeof sleepEsp==='function'&&sleepEsp(vm.model||'esp'))powerOf(vm).rest+=ms}
+function powerRest(vm,name,ms){if(powerRests.has(name)&&sleepEsp(vm.model||'esp'))powerOf(vm).rest+=ms}
 // Radios allumées en ce moment : wifi, ble, air (Zigbee et Thread).
 function powerRadio(vm){
- const lan=vm.port?.lan,out=[];if(!lan||typeof netOwner!=='function')return out
+ const lan=vm.port?.lan,out=[];if(!lan)return out
  const me=netOwner(vm),st=lan.stations.get(me),ble=lan.ble?.nodes.get(me),air=lan.air?.nodes.get(me)
  if(st&&(st.started||st.soft))out.push('wifi')
  if(ble&&(ble.adv||ble.scan||ble.links.length))out.push('ble')

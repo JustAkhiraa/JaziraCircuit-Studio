@@ -40,7 +40,7 @@ function adjust(){
  // Place libre : barres d'outils en haut, zoom en bas. La barre d'un exemple est mesurée.
  const guided=document.body.classList.contains("guided"),bar=$('exampleBar'),box=bar?.offsetHeight?bar.getBoundingClientRect():null
  // Barre d'exercice : une place fixe, quelle que soit la longueur de la consigne. Le montage ne saute pas d'une étape à l'autre.
- const exo=typeof exoReserve==='function'?exoReserve():0
+ const exo=exoReserve()
  // En bas, la place du message affiché pendant la pose d'un fil.
  const base=phone&&innerWidth<=1010?85:102.5
  const bottom=box?Math.max(base,stage.getBoundingClientRect().bottom-box.top+8):exo?Math.max(base,exo+8):guided?(phone?170:187.5):base
@@ -73,6 +73,7 @@ function adjust(){
  stage.style.backgroundSize=spacing+'px '+spacing+'px'
  stage.style.backgroundPosition=x-spacing/2+'px '+(y-spacing/2)+'px'
  $('percent').querySelector('span').textContent=Math.round(zoom*100)+' %'
+ runStep('view')
 }
 function zoomBy(value,x=stage.clientWidth/2,y=stage.clientHeight/2){
  const n=Math.max(.25,Math.min(5,value)),ratio=n/zoom
@@ -88,12 +89,12 @@ function point(e,magnetic=false){
 function wireD(points){
  let d='M'+points[0].join(' ')
  for(let i=1;i<points.length-1;i++){
- let a=points[i-1],m=points[i],z=points[i+1]
- function bend(p){
- const r=Math.min(.48,7/(Math.hypot(p[0]-m[0],p[1]-m[1])||1))
- return m.map((v,k)=>v+(p[k]-v)*r).join(' ')
- }
- d+='L'+bend(a)+' Q'+m.join(' ')+' '+bend(z)
+  let a=points[i-1],m=points[i],z=points[i+1]
+  function bend(p){
+   const r=Math.min(.48,7/(Math.hypot(p[0]-m[0],p[1]-m[1])||1))
+   return m.map((v,k)=>v+(p[k]-v)*r).join(' ')
+  }
+  d+='L'+bend(a)+' Q'+m.join(' ')+' '+bend(z)
  }
  return d+'L'+points.at(-1).join(' ')
 }
@@ -107,8 +108,8 @@ function component(p){
  const plate=['half','full','miniBB'].includes(p.type)
  if(plate)art+=plateHoles(p.type)
  const contacts=(layoutPins(p)||[]).map(pin=>{
- let shape=plate?'':isBoard(p)&&p.type!=='esp'?headerArt(pin):pin.label?pinArt(pin):''
- return shape+dot(pin.x,pin.y,7,'transparent',`class="pin" data-key="${p.id}:${pin.id}" data-net="${pin.net||pin.id}" data-name="${esc(typeof pinTitle==='function'?pinTitle(p,pin):pin.name||pin.id)}"`)
+  let shape=plate?'':isBoard(p)&&p.type!=='esp'?headerArt(pin):pin.label?pinArt(pin):''
+  return shape+dot(pin.x,pin.y,7,'transparent',`class="pin" data-key="${p.id}:${pin.id}" data-net="${pin.net||pin.id}" data-name="${esc(pinTitle(p,pin))}"`)
  }).join('')
  return `<g data-id="${p.id}" transform="translate(${p.x} ${p.y}) rotate(${p.rot||0})" class="device ${selected===p.id?'selected':''} ${['smallButton','button','touchPad'].includes(p.type)?'switch':''}">${art}${contacts}</g>`
 }
@@ -118,27 +119,29 @@ function render(){
  if(schematic){stage.innerHTML=defs+'<g id="world"></g>';planPaint()}
  else stage.innerHTML=defs+'<g id="world">'+ruleArt()+parts.map(component).join('')+'<g id="wires">'+cables()+'</g><g id="draft" pointer-events="none"></g></g>'
  if(!schematic){
- // Les extrémités restent cliquables même après la pose d’un premier fil.
- const hits=document.createElementNS(stage.namespaceURI,'g')
- hits.id='contacts'
- const attached=new Set(wires.flatMap(w=>w.slice(0,2)))
- for(const el of stage.querySelectorAll('.device')){
- const g=document.createElementNS(stage.namespaceURI,'g')
- g.setAttribute('transform',el.getAttribute('transform'))
- const plate=['half','full','miniBB'].includes(part(el.dataset.id).type)
- for(const pin of el.querySelectorAll('.pin'))if(!plate||attached.has(pin.dataset.key))g.append(pin)
- hits.append(g)
+  // Les extrémités restent cliquables même après la pose d’un premier fil.
+  const hits=document.createElementNS(stage.namespaceURI,'g')
+  hits.id='contacts'
+  const attached=new Set(wires.flatMap(w=>w.slice(0,2)))
+  for(const el of stage.querySelectorAll('.device')){
+   const g=document.createElementNS(stage.namespaceURI,'g')
+   g.setAttribute('transform',el.getAttribute('transform'))
+   const plate=['half','full','miniBB'].includes(part(el.dataset.id).type)
+   for(const pin of el.querySelectorAll('.pin'))if(!plate||attached.has(pin.dataset.key))g.append(pin)
+   hits.append(g)
+  }
+  $('world').append(hits)
  }
- $('world').append(hits)
- }
- $('counts').innerHTML=icon('box')+countText(parts.length,'composant')+' '+icon('wire')+countText(wires.length,'fil')
+ showCounts()
  $('undo').disabled=!previous.length
  $('redo').disabled=!next.length
  adjust()
  properties()
  decorate()
+ runStep('decorate')
  updateModules()
  updateWelcome()
+ runStep('render')
 }
 function properties(){
  // Aperçu de rotation sans groupe (sélection changée) : on revient à l'état d'avant.
@@ -155,26 +158,26 @@ function properties(){
  $('props').innerHTML='<b>'+(p?catalog[p.type].name:'Fil · 1 à 9')+'</b>'+fields+(p?b('moveTo','Déplacer par clic','hand','Déplacer')+b('rotate','Tourner de 90°','rotate'):'')+b('remove','Supprimer','trash')+b('deselect','Fermer','close')
  extraProperties(p,w)
  readProperties(p,w)
- if(typeof contactProperties==='function')contactProperties(w)
- if(typeof exoProperties==='function')exoProperties(p,w)
+ contactProperties(w)
+ exoProperties(p,w)
  touchProperties(p)
  moduleControls(p)
  if(isBoard(p))$('activate').onclick=()=>{
- remember()
- for(const board of parts.filter(isBoard))board.active=p===board
- changed()
- toast('Programme exécuté sur '+catalog[p.type].name)
+  remember()
+  for(const board of parts.filter(isBoard))board.active=p===board
+  changed()
+  toast('Programme exécuté sur '+catalog[p.type].name)
  }
  if(p)$('moveTo').onclick=()=>moveByClick(p)
  if(p)$('rotate').onclick=()=>{
- remember()
- const [x,y,w,h]=catalog[p.type].box.split(' ').map(Number)
- const cx=x+w/2,cy=y+h/2
- const before=position(p,cx,cy)
- p.rot=((p.rot||0)+90)%360
- const after=position(p,cx,cy)
- p.x+=before[0]-after[0];p.y+=before[1]-after[1]
- alignLegs(p);straightenTurned(new Set([p.id]));changed()
+  remember()
+  const [x,y,w,h]=catalog[p.type].box.split(' ').map(Number)
+  const cx=x+w/2,cy=y+h/2
+  const before=position(p,cx,cy)
+  p.rot=((p.rot||0)+90)%360
+  const after=position(p,cx,cy)
+  p.x+=before[0]-after[0];p.y+=before[1]-after[1]
+  alignLegs(p);straightenTurned(new Set([p.id]));changed()
  }
  if($('flipLed'))$('flipLed').onclick=()=>{remember();flipLed(p);changed()}
  if($('color'))$('color').onchange=e=>{remember();p.color=e.target.value;changed()}
@@ -190,18 +193,23 @@ function removeSelection(){
  remember()
  if(selected.startsWith('w'))wires.splice(+selected.slice(1),1)
  else{
- parts=parts.filter(p=>p.id!==selected)
- wires=wires.filter(w=>!w.slice(0,2).some(ref=>ref.split(':')[0]===selected))
+  parts=parts.filter(p=>p.id!==selected)
+  wires=wires.filter(w=>!w.slice(0,2).some(ref=>ref.split(':')[0]===selected))
  }
  selected='';clearGroup()
  changed()
 }
+// Termine le fil en cours sur cette borne, sauf s'il existe déjà.
+function endWire(key){
+ if(key!==drawing.key&&!alreadyWired(drawing.key,key)){remember();wires.push([drawing.key,key,drawing.c,drawing.via,'','',prefs.orthogonal])}
+ drawing=null;changed()
+}
+function showCounts(){$('counts').innerHTML=icon('box')+countText(parts.length,'composant')+' '+icon('wire')+countText(wires.length,'fil')}
 // Sans position donnée, une pièce ajoutée ne recouvre pas les autres :
 // on cherche la place libre la plus proche, en tournant autour du centre de la vue.
 function freeSpot(p){
- const box=q=>{const c=partBounds(q),xs=c.map(a=>a[0]),ys=c.map(a=>a[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
- const others=parts.filter(q=>q!==p&&catalog[q.type]).map(box)
- const hit=()=>{const [x1,y1,x2,y2]=box(p);return others.some(([a1,b1,a2,b2])=>x1<a2+10&&a1<x2+10&&y1<b2+10&&b1<y2+10)}
+ const others=parts.filter(q=>q!==p&&catalog[q.type]).map(partBox)
+ const hit=()=>{const [x1,y1,x2,y2]=partBox(p);return others.some(([a1,b1,a2,b2])=>x1<a2+10&&a1<x2+10&&y1<b2+10&&b1<y2+10)}
  if(!hit())return
  const x0=p.x,y0=p.y
  for(let r=30;r<=900;r+=30)for(let k=0;k<12;k++){
@@ -228,9 +236,9 @@ function add(type,xy){
  defaultPose(parts.at(-1));initializeExtra(parts.at(-1));alignLegs(parts.at(-1))
  if(!xy&&parts.length>1)freeSpot(parts.at(-1))
  if(!xy&&(models.includes(type)||type==='full'||type==='half'||type==='miniBB')&&parts.length>1){
- const last=parts.at(-1)
- last.x=Math.round(Math.max(...parts.slice(0,-1).map(p=>p.x+Number(catalog[p.type].box.split(' ')[2])))+42)
- last.y=0
+  const last=parts.at(-1)
+  last.x=Math.round(Math.max(...parts.slice(0,-1).map(p=>p.x+Number(catalog[p.type].box.split(' ')[2])))+42)
+  last.y=0
  }
  if(schematic){
   const last=parts.at(-1);last.sheet=sheet||last.sheet
@@ -261,8 +269,8 @@ stage.onpointerover=e=>{
  const net=vm?io:network(pressed)
  const target=net.root(el.dataset.key)
  if(vm){
- const v=net.voltage(el.dataset.key)
- if(v!==undefined)$('tip').textContent+=' · '+v.toLocaleString('fr-FR',{maximumFractionDigits:2})+' V'
+  const v=net.voltage(el.dataset.key)
+  if(v!==undefined)$('tip').textContent+=' · '+v.toLocaleString('fr-FR',{maximumFractionDigits:2})+' V'
  }
  stage.querySelectorAll('.pin').forEach(p=>p.classList.toggle('linked',net.root(p.dataset.key)===target))
  stage.querySelectorAll('[data-wire]').forEach(p=>p.classList.toggle('linked',net.root(wires[+p.dataset.wire][0])===target))
@@ -278,91 +286,89 @@ stage.onpointerdown=e=>{
  if(planDown(e))return
  const p=part(item?.dataset.id)
  if(!schematic&&p&&mode==='select'&&!pin&&!drawing&&modulePress(e,p))return
- if(typeof viewOnly!=='undefined'&&viewOnly&&!(running&&!schematic&&['pot','button','smallButton','touchPad'].includes(p?.type))){
- drag={pan:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],tap:p?.id||''}
- stage.setPointerCapture(e.pointerId);return
+ if(viewOnly&&!(running&&!schematic&&['pot','button','smallButton','touchPad'].includes(p?.type))){
+  drag={pan:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],tap:p?.id||''}
+  stage.setPointerCapture(e.pointerId);return
  }
- if((mode==='pan'||space||e.button===1)&&!(typeof viewOnly!=='undefined'&&viewOnly)){
- drag={pan:true,x:e.clientX-dx,y:e.clientY-dy}
- }else if(pin&&!(typeof viewOnly!=='undefined'&&viewOnly)){
- let key=pin.dataset.key
- if(drawing){
- if(key!==drawing.key&&!alreadyWired(drawing.key,key)){remember();wires.push([drawing.key,key,drawing.c,drawing.via,"","",prefs.orthogonal])}
- drawing=null
- changed()
- }else{
- selected=''
- drawing={key,c:wireColor(key),via:[]}
- render()
- wiringHelp(pin)
- }
- return
+ if((mode==='pan'||space||e.button===1)&&!viewOnly){
+  drag={pan:true,x:e.clientX-dx,y:e.clientY-dy}
+ }else if(pin&&!viewOnly){
+  let key=pin.dataset.key
+  if(drawing){
+   endWire(key)
+  }else{
+   selected=''
+   drawing={key,c:wireColor(key),via:[]}
+   render()
+   wiringHelp(pin)
+  }
+  return
  }else if(drawing){
- drawing.via.push(point(e,true))
- return
+  drawing.via.push(point(e,true))
+  return
  }else if(p?.type==='pot'&&running){
- selected=p.id;properties();drag={knob:p}
+  selected=p.id;properties();drag={knob:p}
  }else if(['smallButton','button','touchPad'].includes(p?.type)&&running){
- clearTimeout(pulseTimer)
- drag={press:p.id,started:performance.now()}
- pressed.add(p.id)
- item.classList.add('pushed')
+  clearTimeout(pulseTimer)
+  drag={press:p.id,started:performance.now()}
+  pressed.add(p.id)
+  item.classList.add('pushed')
  }else if(p){
- if(e.shiftKey){toggleMember(p.id);return}
- if(multi.has(p.id)&&groupSize()>1){if(!startGroupDrag(e,p))return}
- else{
- clearGroup()
- if(p.locked){selected=p.id;render();toast('Pièce verrouillée');return}
- drag={p,at:point(e),x:p.x,y:p.y,before:snapshot(),item,from:[e.clientX,e.clientY],slop:e.pointerType==='touch'?8:0}
- }
+  if(e.shiftKey){toggleMember(p.id);return}
+  if(multi.has(p.id)&&groupSize()>1){if(!startGroupDrag(e,p))return}
+  else{
+   clearGroup()
+   if(p.locked){selected=p.id;render();toast('Pièce verrouillée');return}
+   drag={p,at:point(e),x:p.x,y:p.y,before:snapshot(),item,from:[e.clientX,e.clientY],slop:e.pointerType==='touch'?8:0}
+  }
  }else if(wire){
- if(e.shiftKey){toggleMember(wires[+wire.dataset.wire]);return}
- clearGroup()
- selected='w'+wire.dataset.wire
- render()
- return
+  if(e.shiftKey){toggleMember(wires[+wire.dataset.wire]);return}
+  clearGroup()
+  selected='w'+wire.dataset.wire
+  render()
+  return
  }else if(e.pointerType==='touch'&&!touchBox){
- // Un doigt sur le vide fait défiler le montage. Le rectangle de sélection a son bouton.
- drag={pan:true,blank:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],slop:8}
+  // Un doigt sur le vide fait défiler le montage. Le rectangle de sélection a son bouton.
+  drag={pan:true,blank:true,x:e.clientX-dx,y:e.clientY-dy,from:[e.clientX,e.clientY],slop:8}
  }else{
- startMarquee(e)
+  startMarquee(e)
  }
  stage.setPointerCapture(e.pointerId)
 }
 stage.onpointermove=e=>{
  if(planMove(e))return
  if(drawing){
- drawing.target=e.target.closest('.pin')?.dataset.key
- drawing.end=drawing.target?endpoint(drawing.target):point(e,true)
- previewCable()
+  drawing.target=e.target.closest('.pin')?.dataset.key
+  drawing.end=drawing.target?endpoint(drawing.target):point(e,true)
+  previewCable()
  }
  if(!drag)return
  if(drag.box)return moveMarquee(e)
  if(drag.group)return moveGroupDrag(e)
  if(drag.knob){
- const [x,y]=point(e),p=drag.knob
- const [cx,cy]=position(p,60,40)
- p.value=Math.min(100,Math.max(0,Math.round((Math.atan2(x-cx,cy-y)*180/Math.PI+135)/2.7)))
- updateModules()
- const input=$('props').querySelector('[data-range]')
- if(input){input.value=p.value;input.nextElementSibling.textContent=p.value+' %'}
- return
+  const [x,y]=point(e),p=drag.knob
+  const [cx,cy]=position(p,60,40)
+  p.value=Math.min(100,Math.max(0,Math.round((Math.atan2(x-cx,cy-y)*180/Math.PI+135)/2.7)))
+  updateModules()
+  const input=$('props').querySelector('[data-range]')
+  if(input){input.value=p.value;input.nextElementSibling.textContent=p.value+' %'}
+  return
  }
  // Le doigt tremble : rien ne bouge avant 8 pixels.
  if(drag.slop){if(Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<drag.slop)return;drag.slop=0}
  if(drag.pan){
- dx=e.clientX-drag.x;dy=e.clientY-drag.y;adjust()
+  dx=e.clientX-drag.x;dy=e.clientY-drag.y;adjust()
  }else if(drag.p){
- const d=drag,[x,y]=point(e)
- if(!d.moved&&Math.hypot(x-d.at[0],y-d.at[1])<4)return
- d.moved=true
- function offset(n){return snap?Math.round(n/16)*16:n}
- d.p.x=d.x+offset(x-d.at[0])
- d.p.y=d.y+offset(y-d.at[1])
- alignLegs(d.p)
- d.item.setAttribute('transform',`translate(${d.p.x} ${d.p.y}) rotate(${d.p.rot||0})`)
- $('contacts').children[parts.indexOf(d.p)].setAttribute('transform',d.item.getAttribute('transform'))
- followCables(new Set([d.p.id]))
+  const d=drag,[x,y]=point(e)
+  if(!d.moved&&Math.hypot(x-d.at[0],y-d.at[1])<4)return
+  d.moved=true
+  function offset(n){return snap?Math.round(n/16)*16:n}
+  d.p.x=d.x+offset(x-d.at[0])
+  d.p.y=d.y+offset(y-d.at[1])
+  alignLegs(d.p)
+  d.item.setAttribute('transform',`translate(${d.p.x} ${d.p.y}) rotate(${d.p.rot||0})`)
+  $('contacts').children[parts.indexOf(d.p)].setAttribute('transform',d.item.getAttribute('transform'))
+  followCables(new Set([d.p.id]))
  }
 }
 stage.onpointercancel=stage.onpointerup=e=>{
@@ -374,18 +380,18 @@ stage.onpointercancel=stage.onpointerup=e=>{
  // Lecture seule : un toucher sans glisser montre les réglages de la pièce.
  if(drag?.tap!==undefined&&Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<6&&selected!==drag.tap){selected=drag.tap;render()}
  if(drag?.press){
- // Un clic très court peut tomber entre deux lectures espacées de 100 ms.
- if(performance.now()-drag.started<100&&drag.press===testButton()?.id&&lab.exercise!==3){
- pulseTimer=setTimeout(trialEnd,350)
- }else{
- pressed.delete(drag.press)
- stage.querySelector('.pushed')?.classList.remove('pushed')
- }
+  // Un clic très court peut tomber entre deux lectures espacées de 100 ms.
+  if(performance.now()-drag.started<100&&drag.press===testButton()?.id&&lab.exercise!==3){
+   pulseTimer=setTimeout(trialEnd,350)
+  }else{
+   pressed.delete(drag.press)
+   stage.querySelector('.pushed')?.classList.remove('pushed')
+  }
  }
  if(drag?.p){
- selected=drag.p.id
- stage.focus({preventScroll:true})
- if(drag.moved){remember(drag.before);changed()}else render()
+  selected=drag.p.id
+  stage.focus({preventScroll:true})
+  if(drag.moved){remember(drag.before);changed()}else render()
  }
  drag=null
 }
@@ -422,13 +428,13 @@ function alignLegs(p){
  const [x,y]=position(p,leg.x,leg.y)
  let best=12,shift
  for(const board of parts.filter(p=>['full','half','miniBB'].includes(p.type))){
- for(const hole of pins[board.type]){
- const [u,v]=position(board,hole.x,hole.y)
- const distance=Math.hypot(x-u,y-v)
- if(distance<best){
- best=distance;shift=[u-x,v-y]
- }
- }
+  for(const hole of pins[board.type]){
+   const [u,v]=position(board,hole.x,hole.y)
+   const distance=Math.hypot(x-u,y-v)
+   if(distance<best){
+    best=distance;shift=[u-x,v-y]
+   }
+  }
  }
  if(shift){p.x+=shift[0];p.y+=shift[1]}
 }
@@ -450,23 +456,23 @@ function resistorControls(p){
  const el=$('value')
  $('props').insertAdjacentHTML('beforeend','<div id="bands"><output id="bandReadout" aria-live="polite"></output><div class="presets"></div></div>')
  function preview(v){
- const info=bandInfo(v,lab.tolerance||5)
- const art=stage.querySelector('[data-id="'+p.id+'"]')
- if(art)art.innerHTML=resistor(v,lab.tolerance||5)
- $('bandReadout').innerHTML=info?'<span>'+info.names.map((name,i)=>'<span><i style="background:'+bandColors[info.bands[i]]+'"></i>'+name+'</span>').join('')+'</span>'+
- '<strong>'+info.digits+' × '+info.factor.toLocaleString('fr-FR')+' = '+v.toLocaleString('fr-FR')+' Ω · ±'+info.tolerance+' %</strong>':
- 'Marquage en chiffres · cette valeur ou tolérance ne se code pas en 4 ou 5 anneaux.'
+  const info=bandInfo(v,lab.tolerance||5)
+  const art=stage.querySelector('[data-id="'+p.id+'"]')
+  if(art)art.innerHTML=resistor(v,lab.tolerance||5)
+  $('bandReadout').innerHTML=info?'<span>'+info.names.map((name,i)=>'<span><i style="background:'+bandColors[info.bands[i]]+'"></i>'+name+'</span>').join('')+'</span>'+
+  '<strong>'+info.digits+' × '+info.factor.toLocaleString('fr-FR')+' = '+v.toLocaleString('fr-FR')+' Ω · ±'+info.tolerance+' %</strong>':
+  'Marquage en chiffres · cette valeur ou tolérance ne se code pas en 4 ou 5 anneaux.'
  }
  function commit(v){
- if(v===p.value)return preview(v)
- remember();p.value=v;changed()
+  if(v===p.value)return preview(v)
+  remember();p.value=v;changed()
  }
  for(const v of [220,330,1000,4700,10000]){
- const btn=document.createElement('button')
- btn.textContent=v>=1000?(v/1000).toLocaleString('fr-FR')+' kΩ':v+' Ω'
- btn.classList.toggle('chosen',p.value===v)
- btn.onclick=()=>commit(v)
- $('bands').querySelector('.presets').append(btn)
+  const btn=document.createElement('button')
+  btn.textContent=v>=1000?(v/1000).toLocaleString('fr-FR')+' kΩ':v+' Ω'
+  btn.classList.toggle('chosen',p.value===v)
+  btn.onclick=()=>commit(v)
+  $('bands').querySelector('.presets').append(btn)
  }
  el.oninput=()=>{if(el.value&&el.validity.valid)preview(+el.value)}
  el.onchange=()=>{const v=Math.min(99000000,Math.max(1,Math.round(+el.value)||p.value));el.value=v;commit(v)}

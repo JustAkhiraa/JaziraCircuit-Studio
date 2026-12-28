@@ -3,7 +3,7 @@
 // Une fonction qui dure est lancée, puis relancée jusqu'à sa fin : le montage et les autres cartes vivent pendant ce temps.
 const netModules=['network','urequests','requests','socket','usocket','umqtt','json','ujson','ntptime']
 function netModule(name,vm,fn){
- if(typeof netCall!=='function'||!netModules.includes(name.split('.')[0]))return null
+ if(!netModules.includes(name.split('.')[0]))return null
  const V=PYMINI.valeurs,objects=vm.pyNet??=[],jobs=vm.pyJobs??=new Map()
  const fromPy=x=>!x||x.t==='none'?null:x.t==='bool'?+!!x.v:['int','float','str'].includes(x.t)?x.v:x.t==='bytes'?pyText(V,x.v):x.t==='tuple'||x.t==='list'?x.v.map(fromPy):V.ecrire(x)
  const toPy=x=>x==null?V.Nul:typeof x==='number'?Number.isInteger(x)?V.Ent(x):V.Flo(x):typeof x==='boolean'?V.Bool(x):typeof x==='string'?V.Str(x):Array.isArray(x)?V.Lst(x.map(toPy)):x.net?V.Ent(objects.push(x)-1):V.Nul
@@ -61,7 +61,7 @@ const netPythonBase=`def _faire(cible, op, *args):
 
 `
 const netPython={
-network:`STA_IF = 0
+ network:`STA_IF = 0
 AP_IF = 1
 STAT_IDLE = 1000
 STAT_CONNECTING = 1001
@@ -177,7 +177,7 @@ class WLAN:
             return hostname()
         raise ValueError('unknown config param')
 `,
-requests:`import json as _json
+ requests:`import json as _json
 
 class Response:
     def __init__(self, objet, code):
@@ -241,7 +241,7 @@ def patch(url, **kw):
 def delete(url, **kw):
     return request('DELETE', url, **kw)
 `,
-socket:`import time as _time
+ socket:`import time as _time
 AF_INET = 2
 SOCK_STREAM = 1
 SOCK_DGRAM = 2
@@ -352,7 +352,7 @@ class socket:
     def __exit__(self, a, b, c):
         self.close()
 `,
-'umqtt.simple':`import time as _time
+ 'umqtt.simple':`import time as _time
 
 class MQTTException(Exception):
     pass
@@ -414,7 +414,7 @@ class MQTTClient:
                 return
             _time.sleep_ms(5)
 `,
-json:`def loads(texte):
+ json:`def loads(texte):
     return _json_lire(texte)
 
 def dumps(objet, separators=None):

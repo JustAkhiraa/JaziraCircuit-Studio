@@ -106,9 +106,11 @@ function hideSecrets(text,list){
  }
  return text
 }
+// Applique « fn » à chaque texte d'une valeur, à toute profondeur.
+const eachText=(v,fn)=>typeof v==='string'?fn(v):Array.isArray(v)?v.map(x=>eachText(x,fn)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,eachText(x,fn)])):v
 // Copie du projet à partager. « list » : les valeurs à cacher, toutes par défaut.
 function shareCopy(data,list=findSecrets(data)){
- const out=structuredClone(data),hide=t=>hideSecrets(t,list),deep=v=>typeof v==='string'?hide(v):Array.isArray(v)?v.map(deep):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v
+ const out=structuredClone(data),hide=t=>hideSecrets(t,list),deep=v=>eachText(v,hide)
  out.files=Object.fromEntries(Object.entries(out.files||{}).map(([k,v])=>[k,hide(v)]))
  if(typeof out.code==='string')out.code=hide(out.code)
  for(const p of out.parts||[]){for(const k of ['source','note','demoKey'])if(typeof p[k]==='string')p[k]=hide(p[k]);if(p.disk)p.disk=deep(p.disk)}
@@ -130,7 +132,7 @@ function neededValues(data){
  return [...found]
 }
 function fillValues(data,values){
- const out=structuredClone(data),put=(t,code)=>typeof t==='string'?t.replace(secretMark,(all,k)=>values[k]?code?String(values[k]).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n'):String(values[k]):all):t,deep=v=>typeof v==='string'?put(v):Array.isArray(v)?v.map(deep):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,deep(x)])):v
+ const out=structuredClone(data),put=(t,code)=>typeof t==='string'?t.replace(secretMark,(all,k)=>values[k]?code?String(values[k]).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n'):String(values[k]):all):t,deep=v=>eachText(v,put)
  out.files=Object.fromEntries(Object.entries(out.files||{}).map(([k,v])=>[k,put(v,true)]))
  for(const p of out.parts||[]){p.source=put(p.source,true);for(const k of ['note','demoKey'])if(p[k])p[k]=put(p[k]);if(p.disk)p.disk=deep(p.disk)}
  if(out.lab)out.lab=deep(out.lab)

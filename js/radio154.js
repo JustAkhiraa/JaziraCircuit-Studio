@@ -15,7 +15,7 @@ const airTries=4  // Une trame sans accusé part quatre fois.
 // Réglages du projet : lab.net.air = {hub, near, places}. Relus champ par champ à l'import.
 function cleanAir(source){
  if(!source||typeof source!=='object')return null
- const out={},near=(Array.isArray(source.near)?source.near:[]).filter((k,i,all)=>typeof airObjects==='function'&&Object.hasOwn(airObjects(),k)&&all.indexOf(k)===i)
+ const out={},near=(Array.isArray(source.near)?source.near:[]).filter((k,i,all)=>Object.hasOwn(airObjects(),k)&&all.indexOf(k)===i)
  if(source.hub)out.hub=true
  if(near.length)out.near=near
  const places=Object.entries(source.places&&typeof source.places==='object'?source.places:{}).filter(([k,v])=>/^[\w-]{1,80}$/.test(k)&&Number.isInteger(v)&&v>0&&v<=airOut).slice(0,40)
@@ -37,10 +37,9 @@ function airNode(lan,owner,kind='carte'){
  n.up=!n.paused&&!n.asleep
  return n
 }
-const airWho=n=>n.kind==='carte'?typeof part==='function'&&part(n.owner)&&typeof partLabel==='function'?partLabel(part(n.owner)):n.owner:n.name
+const airWho=n=>n.kind==='carte'?part(n.owner)?partLabel(part(n.owner)):n.owner:n.name
 const airEui=eui=>eui.map(b=>b.toString(16).padStart(2,'0')).join(':')
 const airHex=(v,n=4)=>'0x'+(v>>>0).toString(16).padStart(n,'0')
-const airTell=(node,t,run)=>{node.events.push({t,run});if(node.events.length>2000)node.events.splice(0,500)}
 const airLog=(lan,t,node,proto,what,more={})=>log(lan,{t,owner:node.owner,proto,dest:'',what,...more})
 // Un nombre entier fixé par la graine du réseau et par un nom.
 const airDraw=(lan,key,from,to)=>from+Math.floor(netRandom(lan,'air|'+key)*(to-from+1))
@@ -106,7 +105,7 @@ function airCheck(vm,name){
 }
 function airEvents(vm,until,out){
  const n=lanOf(vm).air?.nodes.get(netOwner(vm));if(!n)return
- for(let k=0;k<n.events.length;)if(n.events[k].t<=until)out.push({...n.events.splice(k,1)[0],ble:true});else k++
+ radioDue(n,until,out)
 }
 // Une fonction du programme appelée par la radio : elle va jusqu'au bout sans rendre la main.
 function airCall(vm,name,args){if(!name)return;const g=vm.flow(String(name),args);let n=0;while(!g.next().done)if(vm.sleep?.deep||vm.restart)return;else if(++n>20000)throw Error('Boucle trop longue dans '+name+'().')}
@@ -115,8 +114,8 @@ function airBusy(vm,op,name){if(vm.inEvent)throw Error(op+'() attend une répons
 function airOff(lan,owner,t){
  const n=lan.air?.nodes.get(owner);if(!n)return
  n.events=[];n.up=false;n.paused=false
- if(typeof zbOff==='function')zbOff(lan,n,t)
- if(typeof thOff==='function')thOff(lan,n,t)
+ zbOff(lan,n,t)
+ thOff(lan,n,t)
 }
 function airMove(lan,node,place,t){
  if(node.place===place)return

@@ -1,12 +1,6 @@
 // Exécuter avec node tests/tactile.cjs. Touches tactiles des ESP32, réveil par une touche ou par le Wi-Fi, en C++ et en MicroPython.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
+const { jouer }=require('./charger.cjs')
 function checks(){
  const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b)
  const advance=ms=>{const end=vm.now+ms;let n=0;while(vm.now<end-1e-9&&++n<4000)runTo(Math.min(end,vm.now+25),false)}
@@ -15,7 +9,7 @@ function checks(){
  const board=(text,{type='esp',on=[],ms=100}={})=>{
   const name=/^(?:import|from)/.test(text)?'main.py':'sketch.ino',at=n=>'A:'+pins[type].find(p=>p.num===n).id
   parts=[{id:'A',type,x:0,y:0,rot:0,active:true},...on.map(n=>({id:'T'+n,type:'touchPad',x:300,y:0,rot:0}))];wires=on.map(n=>['T'+n+':1',at(n),2,[]])
-  lab={};files={[name]:text};activeFile=name;code.value=text;vm=null;pressed=new Set();prepareRun();advance(ms);return lines()
+  lab={};files={[name]:text};activeFile=name;code.value=text;vm=null;pressed.clear();prepareRun();advance(ms);return lines()
  }
  const press=(n,ms=50)=>{pressed.add('T'+n);advance(ms);pressed.delete('T'+n)}
  const sketch=(top,body,loop='')=>top+'\nvoid setup(){Serial.begin(115200);'+body+'}\nvoid loop(){'+loop+'}'
@@ -51,6 +45,4 @@ function checks(){
  same(board(both,{ms:300}),['1','0','1']);assert.match(tips(),/ADC1 : 32/)
  console.log('Tactile : lecture, interruption, réveils, MicroPython et Wi-Fi OK')
 }
-runInNewContext(source+`
-;var code={value:''},vm,io,lastSample,lastLog,samples,lastPress,pressed=new Set(),toast=()=>{},testButton=()=>null
-;(${checks.toString()})()`,{assert,console,structuredClone,TextEncoder,TextDecoder,localStorage:store(),sessionStorage:store()})
+jouer(checks)

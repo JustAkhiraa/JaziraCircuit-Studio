@@ -3,18 +3,14 @@
 const { readFileSync,existsSync,mkdtempSync,rmSync }=require('node:fs')
 const { join }=require('node:path')
 const { tmpdir }=require('node:os')
-const { runInNewContext }=require('node:vm')
 const { spawn,spawnSync }=require('node:child_process')
 const { request }=require('node:http')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..'),page=[...readFileSync(join(root,'index.html'),'utf8').matchAll(/js\/([\w-]+)\.js/g)].map(m=>m[1])
-const wanted=new Set(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',').concat('symbols','avr','builder','libraries','library-index','formats'))
-const source=page.filter(n=>wanted.has(n)).map(n=>readFileSync(join(root,'js',n+'.js'),'utf8')).join('\n;\n')
+const { jouer }=require('./charger.cjs')
+const root=join(__dirname,'..')
 const elf=readFileSync(join(__dirname,'symboles-uno','essai.elf')),hex=readFileSync(join(__dirname,'symboles-uno','essai.hex'),'utf8'),ino=readFileSync(join(__dirname,'symboles-uno','essai.ino'),'utf8')
-const sandbox={assert,console,elf,hex,ino,structuredClone,TextEncoder,TextDecoder,atob,localStorage:{getItem:()=>null,setItem(){},removeItem(){}}}
-runInNewContext(source+`
-;var code={value:''},vm,io,lastSample,lastLog,samples,lastPress,pressed=new Set(),toast=()=>{},testButton=()=>null
-;(${verify.toString()})()`,sandbox)
+const pieces={elf,hex,ino}
+jouer(verify,{plus:pieces,lance:false})
 function verify(){
  const line=text=>ino.split('\n').findIndex(l=>l.includes(text))+1
  const s=avrSymbols(elf)
@@ -24,7 +20,7 @@ function verify(){
  for(const n of ['main','allumer','attendre','Compteur::ajouter','Interruption TIMER0_OVF','Interruption non prévue'])assert(names.includes(n),n+' dans '+names.join(', '))
  assert(!s.matches(avrImage(':10000000259A1D9A29E29FEF8FEF0197F1F72A9524\n:04001000D1F7F7CF5E\n:00000001FF').flash),'un autre programme est reconnu comme différent')
  // Valeurs des variables, avant et pendant le programme.
- const boot=(data={symbols:s})=>{firmware7={...data,id:'cpu'};const p=atelierProject('rouge');({parts,wires,files,activeFile,lab}=validateProject(p));code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
+ const boot=(data={symbols:s})=>{loadedFirmware={...data,id:'cpu'};const p=atelierProject('rouge');({parts,wires,files,activeFile,lab}=validateProject(p));code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
  const plain=v=>JSON.parse(JSON.stringify(v)),advance=ms=>{const end=vm.now+ms;while(vm.now<end&&!vm.halted){runTo(end,false);if(vm.stopped)break}}
  boot();advance(5)
  let v=plain(vm.vars)
@@ -63,7 +59,7 @@ function verify(){
  assert.deepEqual(plain(buildDrift(record,{...record,version:'1.8.8',libs:[{name:'Servo',version:'1.2.2'}]})),['Cœur arduino:avr : 1.8.6 avant, 1.8.8 maintenant.','Bibliothèque DHT sensor library : absente cette fois.','Bibliothèque Servo : nouvelle.']);assert.deepEqual(plain(buildDrift(record,record)),[])
  assert.deepEqual(plain(buildRestore(record)),['arduino-cli core install arduino:avr@1.8.6','arduino-cli lib install --no-deps "DHT sensor library@1.4.6"'])
  const r=buildRequest({'sketch.ino':'#include <DHT.h>','main.py':'','outil.h':''},'s3');assert.equal(r.cible,'esp32:esp32:esp32s3');assert.deepEqual(Object.keys(r.fichiers),['sketch.ino','outil.h']);assert(r.bibliotheques.includes('DHT sensor library'));assert.equal(buildRequest({},'pi5'),null)
- firmware7=null
+ loadedFirmware=null
  console.log('Symboles : fonctions, lignes, variables, appels, points d’arrêt, pas à pas, fichiers abîmés et fiche de compilation vérifiés.')
 }
 // Le compilateur local, avec le vrai Arduino CLI quand il est là. Sinon seuls les contrôles d'accès sont essayés.
@@ -90,11 +86,10 @@ else{
    const bad=await go({'sketch.ino':sketch.replace('compteur++','inconnue++'),'aide.h':''});assert.equal(bad.status,422);assert.deepEqual([bad.data.problemes[0].fichier,bad.data.problemes[0].ligne,bad.data.problemes[0].projet],['sketch.ino',6,true]);assert(!JSON.stringify(bad.data).includes(reserve),'aucun chemin de l’ordinateur dans la réponse')
    const good=await go({'sketch.ino':sketch});assert.equal(good.status,200,JSON.stringify(good.data));assert.equal(good.data.construction.coeur,'arduino:avr');assert(!good.data.repris);assert(good.data.taille.find(t=>t.nom==='text').octets>1000)
    const t0=Date.now(),again=await go({'sketch.ino':sketch});assert.equal(again.data.repris,true);assert.equal(again.data.construction.empreinte,good.data.construction.empreinte);const fast=Date.now()-t0
-   runInNewContext(source+`;var code={value:''},vm,io,lastSample,lastLog,samples,lastPress,running=false,stopped=false,pressed=new Set(),toast=()=>{},testButton=()=>null,state=()=>{stopped=true},controls=()=>{},markStep=()=>{}
-   ;{const s=avrSymbols(bytesFrom64(data));assert.equal(s.sketch,'croquis.ino');assert.equal(s.lines,8)
-   firmware7={symbols:s,id:'cpu'};({parts,wires,files,activeFile,lab}=validateProject(atelierProject('rouge')));code.value='';prepareRun();while(vm.now<950)runTo(950,false)
+   jouer(`{const s=avrSymbols(bytesFrom64(data));assert.equal(s.sketch,'croquis.ino');assert.equal(s.lines,8)
+   loadedFirmware={symbols:s,id:'cpu'};({parts,wires,files,activeFile,lab}=validateProject(atelierProject('rouge')));code.value='';prepareRun();while(vm.now<950)runTo(950,false)
    assert.equal(vm.vars.compteur,10);assert.equal(vm.log.map(x=>x.text).join('').trim().split(/\\s+/).slice(0,3).join(),'1,2,3');assert.deepEqual([...s.linesWithCode()],[3,6,7,8]);assert.equal(vm.line,8);assert(vm.stack().some(p=>/delay|micros/.test(p.fn)),JSON.stringify(vm.stack()));assert.equal(s.variables.find(v=>v.name==='compteur').file,'croquis.ino')
-   breakpoints.add(7);vm=null;prepareRun();const stops=[];while(stops.length<3){runTo(vm.now+20,false);if(stopped){stops.push([vm.line,vm.vars.compteur]);stopped=false}}assert(stops.every(([l,v],i)=>l===7&&v===stops[0][1]+i),'un arrêt par tour : '+JSON.stringify(stops))}`,{...sandbox,data:good.data.elf})
+   breakpoints.add(7);vm=null;prepareRun();const stops=[];while(stops.length<3){runTo(vm.now+20,false);if(stopped){stops.push([vm.line,vm.vars.compteur]);stopped=false}}assert(stops.every(([l,v],i)=>l===7&&v===stops[0][1]+i),'un arrêt par tour : '+JSON.stringify(stops))}`,{plus:{...pieces,data:good.data.elf},decor:'let stopped=false;state=()=>{stopped=true};',lance:false})
    end(0,'Compilateur local : accès, refus, erreur à la bonne ligne, programme lancé avec ses symboles, reprise en '+fast+' ms.')
   }catch(e){end(1,e.stack+'\n'+out)}
  })

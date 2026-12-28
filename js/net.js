@@ -15,7 +15,7 @@ const httpDefault=[
  {method:'GET',path:'/lent',status:200,type:'text/plain',body:'Enfin',wait:8000}]
 const mqttDefault=[{topic:'atelier/consigne',payload:'21',at:4000,every:5000,retain:false}]
 const netDefault={delay:20,jitter:0,loss:0,seed:1,dhcp:{mode:'ok',wait:1000},events:[],http:{host:'atelier.test',routes:httpDefault},mqtt:{host:'',user:'',pass:'',messages:mqttDefault},saved:[]}
-const netConfig=()=>{const c=(typeof lab==='undefined'?null:lab)?.net||{};return JSON.parse(JSON.stringify({...netDefault,...c,dhcp:{...netDefault.dhcp,...c.dhcp},http:{...netDefault.http,...c.http},mqtt:{...netDefault.mqtt,...c.mqtt}}))}
+const netConfig=()=>{const c=lab?.net||{};return JSON.parse(JSON.stringify({...netDefault,...c,dhcp:{...netDefault.dhcp,...c.dhcp},http:{...netDefault.http,...c.http},mqtt:{...netDefault.mqtt,...c.mqtt}}))}
 
 // Relecture d'un projet importé : champ par champ, avec des limites.
 function cleanNet(source){
@@ -28,8 +28,8 @@ function cleanNet(source){
  if(source.mqtt)out.mqtt={host:host(source.mqtt.host),user:text(source.mqtt.user,120),pass:text(source.mqtt.pass,120),messages:(Array.isArray(source.mqtt.messages)?source.mqtt.messages:[]).slice(0,40).map(m=>({topic:text(m?.topic,200),payload:text(m?.payload,4000),at:num(m?.at,0,1e8,0),every:num(m?.every,0,1e8,0),retain:!!m?.retain})).filter(m=>m.topic&&!/[#+]/.test(m.topic))}
  if(Array.isArray(source.saved))out.saved=source.saved.slice(0,12).filter(s=>s&&typeof s==='object').map(s=>({name:text(s.name,60)||'Scénario',...base(s)}))
  if(cleanDate(source.date))out.date=source.date
- const near=typeof cleanObjects==='function'?cleanObjects(source.ble):[];if(near.length)out.ble=near
- const air=typeof cleanAir==='function'?cleanAir(source.air):null;if(air)out.air=air
+ const near=cleanObjects(source.ble);if(near.length)out.ble=near
+ const air=cleanAir(source.air);if(air)out.air=air
  if(Array.isArray(source.allow))out.allow=source.allow.map(gateOrigin).filter(Boolean).slice(0,12)
  return out
 }
@@ -38,7 +38,7 @@ const gatePorts={http:80,https:443,mqtt:1883,mqtts:8883,ws:80,wss:443}
 function gateOrigin(v){const m=String(v||'').trim().toLowerCase().match(/^(https?|mqtts?|wss?):\/\/([a-z\d.-]+|\[[\da-f:]+\])(?::(\d{1,5}))?\/?$/);return m&&(!m[3]||+m[3]>0&&+m[3]<65536)?m[1]+'://'+m[2]+(m[3]&&+m[3]!==gatePorts[m[1]]?':'+ +m[3]:''):''}
 
 // ── Le réseau d'une simulation ─────────────────────────────────────────
-function newLan(cfg=netConfig(),pieces=typeof parts==='undefined'?[]:parts){
+function newLan(cfg=netConfig(),pieces=parts){
  const lan={cfg,now:0,queue:[],seq:0,aps:new Map(),stations:new Map(),listeners:new Map(),udp:new Map(),names:new Map(),mdns:new Map(),journal:[],packets:[],wifi:[],resets:[],flows:new Map(),conns:new Set(),broker:{sessions:new Map(),retained:new Map(),log:[]},active:[],cond:{},gate:null,synced:-1,macs:0}
  lan.at=(t,fn)=>{const e={t:Math.max(t,lan.now),n:lan.seq++,fn};let i=lan.queue.length;while(i&&(lan.queue[i-1].t>e.t))i--;lan.queue.splice(i,0,e);return e}
  lan.next=t=>lan.queue.length?Math.max(t,lan.queue[0].t):Infinity
@@ -56,7 +56,7 @@ function newLan(cfg=netConfig(),pieces=typeof parts==='undefined'?[]:parts){
  syncAps(lan,pieces,0)
  for(const e of cfg.events||[])plan(lan,e)
  for(const key of cfg.ble||[])bleObject(lan,key)
- if(cfg.air&&typeof airSetup==='function')airSetup(lan)
+ if(cfg.air)airSetup(lan)
  for(const m of cfg.mqtt.messages||[])lan.at(m.at,function again(t){if(!lan.cond.mqttOff)brokerPublish(lan,m.topic,m.payload,m.retain,t,'service');if(m.every>0)lan.at(t+Math.max(50,m.every),again)})
  return lan
 }
@@ -238,9 +238,9 @@ function watchBeacon(lan,s,t){
 function closeAll(lan,s,t){for(const c of [...lan.conns])for(const side of [0,1])if(c.ends[side]===s.owner)c.abort(side,t)}
 // Carte éteinte ou redémarrée : ses liaisons, ses serveurs et son point d'accès disparaissent.
 function powerOff(lan,owner,t){
- if(typeof serialOff==='function')serialOff(lan,owner)
- if(typeof bleOff==='function'){bleOff(lan,owner,t);btOff(lan,owner,t)}
- if(typeof airOff==='function')airOff(lan,owner,t)
+ serialOff(lan,owner)
+ bleOff(lan,owner,t);btOff(lan,owner,t)
+ airOff(lan,owner,t)
  const s=lan.stations.get(owner);if(!s)return
  s.gen++;closeAll(lan,s,t)
  if(linked(s))s.history.push({t,up:false,why:0})
@@ -461,7 +461,7 @@ function mqttLog(lan,t,what,who,topic='',payload=''){lan.broker.log.push({t,what
 // Le serveur MQTT : chaque message de la carte est un objet, transporté comme un segment TCP.
 function mqttService(lan,c){
  const b=lan.broker,cfg=lan.cfg.mqtt
- let me=null,seen=0
+ let me=null
  const watch=t=>{if(!me)return;const mine=++me.tick;if(me.keep>0)lan.at(t+me.keep*1500,u=>{if(me&&me.tick===mine&&b.sessions.get(me.id)===me)gone(u,'silence')})}
  const gone=(t,why)=>{
   if(!me)return
@@ -564,7 +564,7 @@ function netOutages(s,now){
  return out
 }
 // Réseau d'une nouvelle simulation. La passerelle, réglée dans la page, s'y branche si elle est ouverte.
-function startLan(){const lan=newLan();if(typeof gateState!=='undefined'){if(gateState.lan)gateState.lan.over=true;gateState.lan=lan;lan.gate=gateState}return lan}
+function startLan(){const lan=newLan();runStep('lan',lan);return lan}
 // Page demandée depuis le studio : le navigateur devient un appareil du réseau simulé. Rend un résultat qui se remplit.
 function netVisit(lan,owner,{path='/',method='GET',body='',headers=[]}={},t=lan.now){
  const v={state:'opening',status:0,type:'',body:'',ms:null,headers:[]},c=tcp(lan,'visiteur',owner,80,t)

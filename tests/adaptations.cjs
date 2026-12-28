@@ -1,22 +1,15 @@
 // Exécution hors ligne, aucune dépendance externe.
-const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','analysis-tools','cross','fixtures','routing','oled-lib','display-bus','lcd-view']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
-const rows=runInNewContext(source+`
-let code={},vm,io,lastSample,lastLog,samples,lastPress
-const pressed=new Set(),toast=()=>{},testButton=()=>part('B')
-(${verify.toString()})()
-`.replace('\n(function','\n;(function'),{assert,console})
+const { jouer }=require('./charger.cjs')
+const rows=jouer(verify,{avec:['portable']})
 function verify(){
  const rows=[]
  function load(data){
- vm=null;pressed.clear()
- ;({parts,wires,files,activeFile,lab}=validateProject(data))
- code.value=files[activeFile]
- prepareRun()
+  vm=null;pressed.clear()
+  ;({parts,wires,files,activeFile,lab}=validateProject(data))
+  code.value=files[activeFile]
+  prepareRun()
  }
  function advance(ms){const end=vm.now+ms;while(vm.now<end)runTo(end,false)}
  const report=[]
@@ -26,9 +19,9 @@ function verify(){
   assert.equal(local,result,id)
   report.push({id,mode,local,result})
  }
- assert.deepEqual(Object.keys(pins).filter(t=>!exchangeTypes[t]&&!onlyHere.includes(t)).sort(),adaptedIds8.slice().sort())
- for(const id of [...adaptedIds8,...fallback8]){
-  if(adaptedIds8.includes(id)){
+ assert.deepEqual(Object.keys(pins).filter(t=>!exchangeTypes[t]&&!onlyHere.includes(t)).sort(),adaptedIds.slice().sort())
+ for(const id of [...adaptedIds,...adapterFallback]){
+  if(adaptedIds.includes(id)){
    const raw=testProject(id)
    const native=validateProject(raw)
    load(native);advance(40)
@@ -56,7 +49,7 @@ function verify(){
    assert(io.lights().D>0);advance(520);assert(!io.lights().D)
    assert.equal(JSON.parse(copy.files['opencircuit.json']).parts[0].type,id)
   }
-  const {mode}=adapterTrial8(id)
+  const {mode}=adapterTrial(id)
   load(adaptedProject8(id))
   if(id==='wifi'){advance(6100);status(id,mode,log(),'LINK=1\nLINK=0');continue}
   advance(600)
@@ -107,5 +100,5 @@ function verify(){
  return report
 }
 assert.equal(rows.length,23)
-if(process.argv.includes('--rapport'))require('node:fs').writeFileSync(join(__dirname,'..','js','adaptations-results.js'),'const adaptedResults8='+JSON.stringify(rows)+'\n')
+if(process.argv.includes('--rapport'))require('node:fs').writeFileSync(join(__dirname,'..','js','adaptations-results.js'),'const adaptedResults='+JSON.stringify(rows)+'\n')
 console.log('20 adaptations, 3 solutions de secours et 3 régressions vérifiées')

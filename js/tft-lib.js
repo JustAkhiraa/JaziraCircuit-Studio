@@ -68,7 +68,7 @@ function tftOpen(vm,s){
 function tftPort(vm,s){
  if(!s.on)return null
  if(s.own&&String(vm.spi)!==String(s.own))vm.spi=s.own.slice()
- const port=spiPorts8(vm).find(p=>(p.t==='tft'||p.t==='touch')&&p.cs===s.cs&&p.dc===s.dc)
+ const port=spiPortsOf(vm).find(p=>(p.t==='tft'||p.t==='touch')&&p.cs===s.cs&&p.dc===s.dc)
  return port&&!(port.rst!=null&&vm.port.level[port.rst]===0)?port:null
 }
 // Pourquoi rien n'arrive : première différence entre le programme et le câblage.
@@ -359,7 +359,7 @@ function* tftMethod(vm,s,op,args,o){
    tftWhere(vm,s,Math.min(x0,x1)-r,Math.min(y0,y1)-r,Math.max(x0,x1)+r,Math.max(y0,y1)+r,(x,y)=>{const k=len?Math.max(0,Math.min(1,((x-x0)*(x1-x0)+(y-y0)*(y1-y0))/len)):0;return Math.hypot(x-x0-k*(x1-x0),y-y0-k*(y1-y0))<=(op==='drawWedgeLine'?w+(last-w)*k:r)},fg);return done()
   }
  }
- unknownNet(cls,op)
+ noMethod(cls,op)
 }
 
 // ── Dalle tactile FT6206, sur le bus I²C ───────────────────────────────
@@ -375,5 +375,5 @@ function touchMethod(vm,s,op,args){
   case 'touched':ask(2,[+!!at]);return +!!at
   case 'getPoint':ask(0,[0,0,+!!at,...(at?[at.x>>8,at.x&255,at.y>>8,at.y&255]:[0,0,0,0])]);return {$:'TS_Point',x:at?.x??0,y:at?.y??0,z:+!!at}
  }
- unknownNet('Adafruit_FT6206',op)
+ noMethod('Adafruit_FT6206',op)
 }

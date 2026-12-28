@@ -206,7 +206,7 @@ function* thCoapWords(vm,s,op,[a]){
  if(op==='errorToString')return {'-11':'timeout','-12':'no response','-13':'not attached','-14':'no bufs','-15':'invalid args','-16':'not connected','-17':'tls failed','-18':'invalid state'}[a]||'unknown'
 }
 function* thServer(vm,s,op,args){
- const {node,h,lan}=thUse(vm,'OThreadCoAPServer.'+op+'()'),[a,b,c,d]=args
+ const {node,h}=thUse(vm,'OThreadCoAPServer.'+op+'()'),[a,b,c,d]=args
  switch(op){
   case 'begin':if(!h.up)return 0;s.open=true;h.coap=(q,t,answer)=>thServe(vm,s,node,q,t,answer);return 1
   case 'stop':s.open=false;h.coap=null;return 0
@@ -224,10 +224,10 @@ function thServe(vm,s,node,q,t,answer){
  if(r?.value){
   if(q.group)return
   if(q.method===1)return answer(t+2,{code:205,payload:plain(r.shot)})
-  airTell(node,t,()=>{r.shot=thText(q.payload);r.value.set(r.shot)});return answer(t+3,{code:204,payload:q.payload})
+  radioTell(node,t,()=>{r.shot=thText(q.payload);r.value.set(r.shot)});return answer(t+3,{code:204,payload:q.payload})
  }
  const h=r||s.missing;if(!h?.fn)return answer(t+2,{code:r?500:404})
- airTell(node,t,()=>{
+ radioTell(node,t,()=>{
   const reply={code:205,payload:[],format:0,sent:false},send=()=>{if(reply.sent)return;reply.sent=true;answer(Math.max(t,netClock(vm))+1.5,{...reply})};reply.go=send
   airCall(vm,h.fn,[new NetObject('OThreadCoAPRequest',q),new NetObject('OThreadCoAPResponse',reply),h.ctx])
   if(!r&&!reply.sent)reply.code=404
@@ -258,7 +258,7 @@ function* thResponse(vm,s,op,[a,b]){
  }
 }
 function* thClient(vm,s,op,args){
- const {node,h,lan,t}=thOf(vm),[a,b,c,d]=args
+ const {node,lan,t}=thOf(vm),[a,b,c,d]=args
  const post=function*(ip,method,path,payload,wait){
   if(!thAttached(node))return -13
   const to=ip6Clean(netStr(ip));if(!to||!path)return -15
@@ -309,7 +309,7 @@ function* thScanCall(vm,s,op,args){
    if(!h.up||!h.iface){node.notes.add('La recherche demande OThread.networkInterfaceUp().');return -2}
    if(s.running)return -1
    s.running=true;s.list=null
-   thDiscover(lan,node,s.channel?1<<s.channel:0x07fff800,t,(u,list)=>{s.running=false;s.list=list.map(thInfo);if(s.each)for(const i of s.list)airTell(node,u,()=>airCall(vm,s.each.fn,[i,s.each.ctx]));if(s.end)airTell(node,u,()=>airCall(vm,s.end.fn,[s.list.length,0,s.end.ctx]))})
+   thDiscover(lan,node,s.channel?1<<s.channel:0x07fff800,t,(u,list)=>{s.running=false;s.list=list.map(thInfo);if(s.each)for(const i of s.list)radioTell(node,u,()=>airCall(vm,s.each.fn,[i,s.each.ctx]));if(s.end)radioTell(node,u,()=>airCall(vm,s.end.fn,[s.list.length,0,s.end.ctx]))})
    if(a)return -1
    airBusy(vm,op,'Thread');yield* netUntil(vm,()=>!s.running,t+(s.wait||60000));return s.list?.length??-2
   }
@@ -394,7 +394,7 @@ function thCliCoap(vm,[,b,c,d,...rest],{ok,bad,state,no,say}){
  }
  return no(35,'InvalidCommand')
 }
-const thCliOpen=(vm,s)=>{const {node,h,t}=thOf(vm);if(!h.cli)node.notes.add('Appelle OThreadCLI.begin() après OThread.begin().');return h.cli}
+const thCliOpen=(vm,s)=>{const {node,h}=thOf(vm);if(!h.cli)node.notes.add('Appelle OThreadCLI.begin() après OThread.begin().');return h.cli}
 const thCliText=(cli,t)=>cli.rows.filter(r=>r.t<=t).map(r=>r.text).join('').slice(cli.off)
 function thCliTake(cli,t,count){cli.off+=count;while(cli.rows.length&&cli.rows[0].t<=t&&cli.off>=cli.rows[0].text.length)cli.off-=cli.rows.shift().text.length}
 function thCliSend(vm,cli,text){
@@ -433,7 +433,7 @@ function* thCliCall(vm,s,op,args){
 const thHelpers=new Set(['otExecCommand','otGetRespCmd','otPrintRespCLI'])
 function* thHelper(vm,name,args){
  const {node,h}=thOf(vm);if(!h.cli){node.notes.add(name+'() demande OThreadCLI.begin().');return 0}
- const cmd=netStr(args[0])+(name==='otExecCommand'&&args[1]?' '+netStr(args[1]):''),rows=[];yield* netSleep(vm,2)
+ const cmd=netStr(args[0])+(name==='otExecCommand'&&args[1]?' '+netStr(args[1]):'');yield* netSleep(vm,2)
  let out=thCommand(vm,cmd);h.cli.rows=[];h.cli.off=0
  if(out===null){yield* netUntil(vm,()=>h.cli.rows.some(r=>/^Done/.test(r.text)),netClock(vm)+5000);out=h.cli.rows.splice(0).map(r=>r.text.trim())}
  const end=out.at(-1)||'',good=end==='Done',body=out.slice(0,-1)

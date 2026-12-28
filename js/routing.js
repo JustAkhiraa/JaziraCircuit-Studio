@@ -19,19 +19,19 @@ function outlet(ref){
 function simplifyPath(points){
  const out=[]
  for(const pt of points){
- const b=out.at(-1),a=out.at(-2)
- if(b&&pt[0]===b[0]&&pt[1]===b[1])continue
- if(a&&(a[0]===b[0]&&b[0]===pt[0]||a[1]===b[1]&&b[1]===pt[1]))out.pop()
- out.push(pt)
+  const b=out.at(-1),a=out.at(-2)
+  if(b&&pt[0]===b[0]&&pt[1]===b[1])continue
+  if(a&&(a[0]===b[0]&&b[0]===pt[0]||a[1]===b[1]&&b[1]===pt[1]))out.pop()
+  out.push(pt)
  }
  return out.length<2?[points[0],points.at(-1)]:out
 }
 function manualPath(points){
  const out=[points[0]]
  for(const [x,y] of points.slice(1)){
- const [a,b]=out.at(-1),prev=out.at(-2)
- if(a!==x&&b!==y)out.push((prev?prev[1]===b:Math.abs(x-a)>Math.abs(y-b))?[x,b]:[a,y])
- out.push([x,y])
+  const [a,b]=out.at(-1),prev=out.at(-2)
+  if(a!==x&&b!==y)out.push((prev?prev[1]===b:Math.abs(x-a)>Math.abs(y-b))?[x,b]:[a,y])
+  out.push([x,y])
  }
  return simplifyPath(out)
 }
@@ -43,9 +43,9 @@ function autoRoute(a,b,scene){
  // Une patte de LED ou une broche de module peut aussi sortir latéralement.
  const simple=(start[0]===end[0]||start[1]===end[1])
  if(simple&&[a,b].every((ref,i)=>{
- const p=part(ref.split(':')[0]),pt=i?end:start,other=i?start:end,out=outlet(ref)
- if(p.type==='led'&&(p.rot||0)%180===0&&pt[1]===other[1])return true
- return pt.every((v,k)=>(out[k]-v)*(other[k]-v)>0||out[k]===v)
+  const p=part(ref.split(':')[0]),pt=i?end:start,other=i?start:end,out=outlet(ref)
+  if(p.type==='led'&&(p.rot||0)%180===0&&pt[1]===other[1])return true
+  return pt.every((v,k)=>(out[k]-v)*(other[k]-v)>0||out[k]===v)
  })&&
     !boxes.some(([l,t,r,d,id])=>![a.split(':')[0],b.split(':')[0]].includes(id)&&Math.max(start[0],end[0])>l&&Math.min(start[0],end[0])<r&&Math.max(start[1],end[1])>t&&Math.min(start[1],end[1])<d))return [start,end]
  const lo=Math.min(x,u)-100,hi=Math.max(x,u)+100,top=Math.min(y,v)-100,bottom=Math.max(y,v)+100
@@ -57,43 +57,43 @@ function autoRoute(a,b,scene){
  const edge=(list,i,more)=>Math[i](...list,...more),x0=edge(xs,'min',[start[0],end[0]]),x1=edge(xs,'max',[start[0],end[0]]),y0=edge(ys,'min',[start[1],end[1]]),y1=edge(ys,'max',[start[1],end[1]])
  const around=segments.filter(([l,t,r,d])=>r>x0-7&&l<x1+7&&d>y0-7&&t<y1+7)
  function consider(...mid){
- const route=simplifyPath([start,[x,y],...mid,[u,v],end])
- const exits=([a,b],[c,d],x,y)=>(c-a)*(x-a)+(d-b)*(y-b)>0||a===x&&b===y
- let cost=route.length*16
- if(!exits(start,route[1],x,y))cost+=5000
- if(!exits(end,route.at(-2),u,v))cost+=5000
- // Trop long avant même de compter les croisements : inutile d'aller plus loin.
- let least=cost,over=false
- for(let i=1;i<route.length;i++)least+=Math.abs(route[i][0]-route[i-1][0])+Math.abs(route[i][1]-route[i-1][1])
- if(least>=score)return
- for(let i=1;i<route.length;i++){
- const [px,py]=route[i-1],[qx,qy]=route[i],h=py===qy
- const left=Math.min(px,qx),right=Math.max(px,qx),up=Math.min(py,qy),down=Math.max(py,qy)
- cost+=right-left+down-up
- if(cost>=score)return
- for(const [l,t,r,d,id] of near){
- if(i===1&&a.startsWith(id+':')||i===route.length-1&&b.startsWith(id+':'))continue
- if(right>l&&left<r&&down>t&&up<d)cost+=10000
- }
- for(const [l,t,r,d] of around){
- if(h===(t===d)){
- if(h?Math.abs(py-t)<7&&right>l&&left<r:Math.abs(px-l)<7&&down>t&&up<d){cost+=750;over=true}
- }else if(right>l&&left<r&&down>t&&up<d)cost+=130
- }
- }
- if(cost<score){score=cost;best=route;shared=over}
+  const route=simplifyPath([start,[x,y],...mid,[u,v],end])
+  const exits=([a,b],[c,d],x,y)=>(c-a)*(x-a)+(d-b)*(y-b)>0||a===x&&b===y
+  let cost=route.length*16
+  if(!exits(start,route[1],x,y))cost+=5000
+  if(!exits(end,route.at(-2),u,v))cost+=5000
+  // Trop long avant même de compter les croisements : inutile d'aller plus loin.
+  let least=cost,over=false
+  for(let i=1;i<route.length;i++)least+=Math.abs(route[i][0]-route[i-1][0])+Math.abs(route[i][1]-route[i-1][1])
+  if(least>=score)return
+  for(let i=1;i<route.length;i++){
+   const [px,py]=route[i-1],[qx,qy]=route[i],h=py===qy
+   const left=Math.min(px,qx),right=Math.max(px,qx),up=Math.min(py,qy),down=Math.max(py,qy)
+   cost+=right-left+down-up
+   if(cost>=score)return
+   for(const [l,t,r,d,id] of near){
+    if(i===1&&a.startsWith(id+':')||i===route.length-1&&b.startsWith(id+':'))continue
+    if(right>l&&left<r&&down>t&&up<d)cost+=10000
+   }
+   for(const [l,t,r,d] of around){
+    if(h===(t===d)){
+     if(h?Math.abs(py-t)<7&&right>l&&left<r:Math.abs(px-l)<7&&down>t&&up<d){cost+=750;over=true}
+    }else if(right>l&&left<r&&down>t&&up<d)cost+=130
+   }
+  }
+  if(cost<score){score=cost;best=route;shared=over}
  }
  for(const k of xs)consider([k,y],[k,v])
  for(const k of ys)consider([x,k],[u,k])
  if(score>=Math.abs(x-u)+Math.abs(y-v)+125&&segments.length<300){
- for(const k of [...xs].slice(0,14))for(const j of [...ys].slice(0,14)){
- consider([k,y],[k,j],[u,j]);consider([x,j],[k,j],[k,v])
- }
+  for(const k of [...xs].slice(0,14))for(const j of [...ys].slice(0,14)){
+   consider([k,y],[k,j],[u,j]);consider([x,j],[k,j],[k,v])
+  }
  }
  // Le meilleur tracé en recouvre un autre : on essaie les couloirs voisins, pour que chaque fil reste visible.
  if(shared&&segments.length<300)for(const d of [9,-9,18,-18,27,-27]){
- for(const k of [x+d,u+d])for(const j of [y,v,y+d,v+d])consider([k,y],[k,j],[u,j])
- for(const k of [y+d,v+d])for(const j of [x,u,x+d,u+d])consider([x,k],[j,k],[j,v])
+  for(const k of [x+d,u+d])for(const j of [y,v,y+d,v+d])consider([k,y],[k,j],[u,j])
+  for(const k of [y+d,v+d])for(const j of [x,u,x+d,u+d])consider([x,k],[j,k],[j,v])
  }
  return best
 }
@@ -114,14 +114,14 @@ function routes(){
  const next=latestRoutes={place,keys:[],points:[],ends:[]}
  let same=place===old.place
  wires.forEach((w,i)=>{
- const hidden=w[8]&&selected!=='w'+i,key=hidden?'':JSON.stringify([w[0],w[1],w[3],w[6]??null])
- if(same&&old.keys[i]!==key){same=false;scene.segments=old.segments.slice(0,old.ends[i-1]||0)}
- const pts=hidden?null:same?old.points[i]:wirePoints(w,scene)
- if(pts&&!same)for(let j=1;j<pts.length&&scene.segments.length<320;j++){
- const [a,b]=pts[j-1],[x,y]=pts[j]
- scene.segments.push([Math.min(a,x),Math.min(b,y),Math.max(a,x),Math.max(b,y)])
- }
- next.keys.push(key);next.points.push(pts);next.ends.push(same?old.ends[i]:scene.segments.length)
+  const hidden=w[8]&&selected!=='w'+i,key=hidden?'':JSON.stringify([w[0],w[1],w[3],w[6]??null])
+  if(same&&old.keys[i]!==key){same=false;scene.segments=old.segments.slice(0,old.ends[i-1]||0)}
+  const pts=hidden?null:same?old.points[i]:wirePoints(w,scene)
+  if(pts&&!same)for(let j=1;j<pts.length&&scene.segments.length<320;j++){
+   const [a,b]=pts[j-1],[x,y]=pts[j]
+   scene.segments.push([Math.min(a,x),Math.min(b,y),Math.max(a,x),Math.max(b,y)])
+  }
+  next.keys.push(key);next.points.push(pts);next.ends.push(same?old.ends[i]:scene.segments.length)
  })
  if(same)scene.segments=old.segments.slice(0,old.ends[wires.length-1]||0)
  next.segments=scene.segments
@@ -135,8 +135,8 @@ function cables(){
 function followCables(ids){
  const scene={boxes:wireScene().boxes,segments:latestScene?.segments||[]},lines=$('wires').children
  wires.forEach((w,i)=>{
- if(!lines[i]||w[8]&&selected!=='w'+i||!w.slice(0,2).some(k=>ids.has(k.split(':')[0])))return
- lines[i].outerHTML=cable(w,i,wirePoints(w,scene))
+  if(!lines[i]||w[8]&&selected!=='w'+i||!w.slice(0,2).some(k=>ids.has(k.split(':')[0])))return
+  lines[i].outerHTML=cable(w,i,wirePoints(w,scene))
  })
  latestRoutes.place=''
 }

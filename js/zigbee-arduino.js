@@ -32,7 +32,7 @@ function zbNew(cls,args){
 const zbAddr=n=>({addr_type:0,u:Object.assign([],{short_addr:n.zb?.short??0xffff,ieee_addr:[...n.eui].reverse()})})
 const zbDevice=l=>({ieee_addr:[...l.node.eui].reverse(),endpoint:l.number,short_addr:l.node.zb?.short??0xffff})
 const zbNote=(node,text)=>{node.notes.add(text)}
-const zbAsync=(vm,node,name,args,t)=>{if(name)airTell(node,t,()=>airCall(vm,name,args))}
+const zbAsync=(vm,node,name,args,t)=>{if(name)radioTell(node,t,()=>airCall(vm,name,args))}
 
 // ── L'objet Zigbee ─────────────────────────────────────────────────────
 function* zbCore(vm,o,op,args){

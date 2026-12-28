@@ -1,11 +1,8 @@
 // Écran des exercices (points 91 à 94 et 100) : barre d'étape sur le montage, indices, multimètre, bilan, points de contrôle.
 // Les vérifications sont dans exercises.js ; ce fichier ne fait qu'afficher et écouter.
 let exoLast=0,exoHint={key:'',level:-1},meterMode=null,exoDrawn='',exoHold=false,lastFail=null
-const exoActive=()=>!viewOnly&&!!lab.exo&&!!currentExo()
-// Pendant un diagnostic, les réglages qui trahiraient la panne restent cachés.
-const exoHides=()=>exoActive()&&!!currentExo().faults&&lab.exo.step<currentExo().steps.length
 const levelNames=['Débutant','Intermédiaire']
-const exoSay=t=>{if(typeof announce==='function')announce(t)}
+const exoSay=t=>{announce(t)}
 
 // ── Barre d'étape ──────────────────────────────────────────────────────
 function exoBar(force=false){
@@ -154,7 +151,7 @@ function stepHints(s){
 function exoLocate(target){
  const list=Array.isArray(target)?target:[target].filter(Boolean)
  if(!list.length||schematic)return
- if(typeof showCanvas==='function')showCanvas()
+ showCanvas()
  const keys=list.filter(k=>k.includes(':')),ids=list.filter(k=>!k.includes(':'))
  if(keys.length)try{flashNet(keys.flatMap(peersOf),4000)}catch{}
  for(const id of ids){const el=stage.querySelector('[data-id="'+CSS.escape(id)+'"]');if(el){el.classList.add('exoFlash');setTimeout(()=>el.classList.remove('exoFlash'),4000)}}
@@ -359,16 +356,14 @@ function installExercises(){
  // Ce que le bilan compte : annulations et aide demandée. Rien d'autre n'est observé.
  $('undo').addEventListener('click',()=>{if(exoActive()){lab.exo.undo=(lab.exo.undo||0)+1}})
  $('workshop').addEventListener('click',()=>{if(exoActive())lab.exo.help=(lab.exo.help||0)+1})
- const baseFailure=failure
- failure=function(e){lastFail=e.short?null:e;return baseFailure(e)}
- const baseRun=$('run').onclick
- $('run').onclick=e=>{lastFail=null;return baseRun(e)}
+ onStep('failure',e=>{lastFail=e.short?null:e})
+ onStep('run',()=>{lastFail=null})
  // Pointes du multimètre : prises avant le canevas, comme le testeur de continuité.
  stage.addEventListener('pointerdown',e=>{
   if(!meterMode)return
   e.stopPropagation();e.preventDefault()
   const pick=key=>key?meterTap(key):exoState('Touche une borne : une broche, une patte ou un trou de plaque.','warn')
-  if(typeof touchPin==='function')touchPin(e,pick);else pick(e.target.closest('.pin')?.dataset.key)
+  touchPin(e,pick)
  },true)
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&meterMode){meterMode=null;hideGuide();exoBar(true)}})
  if(viewOnly)return

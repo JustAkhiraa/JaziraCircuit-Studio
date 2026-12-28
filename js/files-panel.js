@@ -69,7 +69,7 @@ function filesActions(p,v,kind){
  if($('flWipe'))$('flWipe').onclick=()=>{filesOpen='';filesChange(p,v=>diskFormat(v,kind),'Mémoire vidée. Annuler la remet comme avant.')}
  // Le programme écrit pendant que l'écran est ouvert : la liste suit, sans toucher au texte en cours.
  let seen=p.disk
- live6('notice',()=>{if(p.disk===seen||$('flList')?.contains(document.activeElement))return;seen=p.disk;const now=diskVolume(p);$('flList').innerHTML=filesList(now);$('flState').textContent=diskKinds[now.kind||kind]+' · '+now.files.size+' fichier'+(now.files.size>1?'s':'')+' · '+filesSize(diskTotal(now))+' sur 400 Ko'})
+ livePanel('notice',()=>{if(p.disk===seen||$('flList')?.contains(document.activeElement))return;seen=p.disk;const now=diskVolume(p);$('flList').innerHTML=filesList(now);$('flState').textContent=diskKinds[now.kind||kind]+' · '+now.files.size+' fichier'+(now.files.size>1?'s':'')+' · '+filesSize(diskTotal(now))+' sur 400 Ko'})
 }
 function filesDownload(path,data){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(data,c=>c.charCodeAt(0))],{type:'application/octet-stream'}));a.download=baseOf(path);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)

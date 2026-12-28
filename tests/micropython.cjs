@@ -1,18 +1,12 @@
 // Exécuter avec node tests/micropython.cjs. PyMini : banc du vrai Python, pas à pas, modules de la carte, secours.
 const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=['draw','model','boards','solver','board-specs','rp1','pinmux','pin-jobs','trace','live-faults','net','rfid-lib','badge-memory','servo-lib','display-lib','files','files-arduino','files-python','sleep','sleep-python','touch-sense','power','avr-names','avr-registers','avr-sleep','tft-lib','net-socket','net-async','ble','ble-phone','ble-arduino','radio154','zigbee','thread','zigbee-arduino','thread-arduino','net-arduino','net-time','arduino-json','serial','net-python','cpp','kit-lib','sensor-lib','light-lib','debugger','engine','electric','programs','modules','plan','schema','workshop','versions','board-tools','ledc','extra','logic','editor-tools','bench','scenario','training','inspector','esp-family','python-translate','pymini','micro-async','micro-bus','ble-python','pi-python','linux-python','micropython','esp32-examples','starters','next-boards','pinouts','compat','peripherals','exchange','led-help','buses','scenarios','hardware-art','portable','devices','collection','oled-lib','display-bus','lcd-view','analysis-tools']
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n')
 // Le banc vient de PyMini : ses attentes ont été produites par python3.
+const { jouer }=require('./charger.cjs')
 const cas=JSON.parse(readFileSync(join(__dirname,'pymini-cas.json'),'utf8'))
 const attendu=JSON.parse(readFileSync(join(__dirname,'pymini-attendu.json'),'utf8'))
-runInNewContext(source+`
-let code={},vm,io,lastSample,lastLog,samples,lastPress
-const pressed=new Set(),toast=()=>{},testButton=()=>part('B')
-;(${verify.toString()})()
-`,{assert,console,cas,attendu})
+jouer(verify,{plus:{cas,attendu}})
 console.log('PyMini : banc du vrai Python, pas à pas, modules de la carte et secours vérifiés.')
 
 function verify(){

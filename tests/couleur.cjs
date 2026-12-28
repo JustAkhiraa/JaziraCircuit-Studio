@@ -1,14 +1,7 @@
 // Exécuter avec node tests/couleur.cjs. Écrans couleur ILI9341 : Adafruit_ILI9341, TFT_eSPI, images en mémoire, dalle tactile FT6206.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('exercises','describe','esp32-projects','memory-examples','tft-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance,TextEncoder}).catch(e=>{console.error(e);process.exit(1)})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['describe','esp32-projects','memory-examples','tft-examples']})
 
 async function checks(){
  let count=0
@@ -18,7 +11,7 @@ async function checks(){
  function start(sketch,{board='esp',type='tft',set={},extra={},lab:own={}}={}){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},{id:'E',type,x:300,y:0,rot:0}]
   wires=Object.entries({...links,...set}).filter(([,b])=>b!=null).map(([a,b])=>['E:'+a,at(board,b),0,[]])
-  lab=own;files={'sketch.ino':sketch,'main.py':'',...extra};activeFile='sketch.ino';code.value=sketch;vm=null;pressed=new Set();prepareRun()
+  lab=own;files={'sketch.ino':sketch,'main.py':'',...extra};activeFile='sketch.ino';code.value=sketch;vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const said=()=>vm.log.map(e=>e.text).join(''),lines=()=>said().trim().split(/\r?\n/)
@@ -102,7 +95,7 @@ void loop(){delay(10);}`);advance(200)
   fails(espi('uint16_t x,y;tft.getTouch(&x,&y);'),/FT6206/);fails(espi('tft.drawString("a",0,0,3);'),/police 3/);fails(ada('tft.dessine(1);'),/dessine/)
  })
  await group('Exemples de la galerie : ils dessinent, et l’éditeur connaît leurs fonctions',()=>{
-  const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(tftExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
+  const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(tftExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
   const colors=()=>new Set(raster().pixels).size
   open('tft-meteo');advance(5000);assert.match(said(),/22\.5 C, 48\.0 %/);assert(colors()>=6);assert.match(raster().said,/22\.5/)
   open('tft-compteur');advance(1000);assert.deepEqual([...vm.tftPins],[15,2,4,23,18],'User_Setup.h accompagne le croquis');assert(![...vm.tfts].some(s=>s.guess));assert.equal(said().includes('mémoire'),false);assert(Math.abs(+lines()[0]-70)<2,said());assert(colors()>=5);const old=raster().version;part('P').value=90;advance(200);assert(raster().version>old);assert(+lines().at(-1)>175)

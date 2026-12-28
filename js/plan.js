@@ -40,7 +40,7 @@ function planNets(){
   }
  }
  for(const w of wires){const n=of(w[0]);if(!n.color&&!w[8])n.color=palette[w[2]]||'';if(w[4])n.given=w[4]}
- for(const [ref,name] of Object.entries(typeof lab==='undefined'?{}:lab.names||{}))if(part(ref.split(':')[0]))of(ref).given=name
+ for(const [ref,name] of Object.entries(lab.names||{}))if(part(ref.split(':')[0]))of(ref).given=name
  let serial=0
  for(const n of info.values())if(!n.name&&n.pins.length>1&&!n.kind)n.name='N'+(++serial)
  return {root,info,of}
@@ -167,7 +167,7 @@ function planLayout(list,nets){
  const clusters=[],order=[...list].sort((a,b)=>(isBoard(b)?1000:0)+(b===controller()?1000:0)+pinsOf.get(b.id).length-(isBoard(a)?1000:0)-(a===controller()?1000:0)-pinsOf.get(a.id).length)
  for(const root of order){
   if(seen.has(root.id))continue
-  const kids=grow(root),links=kids.get(root.id),local=new Map(),widths=[]
+  const kids=grow(root),links=kids.get(root.id),local=new Map()
   // Une carte bien remplie se partage : la moitié des branches part à gauche.
   const weight=l=>{let n=0;const walk=x=>{n+=box(x.p).h;kids.get(x.p.id).forEach(walk)};walk(l);return n}
   const total=links.reduce((n,l)=>n+weight(l),0),both=isBoard(root)&&total>560&&links.length>1
@@ -229,8 +229,10 @@ function planBoardSides(p,list,nets,where,shapeOf){
 // ── Scène ───────────────────────────────────────────────────────────────
 let planCache={key:'',scene:null}
 // Place, symboles et fils d'une feuille. Une même scène sert tant que rien n'a changé.
+// Liaison choisie, et borne d'où part la liaison en cours. Les gestes sont dans plan-edit.js.
+let planNet='',planStart=''
 function planScene(name=''){
- const key=JSON.stringify([name,parts.map(p=>[p.id,p.type,p.x,p.y,p.rot,p.plan,p.sheet,p.value,p.capacitance,p.inductance,p.columns,p.rowContacts,p.anodeRight,p.active,p.supply,p.ports,p.explicitOnly]),wires.map(w=>[w[0],w[1],w[2],w[4]]),typeof lab==='undefined'?0:lab.names])
+ const key=JSON.stringify([name,parts.map(p=>[p.id,p.type,p.x,p.y,p.rot,p.plan,p.sheet,p.value,p.capacitance,p.inductance,p.columns,p.rowContacts,p.anodeRight,p.active,p.supply,p.ports,p.explicitOnly]),wires.map(w=>[w[0],w[1],w[2],w[4]]),lab.names])
  if(planCache.key===key)return planCache.scene
  const nets=planNets(),all=parts.filter(p=>!planSkip.has(p.type)&&catalog[p.type]),shown=all.filter(p=>!name||p.sheet===name)
  const auto=shown.some(p=>!p.plan)?planLayout(shown,nets):null,manual=shown.some(p=>p.plan)
@@ -388,7 +390,7 @@ function planSymbol(p,rot){
  return '<g transform="'+(rot===180?'scale(-1 1)':'rotate('+rot+')')+'">'+s+'</g>'
 }
 function planPart(it){
- const {p,shape}=it,name=tag(p),label=planValue(p),chosen=typeof selected!=='undefined'&&selected===p.id
+ const {p,shape}=it,name=tag(p),label=planValue(p),chosen=selected===p.id
  let s=''
  if(shape.two){
   const flat=!(shape.rot%180)
@@ -430,7 +432,7 @@ function planArt(name=''){
  if(!scene.items.length)return planText(0,0,parts.length&&name?'Aucune pièce sur cette feuille.':'Ajoute une carte ou un composant.',18)
  let nets='',ends='',symbols=scene.items.map(planPart).join('')
  for(const l of scene.lines.values()){
-  const n=l.net,chosen=typeof planNet!=='undefined'&&planNet===n.root
+  const n=l.net,chosen=planNet===n.root
   if(n.kind&&n.kind!=='short'){for(const q of l.pins)nets+='<g data-plan-net="'+esc(n.root)+'" class="planNet">'+planRail(q,n)+'</g>';continue}
   const color=n.kind==='short'?'#dc2626':n.color||'#0f766e'
   if(l.paths.length||l.flags.length){
@@ -441,7 +443,7 @@ function planArt(name=''){
    nets+='<g data-plan-net="'+esc(n.root)+'" class="planNet'+(chosen?' chosen':'')+'" tabindex="0" role="button" aria-label="'+esc('Liaison '+(n.given||n.name)+', '+n.pins.length+' bornes')+'">'+l.paths.map(pts=>path(planLine(pts),'transparent',14)+(chosen?path(planLine(pts),'#c4b5fd',8):'')+path(planLine(pts),color,2.4,'class="planWire"')).join('')+l.dots.map(([x,y])=>dot(x,y,4,color)).join('')+l.flags.map(q=>planFlag(q,n,elsewhere&&'→ '+elsewhere)).join('')+(label&&long?planText(long[0],long[1]-6,label,11,planInk,'middle','font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="4"'):'')+'</g>'
   }
  }
- const from=typeof planStart!=='undefined'?planStart:''
+ const from=planStart
  for(const it of scene.items)for(const q of it.shape.pins){
   const x=it.x+q.x,y=it.y+q.y,used=scene.lines.get(scene.nets.root(q.ref))?.used
   ends+='<g transform="translate('+x+' '+y+')">'+(from===q.ref?dot(0,0,9,'none','stroke="'+planAccent+'" stroke-width="3"'):used?'':dot(0,0,3.4,planPaper,'stroke="#64748b" stroke-width="1.6"'))+dot(0,0,9,'transparent','class="pin" data-key="'+esc(q.ref)+'" data-terminal="'+esc(q.ref)+'" data-name="'+esc(pinLabel(q.ref))+'"')+'</g>'

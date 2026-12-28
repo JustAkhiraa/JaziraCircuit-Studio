@@ -71,7 +71,7 @@ kit.OneWire={
    case 'search':return oneSearch(vm,s,kitBuf(a))
    case 'crc8':return crc8One(kitBuf(a).slice(0,b))
   }
-  kitFail('OneWire',op)
+  noMethod('OneWire',op)
  }}
 kitHeads['OneWire.h']={names:{OneWire:'OneWire'}}
 
@@ -140,7 +140,7 @@ kit.DallasTemperature={
    case 'toFahrenheit':return f32(a*1.8+32)
    case 'toCelsius':return f32((a-32)*.555555556)
   }
-  kitFail('DallasTemperature',op)
+  noMethod('DallasTemperature',op)
  }}
 kitMacro('DallasTemperature.h',{DALLASTEMPLIBVERSION:'"4.1.0"'})
 kitHeads['DallasTemperature.h']={with:['OneWire.h'],names:{DallasTemperature:'DallasTemperature'},types:{DeviceAddress:bytesOf(8)}}
@@ -178,7 +178,7 @@ kit.HX711={
    case 'power_down':vm.call('digitalWrite',[s.sck,0]);vm.call('digitalWrite',[s.sck,1]);return 0
    case 'power_up':vm.call('digitalWrite',[s.sck,0]);return 0
   }
-  kitFail('HX711',op)
+  noMethod('HX711',op)
  }}
 kitHeads['HX711.h']={names:{HX711:'HX711'}}
 
@@ -251,7 +251,7 @@ function* clockRun(vm,s,op,args,precise){
   case 'getTemperature':{const r=read(17,2)||[0,0];return (r[0]<<24>>24)+(r[1]>>6)*.25}
   case 'disable32K':case 'enable32K':case 'writeSqwPinMode':case 'clearAlarm':case 'disableAlarm':return 0
  }
- kitFail(precise?'RTC_DS3231':'RTC_DS1307',op)
+ noMethod(precise?'RTC_DS3231':'RTC_DS1307',op)
 }
 kit.RTC_DS1307={make:()=>({bus:null}),types:rtcTypes,run:(vm,s,op,args)=>clockRun(vm,s,op,args,false)}
 kit.RTC_DS3231={make:()=>({bus:null}),types:rtcTypes,run:function*(vm,s,op,args){
@@ -262,7 +262,7 @@ kit.RTC_DS3231={make:()=>({bus:null}),types:rtcTypes,run:function*(vm,s,op,args)
 kit.RTC_Millis={make:()=>({at:0,unix:dtEpoch}),types:rtcTypes,run(vm,s,op,[a]){
  if(op==='begin'||op==='adjust'){s.unix=dtUnix(a);s.at=millisOf(vm);return 0}
  if(op==='now')return dtFrom(s.unix+Math.floor((millisOf(vm)-s.at)/1000))
- kitFail('RTC_Millis',op)
+ noMethod('RTC_Millis',op)
 }}
 kitConst('RTClib.h',{DS1307_OFF:0,DS1307_ON:128,DS1307_SquareWave1HZ:16,DS1307_SquareWave4kHz:17,DS1307_SquareWave8kHz:18,DS1307_SquareWave32kHz:19,DS3231_OFF:28,DS3231_SquareWave1Hz:0})
 kitHeads['RTClib.h']={names:{RTC_DS1307:'RTC_DS1307',RTC_DS3231:'RTC_DS3231',RTC_Millis:'RTC_Millis',RTC_Micros:'RTC_Millis'},structs:{DateTime:dateStruct,TimeSpan:spanStruct},types:{Ds1307SqwPinMode:cppTypes.int}}
@@ -299,13 +299,13 @@ kit.Adafruit_MPU6050={
   const g=mpuBit[op],w=mpuSet[op]
   if(g)return read(g[0])>>g[1]&g[2]
   if(w){write(w[0],read(w[0])&~(w[2]<<w[1])&255|(a&w[2])<<w[1]);return 0}
-  kitFail('Adafruit_MPU6050',op)
+  noMethod('Adafruit_MPU6050',op)
  }}
 kit.KitSensor={make:()=>({}),types:{getEvent:'bool'},run(vm,s,op,[to]){
  const o=mpuTo(to,op)
  if(op==='getEvent'){const list=mpuEvents(vm,s.mpu);if(!list)return false;Object.assign(o,list[s.kind]);return true}
  if(op==='getSensor'){const name=['MPU6050_A','MPU6050_G','MPU6050_T'][s.kind];Object.assign(o,{name:Array.from({length:12},(_,k)=>name.charCodeAt(k)||0),version:1,sensor_id:[0x651,0x652,0x650][s.kind],type:[1,4,13][s.kind],min_delay:0,...[{min_value:f32(-156.9064),max_value:f32(156.9064),resolution:f32(.061)},{min_value:f32(-34.906585),max_value:f32(34.906585),resolution:f32(5.32632e-4)},{min_value:-40,max_value:105,resolution:f32(.00294)}][s.kind]});return 0}
- kitFail('Adafruit_Sensor',op)
+ noMethod('Adafruit_Sensor',op)
 }}
 const mpuList=(prefix,names,from=0)=>names.split(' ').forEach((n,k)=>{kitConst('Adafruit_MPU6050.h',{[prefix+n]:k+from})})
 mpuList('MPU6050_RANGE_','2_G 4_G 8_G 16_G');mpuList('MPU6050_RANGE_','250_DEG 500_DEG 1000_DEG 2000_DEG')
@@ -341,7 +341,7 @@ kit.Adafruit_BMP085={
   if(op==='begin'){s.bus=kitNet(typeof a==='number'?b:a);s.over=typeof a==='number'?Math.min(3,a):3;busStart(vm,s.bus);return s.ok=read(0xd0,1)[0]===0x55}
   const raw=function*(){yield* ask(0x2e,5);const r=read(0xf6,2);return r[0]<<8|r[1]}
   const pressure=function*(){const ut=yield* raw();yield* ask(0x34|s.over<<6,[5,8,14,26][s.over]);const r=read(0xf6,3);return baroPa(ut,(r[0]*65536+r[1]*256+r[2])>>8-s.over,s.over)}
-  if(!['readTemperature','readPressure','readAltitude','readSealevelPressure','readRawTemperature'].includes(op))kitFail('Adafruit_BMP085',op)
+  if(!['readTemperature','readPressure','readAltitude','readSealevelPressure','readRawTemperature'].includes(op))noMethod('Adafruit_BMP085',op)
   if(!s.ok)return 0
   switch(op){
    case 'readRawTemperature':return yield* raw()
@@ -397,7 +397,7 @@ kit.IRrecv={
    case 'setReceivePin':s.pin=a;return 0
    case 'blink13':case 'setLEDFeedback':case 'registerReceiveCompleteCallback':return 0
   }
-  kitFail('IRrecv',op)
+  noMethod('IRrecv',op)
  }}
 kit.IRsend={make:()=>({}),run(vm,s,op){throw Error('Le studio reçoit l’infrarouge, mais n’a pas de LED infrarouge pour émettre : IrSender.'+op+'() ne marche pas ici.')}}
 const irResults=()=>({name:'decode_results',fields:['value','decode_type','bits','address','command','rawlen','repeat'].map(name=>({name,type:cppTypes.ulong})),methods:new Map(),ctors:[]})

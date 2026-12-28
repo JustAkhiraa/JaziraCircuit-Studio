@@ -21,12 +21,12 @@ function exampleList(){
   {id:'s3-rebonds',name:'ESP32-S3 · Front et rebonds',level:1,lang:both,make:esp(3)},
   {id:'dht-alerte',name:'ESP32 · DHT22 et LED',level:1,lang:both,make:esp(1)},
   {id:'dht-hysteresis',name:'ESP32 · Hystérésis DHT22',level:1,lang:both,make:esp(2)},
-  ...(typeof espProjects==='undefined'?[]:espProjects),
-  ...(typeof piProjects==='undefined'?[]:piProjects),
-  ...(typeof netExamples==='undefined'?[]:netExamples),
-  ...(typeof bleExamples==='undefined'?[]:bleExamples),
-  ...(typeof airExamples==='undefined'?[]:airExamples),
-  ...(typeof tftExamples==='undefined'?[]:tftExamples),
+  ...espProjects,
+  ...piProjects,
+  ...netExamples,
+  ...bleExamples,
+  ...airExamples,
+  ...tftExamples,
   ...uno
  ]
 }

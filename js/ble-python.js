@@ -2,7 +2,7 @@
 // Le programme reçoit ses événements par irq(), comme sur la carte. La bibliothèque aioble n'est pas imitée.
 const bleModules=['bluetooth','ubluetooth']
 function bleModule(name,vm,fn,getRun){
- if(!bleModules.includes(name)||typeof bleNode!=='function')return null
+ if(!bleModules.includes(name))return null
  const V=PYMINI.valeurs,S=vm.pyRadio??={on:false,handler:null,data:[],answer:[],conns:new Map(),uuid:null,rx:256}
  const oops=(text,l,kind='OSError')=>{throw new V.Erreur(text,l,kind)}
  const lost=l=>oops('[Errno 128] ENOTCONN · Cette liaison n’existe plus.',l),none=x=>!x||x.t==='none'
@@ -18,7 +18,7 @@ function bleModule(name,vm,fn,getRun){
   vm.pyBle=true;const node=bleOf(vm);node.manual=true;return node
  }
  // Un événement appelle la fonction donnée à irq(), avec son numéro et ses valeurs.
- const tell=(node,t,event,values)=>bleTell(node,t,()=>{if(S.handler)getRun().appeler(S.handler,[V.Ent(event),V.Tup(values())])})
+ const tell=(node,t,event,values)=>radioTell(node,t,()=>{if(S.handler)getRun().appeler(S.handler,[V.Ent(event),V.Tup(values())])})
  const link=(node,x,l)=>{const k=S.conns.get(int(x,l));return k?.up?k:lost(l)}
  function hooks(node){
   node.hook={

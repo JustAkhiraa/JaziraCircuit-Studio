@@ -36,7 +36,7 @@ function sleepConstants(model){
   GPIO_INTR_DISABLE:0,GPIO_INTR_POSEDGE:1,GPIO_INTR_NEGEDGE:2,GPIO_INTR_ANYEDGE:3,GPIO_INTR_LOW_LEVEL:4,GPIO_INTR_HIGH_LEVEL:5,
   ESP_OK:0,ESP_FAIL:-1,ESP_ERR_INVALID_ARG:sleepBadArg,ESP_ERR_INVALID_STATE:sleepBadState,ESP_ERR_NOT_SUPPORTED:0x106,ESP_ERR_SLEEP_REJECT:sleepRefused,
   ESP_PD_DOMAIN_RTC_PERIPH:0,ESP_PD_OPTION_OFF:0,ESP_PD_OPTION_ON:1,ESP_PD_OPTION_AUTO:2,
-  ...Object.fromEntries((typeof pins==='undefined'?[]:pins[model]||[]).filter(p=>p.num!=null).map(p=>['GPIO_NUM_'+p.num,p.num]))}
+  ...Object.fromEntries((pins[model]||[]).filter(p=>p.num!=null).map(p=>['GPIO_NUM_'+p.num,p.num]))}
 }
 // Mémoire RTC : ce qui survit à la veille profonde. « noinit » survit aussi à un redémarrage logiciel.
 const rtcWords={RTC_DATA_ATTR:'data',RTC_SLOW_ATTR:'data',RTC_FAST_ATTR:'data',RTC_NOINIT_ATTR:'noinit'}
@@ -52,8 +52,8 @@ function rtcPlain(t,structs){
 // ── État d'une carte ───────────────────────────────────────────────────
 const sleepNew=()=>({timer:null,ext0:null,ext1:new Map(),any:true,gpio:new Map(),light:new Map(),onGpio:false,uart:false,touch:null,onTouch:false,wifi:false,bt:false,pulls:new Map(),holds:new Set(),holdAll:false})
 const sleepOf=vm=>vm.nap??=sleepNew()
-const sleepBoard=vm=>vm.port?.owner||(typeof controller==='function'?controller()?.id:'')||''
-const sleepTip=(vm,text)=>{const id=sleepBoard(vm);if(id&&typeof partTip==='function')partTip(vm,id,text)}
+const sleepBoard=vm=>vm.port?.owner||(controller()?.id)||''
+const sleepTip=(vm,text)=>{const id=sleepBoard(vm);if(id)partTip(vm,id,text)}
 const sleepHour=ms=>ms>=3600000?Math.floor(ms/3600000)+' h '+Math.round(ms%3600000/60000)+' min':ms>=60000?Math.floor(ms/60000)+' min '+Math.round(ms%60000/1000)+' s':(Math.round(ms/100)/10).toLocaleString('fr-FR')+' s'
 // Numéros de broches d'un masque de 64 bits. Un nombre JavaScript garde 53 bits exacts : assez pour 49 broches.
 function sleepPins(mask){const out=[];let m=Math.max(0,Math.floor(+mask||0));for(let k=0;m>0&&k<53;k++){if(m%2)out.push(k);m=Math.floor(m/2)}return out}
@@ -114,7 +114,7 @@ function sleepWhy(vm,s,t){
  const list=s.deep?nap.gpio:nap.onGpio?nap.light:null
  if(list?.size){const on=hit(list);if(on.length)return {cause:7,pins:on}}
  if(!s.deep&&nap.uart&&vm.rx.length>s.rx)return {cause:8,pins:[]}
- if(nap.onTouch&&typeof touchWoke==='function'){const on=touchWoke(vm);if(on.length)return {cause:5,pins:on.slice(0,1)}}
+ if(nap.onTouch){const on=touchWoke(vm);if(on.length)return {cause:5,pins:on.slice(0,1)}}
  if(s.wifi||s.bt){const lan=vm.port.lan,me=netOwner(vm);lan.run(t);if(s.wifi&&(lan.stations.get(me)?.heard??-1)>s.from)return {cause:11,pins:[]};if(s.bt&&(lan.ble?.nodes.get(me)?.heard??-1)>s.from)return {cause:14,pins:[]}}
  return t>=s.until?{cause:4,pins:[]}:null
 }
@@ -124,14 +124,14 @@ function sleepGo(vm,deep){
  const s={deep,from:t,until:nap.timer==null?Infinity:t+nap.timer,rx:vm.rx.length}
  // Veille légère refusée : une broche demande déjà le réveil.
  if(!deep&&sleepWhy(vm,{...s,until:Infinity},t))return sleepRefused
- if(typeof powerMark==='function')powerMark(vm,t)
+ powerMark(vm,t)
  vm.wake=t;vm.sleep=s
  const watched=new Set([nap.ext0?.pin,...nap.ext1.keys(),...(deep?nap.gpio:nap.onGpio?nap.light:new Map()).keys()].filter(p=>p!=null))
  // Le Wi-Fi et le Bluetooth ne réveillent que d'une veille légère, et seulement s'ils sont reliés avant de dormir.
  if(!deep&&io.lan){const me=netOwner(vm),st=io.lan.stations.get(me),node=io.lan.ble?.nodes.get(me);s.wifi=nap.wifi&&!!st&&(linked(st)||!!st.soft);s.bt=nap.bt&&!!node&&(node.links.length>0||!!node.adv)}
  if(nap.wifi&&!s.wifi)sleepTip(vm,deep?'Le Wi-Fi est éteint pendant la veille profonde : il ne peut pas réveiller la carte.':'Le réveil par le Wi-Fi demande une carte déjà connectée avant de dormir.')
  if(nap.bt&&!s.bt)sleepTip(vm,deep?'Le Bluetooth est éteint pendant la veille profonde : il ne peut pas réveiller la carte.':'Le réveil par le Bluetooth demande une annonce ou une liaison en cours avant de dormir.')
- const touches=nap.onTouch&&typeof touchSleeping==='function'?touchSleeping(vm):[]
+ const touches=nap.onTouch?touchSleeping(vm):[]
  if(nap.onTouch&&!touches.length)sleepTip(vm,'Aucune touche n’est surveillée : appelle touchSleepWakeUpEnable(broche, seuil) avant de dormir.')
  // Ce qui reste allumé change le courant de la veille profonde.
  if(deep)s.level=touches.length?'touch':nap.ext0?'rtc':''
@@ -160,7 +160,7 @@ function sleepTick(vm){
  const s=vm.sleep,t=vm.now=Math.max(vm.now,vm.wake),why=sleepWhy(vm,s,t)
  if(!why){vm.wake=Math.min(s.until,t+(s.look?1:250));return}
  const nap=sleepOf(vm),text='réveil par '+(why.said||sleepSaid[why.cause]||'une source')+(why.pins.length?', GPIO '+sleepBoth(why.pins):'')
- if(typeof powerMark==='function')powerMark(vm,t)
+ powerMark(vm,t)
  vm.sleep=null;vm.wake=t
  if(s.back){s.back(t);if(vm.regs?.low)avrLowBack(vm)}
  // En mode idle, une Uno se réveille mille fois par seconde : seules les vraies pauses sont notées.
@@ -181,7 +181,7 @@ function sleepRadio(vm,t,deep){
  if(deep){powerOff(lan,owner,t);if(air)air.asleep=true;return}
  const st=lan.stations.get(owner)
  if(!vm.sleep?.wifi&&st&&linked(st)){drop(lan,st,t,200);sleepTip(vm,'La veille légère coupe le Wi-Fi. Sur une vraie carte, éteins-le avant de dormir et reconnecte-toi après.')}
- if(!vm.sleep?.bt&&lan.ble?.nodes.get(owner)&&typeof bleOff==='function')bleOff(lan,owner,t)
+ if(!vm.sleep?.bt&&lan.ble?.nodes.get(owner))bleOff(lan,owner,t)
  if(air){air.up=false;air.asleep=true}
 }
 function sleepBack(vm,t){const air=vm.port.lan.air?.nodes.get(netOwner(vm));if(air){air.asleep=false;air.up=!air.paused}vm.port.lan.run(t)}
@@ -218,6 +218,8 @@ function sleepPull(vm,pin,kind,on){
 const sleepOk=()=>0
 // Réglages de esp_pm_configure() : le même contenu sous ses noms anciens et nouveaux.
 const pmConfigs=()=>['esp_pm_config_t','esp_pm_config_esp32_t','esp_pm_config_esp32s3_t','esp_pm_config_esp32c3_t'].map(name=>[name,{name,fields:[['max_freq_mhz',32],['min_freq_mhz',32],['light_sleep_enable',8]].map(([name,bits])=>({name,type:{k:'int',bits,un:+(bits===8),...(bits===8&&{bool:true})}})),methods:new Map(),ctors:[]}])
+// Veille profonde pendant us microsecondes.
+const sleepFor=(vm,us)=>{sleepOf(vm).timer=Math.max(0,+us||0)/1000;return sleepGo(vm,true)}
 const sleepNames={
  esp_sleep_enable_timer_wakeup:['int',(vm,us)=>{sleepOf(vm).timer=Math.max(0,+us||0)/1000;return 0}],
  esp_sleep_enable_ext0_wakeup:['int',sleepExt0],
@@ -243,8 +245,8 @@ const sleepNames={
  esp_sleep_pd_config:['int',sleepOk],esp_sleep_config_gpio_isolate:['void',sleepOk],esp_deep_sleep_disable_rom_logging:['void',sleepOk],
  esp_deep_sleep_start:['void',vm=>sleepGo(vm,true),'stop'],
  esp_deep_sleep_try_to_start:['int',vm=>sleepGo(vm,true),'stop'],
- esp_deep_sleep:['void',(vm,us)=>{sleepOf(vm).timer=Math.max(0,+us||0)/1000;return sleepGo(vm,true)},'stop'],
- 'ESP.deepSleep':['void',(vm,us)=>{sleepOf(vm).timer=Math.max(0,+us||0)/1000;return sleepGo(vm,true)},'stop'],
+ esp_deep_sleep:['void',sleepFor,'stop'],
+ 'ESP.deepSleep':['void',sleepFor,'stop'],
  esp_light_sleep_start:['int',vm=>sleepGo(vm,false),'stop'],
  rtc_gpio_pullup_en:['int',(vm,pin)=>sleepPull(vm,pin,2,true)],rtc_gpio_pullup_dis:['int',(vm,pin)=>sleepPull(vm,pin,2,false)],
  rtc_gpio_pulldown_en:['int',(vm,pin)=>sleepPull(vm,pin,3,true)],rtc_gpio_pulldown_dis:['int',(vm,pin)=>sleepPull(vm,pin,3,false)],
@@ -257,7 +259,7 @@ const sleepNames={
  esp_restart:['void',vm=>{vm.restart='esp_restart()';vm.wake+=1;return 0},'stop'],
  // Appels qui accompagnent souvent la veille. Les radios simulées s'éteignent seules au moment de dormir.
  esp_wifi_stop:['int',sleepOk],esp_bt_controller_disable:['int',sleepOk],esp_bluedroid_disable:['int',sleepOk],btStop:['bool',()=>1],adc_power_off:['void',sleepOk],
- setCpuFrequencyMhz:['bool',(vm,mhz)=>{if(typeof powerMark==='function')powerMark(vm,Math.max(vm.now,vm.wake));vm.mhz=+mhz;return 1}],getCpuFrequencyMhz:['int',vm=>vm.mhz??({c3:160,c6:160,h2:96,c5:240,p4:360})[sleepModels[vm.model||'esp']]??240],
+ setCpuFrequencyMhz:['bool',(vm,mhz)=>{powerMark(vm,Math.max(vm.now,vm.wake));vm.mhz=+mhz;return 1}],getCpuFrequencyMhz:['int',vm=>vm.mhz??({c3:160,c6:160,h2:96,c5:240,p4:360})[sleepModels[vm.model||'esp']]??240],
  esp_timer_get_time:['i64',vm=>Math.round((Math.max(vm.now,vm.wake)-(vm.born||0))*1000)]
 }
 const sleepTypes=['esp_sleep_wakeup_cause_t','esp_sleep_source_t','esp_reset_reason_t','esp_sleep_ext1_wakeup_mode_t','esp_deepsleep_gpio_wake_up_mode_t','gpio_int_type_t','esp_sleep_pd_domain_t','esp_sleep_pd_option_t','rtc_gpio_mode_t','uart_port_t']

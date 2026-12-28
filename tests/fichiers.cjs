@@ -1,19 +1,13 @@
 // Exécuter avec node tests/fichiers.cjs. Fichiers de la carte : LittleFS, SPIFFS, microSD, EEPROM, serveurs Web, Python, projet et partage.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','esp32-projects','memory-examples','share')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['esp32-projects','memory-examples']})
 
 
- const load=d=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab={};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
+ const load=d=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab={};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
 function checks(){
- const load=(d,keep)=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab=d.lab?JSON.parse(JSON.stringify(d.lab)):{};activeFile=d.activeFile||'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
+ const load=(d,keep)=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab=d.lab?JSON.parse(JSON.stringify(d.lab)):{};activeFile=d.activeFile||'sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false);if(vm.error)throw vm.error}
  const said=()=>vm.log.map(e=>e.text).join(''),lines=()=>said().trim().split(/\r?\n/),tips=()=>JSON.stringify([...vm.tips||[]])
  const same=(a,b,why)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,why)

@@ -1,15 +1,10 @@
 // Exécuter avec node tests/reseau.cjs. Réseau simulé : Wi-Fi, adresse, paquets, HTTP, MQTT, deux cartes, partage sans clés.
 // Le relevé Wokwi du Wi-Fi ouvert est rejoué par tests/references.cjs.
-const { readFileSync }=require('node:fs')
 const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
+const { jouer }=require('./charger.cjs')
 const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('net-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance}).catch(e=>{console.error(e);process.exit(1)})
+jouer(checks,{avec:['net-examples']})
 
 async function checks(){
  let count=0
@@ -19,7 +14,7 @@ async function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...others.map((o,i)=>({id:'BCD'[i],type:'c3',x:400*(i+1),y:0,rot:0,enabled:true,...(typeof o==='string'?{source:o}:o)})),...(ap?[{id:'ap',type:'wifi',x:0,y:300,note:'Atelier',demoKey:'exemple9',channel:6,enabled:true}]:[])]
   wires=[];lab=net?{net:{...cleanNet({...net})}}:{}
   files=python?{'main.py':sketch,'sketch.ino':''}:{'sketch.ino':sketch,'main.py':''};activeFile=python?'main.py':'sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(end,false)}
  const lines=(m=vm)=>m.log.map(e=>e.text).join('').trim().split('\n')
@@ -168,7 +163,7 @@ async function checks(){
   start(wifi+'void setup(){link();delay(2500);HTTPClient h;h.begin("http://192.0.2.3/bonjour");Serial.println(String(h.GET())+" "+h.getString());}void loop(){delay(10);}',{others:[{source:page,python:true}]});advance(8000);assert.deepEqual(lines(),['200 /bonjour'])
  })
  await group('Les quatre exemples de la galerie',()=>{
-  const open=(id,py)=>{const d=validateProject(JSON.parse(JSON.stringify(netExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab;activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()},press=(id,ms)=>{pressed.add(id);advance(ms);pressed.delete(id);advance(ms)},lit=id=>io.lights()[id]>0
+  const open=(id,py)=>{const d=validateProject(JSON.parse(JSON.stringify(netExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab;activeFile=py?'main.py':'sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()},press=(id,ms)=>{pressed.add(id);advance(ms);pressed.delete(id);advance(ms)},lit=id=>io.lights()[id]>0
   open('net-http');advance(5000);assert.equal(lines()[0],"Hors ligne, j'attends le réseau");assert.equal(lines().at(-1),'Température : 21.5');assert(lit('D'));part('ap').enabled=false;advance(12000);assert.match(lines().at(-1),/Hors ligne|Erreur -/);assert(!lit('D')||/Hors ligne/.test(lines().at(-1)));part('ap').enabled=true;advance(8000);assert.equal(lines().at(-1),'Température : 21.5')
   open('net-http',true);advance(6000);assert.equal(lines().at(-1),'Température : 21.5');assert(lit('D'))
   open('net-mqtt');advance(4500);assert(lit('D'));advance(2000);assert(!lit('D'));press('B',300);assert(io.lan.broker.log.some(e=>e.topic==='atelier/bouton'&&e.payload==='appuyé'))

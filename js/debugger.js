@@ -12,8 +12,8 @@ function cleanDebug(d){
  for(const w of Array.isArray(d?.watch)?d.watch.slice(0,30):[])if(typeof w?.text==='string'&&w.text.trim()&&!out.watch.some(x=>x.text===w.text.trim().slice(0,160)))out.watch.push({text:w.text.trim().slice(0,160),...(w.stop===true&&{stop:true})})
  return out
 }
-const debugData=()=>typeof lab==='undefined'?debugNew():lab.debug||debugNew()
-const debugMain=()=>typeof isPy==='function'&&isPy()?'main.py':'sketch.ino'
+const debugData=()=>lab.debug||debugNew()
+const debugMain=()=>isPy()?'main.py':'sketch.ino'
 // Arrêts du fichier principal, sans condition : l'image AVR compilée ne connaît que ceux-là.
 const breakpoints=new Set()
 function syncStops(){
@@ -21,7 +21,7 @@ function syncStops(){
  for(const s of debugData().stops)if(!s.board&&!s.off&&s.file===debugMain())breakpoints.add(s.line)
  for(const run of debugRuns())debugReady(run)
 }
-const debugRuns=()=>[...(typeof vm!=='undefined'&&vm?[vm]:[]),...(typeof others==='undefined'?[]:others.map(o=>o.run))]
+const debugRuns=()=>[...(vm?[vm]:[]),...others.map(o=>o.run)]
 function toggleStop(file,line,board=''){
  lab.debug=cleanDebug(lab.debug);const at=lab.debug.stops.findIndex(s=>s.file===file&&s.line===line&&(s.board||'')===board)
  if(at>=0)lab.debug.stops.splice(at,1);else lab.debug.stops.push({file,line,...(board&&{board})})
@@ -40,8 +40,7 @@ function moveStops(file,before,after){
  });lab.debug=cleanDebug(lab.debug);syncStops()
 }
 // La carte d'un programme : '' pour la carte active, sinon son identifiant.
-const debugBoard=run=>{const id=run.port?.owner;return !id||typeof controller==='function'&&controller()?.id===id?'':id}
-const debugFrom=(run,line)=>run.py?{file:run.file||run.mainFile||'main.py',line}:placeOf(run.source,line)
+const debugBoard=run=>{const id=run.port?.owner;return !id||controller()?.id===id?'':id}
 // Première ligne qui contient une instruction, à partir de la ligne demandée.
 function stopRow(run,file,line){
  if(!run.codeLines)return null

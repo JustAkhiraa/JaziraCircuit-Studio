@@ -32,19 +32,20 @@ function pinPurpose(p,pin){
  if(roleTypes.bouton.includes(p.type))return 'contact du côté '+(pin.net==='L'||['1','3'].includes(pin.id)?'gauche':'droit')
  if(breadboardTypes.includes(p.type))return /^[+\-PN]/.test(pin.id)?'rail '+(/^[+P]/.test(pin.id)?'plus':'moins'):'trou de la colonne '+pin.id.slice(1)+', rangées '+('abcde'.includes(pin.id[0])?'a à e':'f à j')
  if(isBoard(p)&&pin.num!=null){
-  const analog=(typeof analogNames!=='undefined'&&analogNames[p.type]?.includes(pin.num))||/^A\d/.test(pin.label||'')
+  const analog=(analogNames[p.type]?.includes(pin.num))||/^A\d/.test(pin.label||'')
   return 'entrée ou sortie numérique, GPIO '+pin.num+(analog?', entrée analogique possible':'')
  }
  const label=pin.label||pin.id
  return pinRoles[label]||pinRoles[label.replace(/[.\d]+$/,'')]||'borne '+label
 }
 const pinName=(p,pin)=>(pin.name||pin.label||pin.id).split(' · ')[0]
+const milliamps=a=>(a*1000).toFixed(1).replace('.',',')+' mA'
 // État lisible d'une pièce, simulation lancée ou non. lit : luminosité des LED, si connue.
 function partState(p,lit={}){
- const v=k=>vm&&io?io.voltage(p.id+':'+k):undefined,list=[]
+ const list=[]
  if(p.type==='led'){
   if(vm)list.push(lit[p.id]>.05?'allumée':'éteinte')
-  if(vm&&Number.isFinite(io.currents?.[p.id]))list.push((io.currents[p.id]*1000).toFixed(1).replace('.',',')+' mA')
+  if(vm&&Number.isFinite(io.currents?.[p.id]))list.push(milliamps(io.currents[p.id]))
   list.push('couleur '+(colorWords[p.color]||p.color))
  }
  if(p.type==='res')list.push(p.value>=1000?(p.value/1000).toLocaleString('fr-FR')+' kΩ':p.value+' Ω')
@@ -56,8 +57,8 @@ function partState(p,lit={}){
  if(p.type==='dht')list.push(p.kind||'DHT22',(p.temperature??22)+' °C',(p.humidity??54)+' % d’humidité')
  if(p.type==='servo')list.push('angle '+(p.angle??90)+'°')
  if(p.type==='capacitor')list.push((p.capacitance||100)+' µF')
- if(p.type==='diode'){list.push(diodeKind(p).name.toLowerCase());if(vm&&Number.isFinite(io.currents?.[p.id]))list.push(Math.abs(io.currents[p.id])>1e-6?'passante, '+(io.currents[p.id]*1000).toFixed(1).replace('.',',')+' mA':'bloquée')}
- if(p.type==='inductor'){list.push((p.inductance||100)+' mH',(p.ohms||70)+' Ω');if(vm&&Number.isFinite(io.currents?.[p.id]))list.push((io.currents[p.id]*1000).toFixed(1).replace('.',',')+' mA');if(vm&&io.capState?.[p.id]?.peak>1)list.push('pic de '+Math.round(io.capState[p.id].peak)+' V à la coupure')}
+ if(p.type==='diode'){list.push(diodeKind(p).name.toLowerCase());if(vm&&Number.isFinite(io.currents?.[p.id]))list.push(Math.abs(io.currents[p.id])>1e-6?'passante, '+milliamps(io.currents[p.id]):'bloquée')}
+ if(p.type==='inductor'){list.push((p.inductance||100)+' mH',(p.ohms||70)+' Ω');if(vm&&Number.isFinite(io.currents?.[p.id]))list.push(milliamps(io.currents[p.id]));if(vm&&io.capState?.[p.id]?.peak>1)list.push('pic de '+Math.round(io.capState[p.id].peak)+' V à la coupure')}
  if(p.type==='ldr')list.push((p.lux??500)+' lux')
  if(p.type==='sonar')list.push((p.distance??40)+' cm')
  if(p.type==='relay')list.push(p.closed?'contact fermé':'contact ouvert')

@@ -1,12 +1,7 @@
 // Exécuter avec node tests/puces.cjs. Puces .wasm dans le montage (js/chip-run.js) et limites (js/wasm-guard.js).
 // Les puces d'essai sont assemblées ici, instruction par instruction : aucun fichier extérieur.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=eval(readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=(\[.*?\])/)[1]).concat('module-wasm','native','wasm-guard','bench-native','fixtures','cross','chip-run').filter((n,i,a)=>a.indexOf(n)===i)
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
+const { jouer }=require('./charger.cjs')
 
 // Petit assembleur WebAssembly. types : signatures ; imports : [nom, type] ; funcs : [type, locales, code].
 const leb=n=>{const o=[];do{let b=n&127;n>>>=7;if(n)b|=128;o.push(b)}while(n);return o}
@@ -58,7 +53,7 @@ const chips={
  vide:build({funcs:[[4,0,[]]],exportsInit:false})
 }
 if(process.argv.includes('--base64'))console.log(JSON.stringify(Object.fromEntries(['boucle','ecran','memoire'].map(k=>[k,chips[k].toString('base64')]))))
-runInNewContext(source+`\n;let code={value:''},io,vm,samples=[],lastSample,lastLog,lastPress,running=false;const pressed=new Set(),testButton=()=>null;(${verify.toString()})(chips)`,{chips:Object.fromEntries(Object.entries(chips).map(([k,b])=>[k,b.toString('base64')])),assert,console,atob,btoa,WebAssembly,TextDecoder,TextEncoder,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout})
+jouer(verify,{avec:['bench-native'],donnees:{chips:Object.fromEntries(Object.entries(chips).map(([k,b])=>[k,b.toString('base64')]))},plus:{WebAssembly},lance:false})
 
 function verify(chips){
  const at=n=>'U:'+pins.s3.find(p=>p.num===n).id
@@ -106,7 +101,7 @@ function verify(chips){
  for(let n=0;n<good.length;n+=3){try{guardWasm(good.slice(0,n),'coupée');}catch(e){assert.ok(e instanceof ChipLimit||e?.name==='RangeError',e.stack);refused++}}
  assert.ok(refused>40)
  // Le module livré par le studio, relu comme une puce de l'utilisateur, garde son comportement.
- const xor=testProject('customChip'),made=buildChip9(xor.parts.find(p=>p.type==='customChip'),xor,false);chips.xor=chipEncode(made.bytes)
+ const xor=testProject('customChip'),made=buildNativeChip(xor.parts.find(p=>p.type==='customChip'),xor,false);chips.xor=toBase64(made.bytes)
  load('xor',made.spec.pins,[['P1',4],['P2',5],['P3',6]],'void setup(){pinMode(4,OUTPUT);pinMode(5,OUTPUT);pinMode(6,INPUT);for(int i=0;i<4;i++){digitalWrite(4,i&1);digitalWrite(5,i>>1);Serial.print(digitalRead(6));}}\nvoid loop(){delay(10);}')
  run(10);assert.equal(out(),'0110')
  // Description .chip.json et sauvegarde du projet.

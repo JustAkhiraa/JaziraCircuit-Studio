@@ -4,7 +4,7 @@
 const touchOrder={esp:[4,0,2,15,13,12,14,27,33,32]}
 // Valeurs rondes, pas mesurées : [sans doigt, avec le doigt, reliée à la masse]. Une vraie touche dépend de sa taille et de ses fils.
 const touchLevels={1:[75,12,0],2:[30000,90000,4194303],3:[5000,7000,65535]}
-const touchChip=model=>{const c=typeof pinChipOf==='undefined'?null:pinChipOf[model||'esp'];return c&&pinChips[c].touch?c:null}
+const touchChip=model=>{const c=pinChipOf[model||'esp'];return c&&pinChips[c].touch?c:null}
 const touchGen=c=>c==='esp'?1:c==='s2'||c==='s3'?2:3
 // Broches tactiles, dans l'ordre de leur numéro de touche. Ce numéro commence à 0 sur l'ESP32, à 1 ailleurs.
 const touchPins=c=>touchOrder[c]||pinSpan(pinChips[c].touch)
@@ -17,14 +17,14 @@ function touchConstants(model){
 }
 function touchNeed(vm,name){
  const c=touchChip(vm.model);if(c)return c
- throw Error(typeof sleepEsp==='function'&&sleepEsp(vm.model||'esp')?name+'() : cette puce n’a pas de capteur tactile. L’ESP32, l’ESP32-S2, l’ESP32-S3 et l’ESP32-P4 en ont un.':name+'() est une fonction des ESP32 à capteur tactile.')
+ throw Error(sleepEsp(vm.model||'esp')?name+'() : cette puce n’a pas de capteur tactile. L’ESP32, l’ESP32-S2, l’ESP32-S3 et l’ESP32-P4 en ont un.':name+'() est une fonction des ESP32 à capteur tactile.')
 }
 const touchOf=vm=>vm.touch??={watch:new Map(),ratio:.015,below:true}
 // Un doigt est-il posé sur une touche reliée à cette broche ?
-const touchFinger=(vm,pin)=>typeof parts!=='undefined'&&typeof pressed!=='undefined'&&parts.some(p=>p.type==='touchPad'&&pressed.has(p.id)&&signalPin(p,'1',vm.port)===+pin)
+const touchFinger=(vm,pin)=>parts.some(p=>p.type==='touchPad'&&pressed.has(p.id)&&signalPin(p,'1',vm.port)===+pin)
 // Une broche reliée à la masse ou au plus ne mesure plus rien.
 function touchTied(vm,pin){
- const io=vm.port;if(!io?.root||typeof parts==='undefined')return false
+ const io=vm.port;if(!io?.root)return false
  const cpu=io.owner&&parts.find(p=>p.id===io.owner)||controller();if(!cpu)return false
  const own=(pins[cpu.type]||[]).find(k=>k.num===+pin);if(!own)return false
  const root=io.root(cpu.id+':'+own.id);return pins[cpu.type].some(k=>(k.net==='GND'||/^(?:3V3|5V|VIN)/.test(k.label||k.name||''))&&io.root(cpu.id+':'+k.id)===root)
@@ -83,8 +83,8 @@ function touchWakeAll(vm){
 const touchSleeping=vm=>{const nap=vm.nap;return !nap?.onTouch?[]:nap.touch?.size?[...nap.touch]:[...vm.touch?.watch||[]].map(([p,w])=>[p,w.threshold])}
 const touchWoke=vm=>touchSleeping(vm).filter(([p,v])=>touchOn(vm,p,v)).map(([p])=>p)
 
-if(typeof sleepTypes!=='undefined')sleepTypes.push('touch_pad_t','touch_value_t')
-if(typeof sleepNames!=='undefined')Object.assign(sleepNames,{
+sleepTypes.push('touch_pad_t','touch_value_t')
+Object.assign(sleepNames,{
  touchRead:['ulong',touchRead],
  touchAttachInterrupt:['void',(vm,pin,name,threshold)=>touchWatch(vm,pin,name,threshold)],
  touchAttachInterruptArg:['void',(vm,pin,name,arg,threshold)=>touchWatch(vm,pin,name,threshold,[arg])],
@@ -101,8 +101,8 @@ if(typeof sleepNames!=='undefined')Object.assign(sleepNames,{
 // ESP32 d'origine : le Wi-Fi allumé garde le convertisseur ADC2. adc_oneshot_read() échoue et analogRead() rend 0 (esp32-hal-adc.c 3.3.12).
 const adcSecond=new Set([0,2,4,12,13,14,15,25,26,27])
 function adcTaken(vm,pin){
- if((typeof sleepModels==='undefined'?'':sleepModels[vm.model||'esp'])!=='esp'||!adcSecond.has(pin))return false
- const st=vm.port.lan&&typeof netOwner==='function'?vm.port.lan.stations.get(netOwner(vm)):null
+ if((sleepModels[vm.model||'esp'])!=='esp'||!adcSecond.has(pin))return false
+ const st=vm.port.lan?vm.port.lan.stations.get(netOwner(vm)):null
  if(!st||!(st.started||st.soft))return false
  sleepTip(vm,'GPIO '+pin+' est sur le convertisseur ADC2, que le Wi-Fi de l’ESP32 occupe : la lecture rend 0. Prends une broche ADC1 : 32, 33, 34, 35, 36 ou 39.');return true
 }

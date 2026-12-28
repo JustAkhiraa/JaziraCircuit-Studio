@@ -79,7 +79,7 @@ const boardVariants={
 const boardLink=t=>modelLinks[t]||(espModels[t]?'https://docs.espressif.com/projects/esp-dev-kits/en/latest/'+espModels[t][4]:({esp:sourceLinks[0],esp38:sourceLinks[0],uno:sourceLinks[1],nano:'https://docs.arduino.cc/hardware/nano/'})[t]||'')
 function boardVariant(t){
  if(!pins[t])return ''
- const count=k=>new Set(pins[t].filter(p=>pinCan(t,p,k)).map(p=>p.num??p.id)).size,rev=typeof modelVersions!=='undefined'&&modelVersions[t]?.r
+ const count=k=>new Set(pins[t].filter(p=>pinCan(t,p,k)).map(p=>p.num??p.id)).size,rev=modelVersions[t]?.r
  const rows=[['Variante',boardVariants[t]||aliases[t]||catalog[t].name],['Niveau des broches',String(boardVoltage({type:t})).replace('.',',')+' V'],['Broches',pins[t].length+', dont '+count('adc')+' analogiques et '+count('pwm')+' avec PWM'],...(rev?[['Modèle du studio','révision '+rev.length]]:[])]
  return elTable(['Carte représentée',''],rows.map(r=>r.map(esc)))+action('noteFns','Voir les fonctions des broches','chip')
 }

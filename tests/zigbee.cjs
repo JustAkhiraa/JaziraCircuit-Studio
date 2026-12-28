@@ -1,14 +1,7 @@
 // Exécuter avec node tests/zigbee.cjs. Zigbee simulé : formation, rattachement, liens, ordres, rapports, relais, centrale et objets voisins.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const root=join(__dirname,'..')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','net-examples','air-examples')
-const source=files.map(name=>readFileSync(join(root,'js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>{const d=new Map();return {get length(){return d.size},key:i=>[...d.keys()][i]??null,getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,String(v)),removeItem:k=>d.delete(k),clear:()=>d.clear()}}
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast:()=>{},setTimeout,clearTimeout,structuredClone,performance,TextEncoder}).catch(e=>{console.error(e);process.exit(1)})
+const { jouer }=require('./charger.cjs')
+jouer(checks,{avec:['net-examples','air-examples']})
 
 async function checks(){
  let count=0
@@ -18,7 +11,7 @@ async function checks(){
   parts=[{id:'A',type:board,x:0,y:0,rot:0,active:true},...others.map((source,i)=>({id:'BCD'[i],type:types[i]||'h2',x:400*(i+1),y:0,rot:0,enabled:true,source}))]
   wires=[];lab=air?{net:cleanNet({air})}:{}
   files={'sketch.ino':sketch,'main.py':''};activeFile='sketch.ino';code.value=sketch
-  vm=null;pressed=new Set();prepareRun()
+  vm=null;pressed.clear();prepareRun()
  }
  const advance=ms=>{const end=vm.now+ms;while(vm.now<end-1e-9)runTo(Math.min(end,vm.now+50),false)}
  const said=(m=vm)=>m.log.map(e=>e.text).join(''),lines=(m=vm)=>said(m).trim().split(/\r?\n/)
@@ -148,7 +141,7 @@ void loop(){int n=Zigbee.scanComplete();if(n>=0){zigbee_scan_result_t *res=Zigbe
   assert.equal(cleanAir({near:['x','<b>'],places:{'a b':1,A:9}}),null)
   assert.deepEqual(JSON.parse(JSON.stringify(cleanAir({hub:1,near:['prise','prise','zz'],places:{A:2,B:0}}))),{hub:true,near:['prise'],places:{A:2}})
  })
- const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(airExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
+ const open=id=>{const d=validateProject(JSON.parse(JSON.stringify(airExamples.find(e=>e.id===id).make())));({parts,wires,files}=d);lab=d.lab||{};activeFile='sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()},lit=id=>(io.lights()[id]||0)>.05
  await group('les exemples de la galerie tournent',async()=>{
   open('zb-deux');advance(14000);assert(said().includes('Lampe reliée')&&said(others[0].run).includes('Réseau rejoint'),said()+said(others[0].run))
   pressed.add('B');advance(300);assert(lit('D2'));assert(said().includes('La lampe est allumée'),said());pressed.delete('B');advance(200);pressed.add('B');advance(300);assert(!lit('D2'))

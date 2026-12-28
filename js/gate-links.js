@@ -3,8 +3,7 @@
 
 // Un texte du programme → octets. Des octets déjà en UTF-8 partent tels quels.
 const gateBytes=s=>{const b=Array.from(String(s),c=>c.charCodeAt(0));return b.every(x=>x<128)||b.every(x=>x<256)&&utf8Text(String(s))!==String(s)?b:utf8(String(s))}
-const gateText=bytes=>{let s='';for(let k=0;k<bytes.length;k+=8192)s+=String.fromCharCode(...bytes.slice(k,k+8192));return utf8Text(s)}
-const gatePack=bytes=>{let s='';for(let k=0;k<bytes.length;k+=8192)s+=String.fromCharCode(...bytes.slice(k,k+8192));return btoa(s)}
+const gateText=bytes=>utf8Text(bytesText(bytes))
 const gateUnpack=text=>Array.from(atob(text||''),c=>c.charCodeAt(0))
 
 // Ouvre une liaison. « got » reçoit les octets, « end » la raison de la fermeture. Rend de quoi envoyer et fermer.
@@ -12,7 +11,7 @@ function gateLink(lan,origin,got,end){
  const g=lan.gate;let id=null,over=false,line=Promise.resolve();const early=[]
  g.links=(g.links||0)+1
  const stop=why=>{if(over)return;over=true;g.links--;if(id)g.call('/fermer',{liaison:id}).catch(()=>{});end(why)}
- const send=bytes=>{if(over)return;if(!id){early.push(...bytes);return}line=line.then(()=>g.call('/envoyer',{liaison:id,octets:gatePack(bytes)})).catch(e=>stop(e.message))}
+ const send=bytes=>{if(over)return;if(!id){early.push(...bytes);return}line=line.then(()=>g.call('/envoyer',{liaison:id,octets:toBase64(bytes)})).catch(e=>stop(e.message))}
  const read=async()=>{
   try{
    if(!g.on||!g.allow.includes(origin))throw Error('Destination non autorisée.')

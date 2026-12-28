@@ -1,14 +1,8 @@
 // Exécuter avec node tests/veille.cjs. Veille des ESP32 : profonde, légère, réveils, mémoire RTC, broches maintenues, radios, Python.
-const { readFileSync }=require('node:fs')
-const { join }=require('node:path')
-const { runInNewContext }=require('node:vm')
 const assert=require('node:assert/strict')
-const files=readFileSync(join(__dirname,'references.cjs'),'utf8').match(/const files=\[([^\]]+)\]/)[1].replaceAll("'",'').split(',')
-files.push('library-index','libraries','esp32-projects','memory-examples')
-const source=files.map(name=>readFileSync(join(__dirname,'..','js',name+'.js'),'utf8')).join('\n;\n')
-const store=()=>({getItem:()=>null,setItem(){},removeItem(){},key:()=>null,length:0})
+const { jouer }=require('./charger.cjs')
 function checks(){
- const load=d=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab=d.lab?JSON.parse(JSON.stringify(d.lab)):{};activeFile=d.activeFile||'sketch.ino';code.value=files[activeFile];vm=null;pressed=new Set();prepareRun()}
+ const load=d=>{({parts,wires,files}=validateProject(JSON.parse(JSON.stringify(d))));lab=d.lab?JSON.parse(JSON.stringify(d.lab)):{};activeFile=d.activeFile||'sketch.ino';code.value=files[activeFile];vm=null;pressed.clear();prepareRun()}
  const advance=ms=>{const end=vm.now+ms;let n=0;while(vm.now<end-1e-9&&++n<2000)runTo(Math.min(end,vm.now+50),false)}
  const said=()=>vm.log.map(e=>e.text).join(''),lines=()=>said().trim().split(/\r?\n/),tips=()=>JSON.stringify([...vm.tips||[]])
  const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b)
@@ -97,7 +91,7 @@ ${mode==='dort'?'otLinkModeConfig m=otThreadGetLinkMode(OThread.getInstance());m
  advance(26000);const got=heard(other(0));assert.match(got,/^7\r?\n0\r?\n0/,got);const at=+/recu a (\d+)/.exec(got)?.[1];assert(at>20050&&at<=24100,got)
 
  // ── MicroPython ──
- const py=(text,{type='esp',ms=3000,low=[]}={})=>{board('',{type,low,ms:0});files={'main.py':text};activeFile='main.py';code.value=text;vm=null;pressed=new Set();prepareRun();advance(ms);return lines()}
+ const py=(text,{type='esp',ms=3000,low=[]}={})=>{board('',{type,low,ms:0});files={'main.py':text};activeFile='main.py';code.value=text;vm=null;pressed.clear();prepareRun();advance(ms);return lines()}
  const loopPy=(extra,tail='machine.deepsleep(1000)')=>'import machine, esp32, time\nfrom machine import Pin, RTC\nrtc = RTC()\nn = int(rtc.memory() or b"0") + 1\nrtc.memory(str(n))\nprint(n, machine.reset_cause(), machine.wake_reason(), time.ticks_ms())\n'+extra+'\n'+tail+'\nprint("jamais")\n'
  same(py(loopPy('')),['1 1 0 0','Redémarrage · réveil par la minuterie, après 1 s','2 4 4 0','Redémarrage · réveil par la minuterie, après 1 s','3 4 4 0'])
  py(loopPy('b = Pin(33, Pin.IN, Pin.PULL_UP)\nesp32.wake_on_ext0(pin=b, level=esp32.WAKEUP_ALL_LOW)','machine.deepsleep()'),{low:[33]});press('B33');assert.match(said(),/ext0\), GPIO 33.*\r?\n2 4 2 0/)
@@ -115,4 +109,4 @@ ${mode==='dort'?'otLinkModeConfig m=otThreadGetLinkMode(OThread.getInstance());m
  }
  console.log('Veille : profonde, légère, broches, radios et MicroPython OK')
 }
-runInNewContext(source+"\n;let code={value:''},io,vm,running=true,selected='',frame=0;const controls=()=>{},state=()=>{},save=()=>{},halt=()=>{},traceTick=()=>{};("+checks.toString()+')()',{assert,console,localStorage:store(),sessionStorage:store(),crypto:globalThis.crypto,toast(){},setTimeout,clearTimeout,structuredClone,performance,TextEncoder})
+jouer(checks,{avec:['esp32-projects','memory-examples']})

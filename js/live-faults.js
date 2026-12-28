@@ -22,9 +22,9 @@ function updateFaults(t){
   if(open!==was){
    const text=(open?'Panne · ':'Rétabli · ')+faultText(f)
    // Pendant un diagnostic de carte, la panne ne s'écrit nulle part : il faut la trouver.
-   if(!(typeof exoHides==='function'&&exoHides())){
-    if(typeof io!=='undefined'&&io?.trace)io.trace.marks.push({t,kind:open?'fault':'back',text,id:f.id})
-    if(typeof logEvents!=='undefined')logEvents.push({t,text})
+   if(!exoHides()){
+    if(io?.trace)io.trace.marks.push({t,kind:open?'fault':'back',text,id:f.id})
+    logEvents.push({t,text})
    }
   }
   if(!faultOn(f,t))continue

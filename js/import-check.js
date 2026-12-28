@@ -6,13 +6,13 @@ const supportText={Signal:'Signal simulé',GPIO:'Entrées et sorties simulées',
 let trialCache=null
 // Ce qui a été comparé à Wokwi pour ce modèle, d'après les montages d'essai du projet.
 function trialOf(type){
- if(!trialCache)try{trialCache=typeof crossTests==='function'?crossTests():{}}catch{trialCache={}}
+ if(!trialCache)try{trialCache=crossTests()}catch{trialCache={}}
  const c=trialCache[type];return c?(modeNames[c.mode]||c.mode.toLowerCase())+' : '+c.result:''
 }
 function importReport(diagram,sources={}){
  const report=newReport(),data=fromDiagram(diagram,sources,{report}),byId=new Map(data.parts.map(p=>[p.id,p]))
  const pieces=report.parts.map(r=>{
-  const p=byId.get(r.name),support=r.known?fixtureSupport(r.type):'',own=r.known&&typeof chipType9==='function'&&chipType9(r.ref)
+  const p=byId.get(r.name),support=r.known?fixtureSupport(r.type):'',own=r.known&&nativeChipType(r.ref)
   const level=!r.known?'unknown':['Signal','GPIO'].includes(support)&&!p?.sizeMissing?'full':'partial'
   return {...r,level,label:r.known?catalog[r.type]?.name||r.type:r.ref.replace(/^(wokwi|board|chip)-/,''),text:r.why?r.why:!r.known?'Pièce inconnue : '+(p?.ports?.length||0)+' borne'+((p?.ports?.length||0)>1?'s':'')+' gardée'+((p?.ports?.length||0)>1?'s':'')+', sans simulation':own?'Module personnalisé du studio':p?.sizeMissing?'Dimensions absentes : ouvre les options pour choisir 8 × 8':supportText[support]||support,trial:level==='partial'?trialOf(r.type):''}
  })
@@ -73,7 +73,7 @@ function compareWiring(a,b,names=new Map()){
 function roundTrip(data){
  const bare={...data,lab:{...data.lab}};delete bare.lab.origin
  try{
-  const clean=validateProject(bare),modules=typeof module9==='function'&&clean.parts.some(module9)
+  const clean=validateProject(bare),modules=clean.parts.some(nativeModule)
   const diagram=diagramData(clean,String(clean.activeFile).endsWith('.py'),modules)
   const back=fromDiagram(JSON.parse(JSON.stringify(diagram)),{},{report:newReport()})
   return {...compareWiring(clean,back,new Map(back.parts.filter(p=>p.rawId).map(p=>[p.rawId,p.id]))),diagram}

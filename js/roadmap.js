@@ -22,7 +22,7 @@ for(const [level,title] of [['Simplifié','modèles · vérifier les protocoles 
  follow[own.length+' '+title]=own.map(r=>r.name+' · '+r.result).join('|')
 }
 follow['Interfaces virtuelles · vérifier les futurs profils physiques']=results.filter(r=>['Virtuel','Interface'].includes(r.level)).map(r=>r.name+' · '+r.result).join('|')
-const details6=[
+const roadmapDetails=[
  "Atelier → Deux essais ou programmes → Série. Ignore les heures en début de ligne.",
  "Atelier → Deux essais ou programmes → VCD. Compare les transitions des voies de 1 bit.",
  "Tests → node tests/outils.cjs. Vérifie 588 retours de masse après rotation et réimport.",
@@ -84,30 +84,30 @@ function render(){
  list.replaceChildren()
  let n=0,visible=0,checked=0
  for(const [section,items] of Object.entries(sets[which])){
- const group=document.createElement('section'),h=document.createElement('h2')
- h.textContent=section;group.append(h)
- for(const label of items.split('|')){
- const id=which+'-'+(++n),row=document.createElement('label'),box=document.createElement('input')
- box.type='checkbox';box.checked=done.has(id)
- if(box.checked)checked++
- if(get('hide').checked&&box.checked||!clean(section+' '+label+' '+(which===1?details6[n-1]:'')).includes(clean(get('filter').value)))continue
- visible++
- const text=document.createElement('span')
- text.textContent=(which===1?n+'. ':'')+label
- if(which===1){
- const hint=document.createElement('small')
- hint.textContent=details6[n-1]
- text.append(hint)
- }
- row.append(box,text);group.append(row)
- box.onchange=()=>{
- if(box.checked)done.add(id);else done.delete(id)
- try{localStorage.setItem(storage,JSON.stringify([...done]))}catch{get('progress').textContent='Stockage indisponible. Exporte ta liste.';return}
- if(get('hide').checked)render()
- else{checked+=box.checked?1:-1;statusLine()}
- }
- }
- if(group.children.length>1)list.append(group)
+  const group=document.createElement('section'),h=document.createElement('h2')
+  h.textContent=section;group.append(h)
+  for(const label of items.split('|')){
+   const id=which+'-'+(++n),row=document.createElement('label'),box=document.createElement('input')
+   box.type='checkbox';box.checked=done.has(id)
+   if(box.checked)checked++
+   if(get('hide').checked&&box.checked||!clean(section+' '+label+' '+(which===1?roadmapDetails[n-1]:'')).includes(clean(get('filter').value)))continue
+   visible++
+   const text=document.createElement('span')
+   text.textContent=(which===1?n+'. ':'')+label
+   if(which===1){
+    const hint=document.createElement('small')
+    hint.textContent=roadmapDetails[n-1]
+    text.append(hint)
+   }
+   row.append(box,text);group.append(row)
+   box.onchange=()=>{
+    if(box.checked)done.add(id);else done.delete(id)
+    try{localStorage.setItem(storage,JSON.stringify([...done]))}catch{get('progress').textContent='Stockage indisponible. Exporte ta liste.';return}
+    if(get('hide').checked)render()
+    else{checked+=box.checked?1:-1;statusLine()}
+   }
+  }
+  if(group.children.length>1)list.append(group)
  }
  function statusLine(){get('progress').textContent=visible+' éléments affichés · '+checked+' sur '+n+' cochés dans cette liste'}
  statusLine()
@@ -118,8 +118,8 @@ get('exportList').onclick=()=>{
  const link=document.createElement('a'),index=get('group').selectedIndex
  let n=0,doc='# '+get('group').selectedOptions[0].textContent+'\n'
  for(const [section,items] of Object.entries(sets[index])){
- doc+='\n## '+section+'\n\n'
- for(const label of items.split('|'))doc+='- ['+(done.has(index+'-'+(++n))?'x':' ')+'] '+label+'\n'
+  doc+='\n## '+section+'\n\n'
+  for(const label of items.split('|'))doc+='- ['+(done.has(index+'-'+(++n))?'x':' ')+'] '+label+'\n'
  }
  link.href=URL.createObjectURL(new Blob([doc],{type:'text/markdown'}));link.download='liste-jaziracircuit.md';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }

@@ -41,7 +41,6 @@ function hostTick(s,m){
  }
  return s
 }
-const hostDone=s=>s.items.every(i=>i.state==='reçue'||i.state==='sans réponse')
 
 let hostRun=null,hostText='200 LED 1\n600 LED 0\n1000 N'
 function hostPanel(){

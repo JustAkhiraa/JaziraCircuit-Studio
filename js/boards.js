@@ -28,7 +28,7 @@ function pinNumber(label){
 }
 function rows(top,bottom,y=100,step=18){
  return [top,bottom].flatMap((s,r)=>s.split(' ').map((label,i)=>({
- label,num:pinNumber(label),x:34+i*step,y:r?y:14,id:(r?'b':'t')+i,name:isNaN(+label)?label:'GPIO '+label
+  label,num:pinNumber(label),x:34+i*step,y:r?y:14,id:(r?'b':'t')+i,name:isNaN(+label)?label:'GPIO '+label
  })))
 }
 pins.esp38=rows('5V CMD 10 9 13 GND 12 14 27 26 25 33 32 35 34 VN VP EN 3V3','6 7 8 15 2 0 4 16 17 5 18 19 GND 21 3 1 22 23 GND',161,17)
@@ -37,8 +37,8 @@ pins.nano=rows('13 3V3 REF A0 A1 A2 A3 A4 A5 A6 A7 5V RST GND VIN','12 11 10 9 8
 pins.pico=pins.picow=rows('VBUS VSYS GND EN 3V3 REF 28 AGND 27 26 RUN 22 GND 21 20 19 18 GND 17 16','0 1 GND 2 3 4 5 GND 6 7 8 9 GND 10 11 12 13 GND 14 15')
 function header(list,bank=''){
  return list.split(' ').map((label,i)=>({
- id:'h'+(i+1),x:30+Math.floor(i/2)*17,y:i%2?14:32,label,num:pinNumber(label),
- name:bank+(i+1)+' · '+(isNaN(+label)?label:'GPIO '+label)
+  id:'h'+(i+1),x:30+Math.floor(i/2)*17,y:i%2?14:32,label,num:pinNumber(label),
+  name:bank+(i+1)+' · '+(isNaN(+label)?label:'GPIO '+label)
  }))
 }
 pins.pi4=pins.pi5=header('3V3 5V 2 5V 3 GND 4 14 GND 15 17 18 27 GND 22 23 3V3 24 10 GND 9 25 11 8 GND 7 0 1 5 GND 6 12 13 GND 19 16 26 20 GND 21')
@@ -52,12 +52,10 @@ models.forEach((type,i)=>{
  const width=Math.max(...pins[type].map(pin=>pin.x))+40
  if(type!=='esp')catalog[type]={name:boardNames[i],box:type==='esp38'?catalog.esp.box:'-6 -5 '+width+' '+(type==='uno'?230:i<6?125:190)}
 })
-function boardShape(t){if(typeof caseArt==='function'){const s=caseArt(t);if(s)return s}if(typeof newSilicon==='function'){const s=newSilicon(t);if(s)return s}
- if(typeof espModels!=='undefined'&&espModels[t])return uprightESP(t)
- if(typeof detailedBoard==='function'){
- const art=detailedBoard(t)
- if(art)return art
- }
+function boardShape(t){
+ const own=caseArt(t)||newSilicon(t);if(own)return own
+ if(espModels[t])return uprightESP(t)
+ const art=detailedBoard(t);if(art)return art
  if(t==='esp'||t==='esp38')return esp().replace('DevKit V1',t==='esp'?'DevKit V1':'DevKitC')
  const [,,width,height]=catalog[t].box.split(' ').map(Number)
  const w=width-13,h=height-12
@@ -80,15 +78,15 @@ function headerArt(p){
  if(p.nucleo)return rect(p.x-8,p.y-8,16,16,'#292d34',1)+rect(p.x-5,p.y-5,10,10,'#525357',1)+rect(p.x-3,p.y-3,6,6,'#121315')+txt(p.x,p.y+(p.y<80?17:-11),p.label,p.label.length>3?5.5:7,'#182c42')
  if(p.silk!=null)return rect(p.x-10,p.y-10,20,20,({'3V3':'#eec22e','5V':'#aa3229',GND:'#14181a'})[p.label]||'#235f97',3)+dot(p.x,p.y,5.1,'#111b29')+rect(p.x-3,p.y-3,6,6,'url(#steel)')+txt(p.x,50,p.y===30?p.id.slice(1):'',8)
  if(p.id.startsWith('h')&&!p.vertical&&p.label){
- const accent=({'3V3':'#f6a149','5V':'#ff6556',GND:'#90979c'})[p.label]||'#fff3b7'
- return rect(p.x-8.5,p.y-9,17,18,'#1f2529',1)+rect(p.x-5,p.y-5,10,10,'#0e1114',2)+rect(p.x-3,p.y-3,6,6,'url(#brass)',.6)+rect(p.x-2,p.y-2,4,4,accent)+
- (p.y>=32?txt(p.x,p.y+18,p.id.slice(1),8,accent):'')
+  const accent=({'3V3':'#f6a149','5V':'#ff6556',GND:'#90979c'})[p.label]||'#fff3b7'
+  return rect(p.x-8.5,p.y-9,17,18,'#1f2529',1)+rect(p.x-5,p.y-5,10,10,'#0e1114',2)+rect(p.x-3,p.y-3,6,6,'url(#brass)',.6)+rect(p.x-2,p.y-2,4,4,accent)+
+  (p.y>=32?txt(p.x,p.y+18,p.id.slice(1),8,accent):'')
  }
  // Connecteur P9 des BeagleBone, en bas de la carte : numéros des broches paires au-dessus de la rangée.
  if(p.id.startsWith('p9_')){
- const accent=({'3V3':'#f6a149','5V':'#ff6556',GND:'#90979c',AGND:'#90979c',VADC:'#7cc4ff'})[p.label]||'#fff3b7',n=+p.id.slice(3)
- return rect(p.x-8.5,p.y-9,17,18,'#1f2529',1)+rect(p.x-5,p.y-5,10,10,'#0e1114',2)+rect(p.x-3,p.y-3,6,6,'url(#brass)',.6)+rect(p.x-2,p.y-2,4,4,accent)+
- (n%2?'':txt(p.x,p.y-12,String(n),7,accent))
+  const accent=({'3V3':'#f6a149','5V':'#ff6556',GND:'#90979c',AGND:'#90979c',VADC:'#7cc4ff'})[p.label]||'#fff3b7',n=+p.id.slice(3)
+  return rect(p.x-8.5,p.y-9,17,18,'#1f2529',1)+rect(p.x-5,p.y-5,10,10,'#0e1114',2)+rect(p.x-3,p.y-3,6,6,'url(#brass)',.6)+rect(p.x-2,p.y-2,4,4,accent)+
+  (n%2?'':txt(p.x,p.y-12,String(n),7,accent))
  }
  if(p.vertical)return uprightPin(p)
  if(p.inner||p.side==='right')return rect(p.x-8,p.y-8,16,16,'#111316',2)+dot(p.x,p.y,5.6,'url(#brass)')+dot(p.x,p.y,3.8,'#111317')+txt(p.x,p.y+2.5,p.label,6)
@@ -103,9 +101,9 @@ function thumbnail(t){
 const modelSearch=s=>normalize(s).replace(/[^a-z0-9]/g,'')
 function familyCards(q){
  const cards=families.map(([label,...types],i)=>{
- const all=types.map(t=>catalog[t].name).join(' ')
- if(!modelSearch(label+' '+all+' '+types.map(t=>aliases[t]).join(' ')+' cartes microcontroleurs').includes(modelSearch(q)))return ''
- return `<button class="part family" data-family="${i}">${thumbnail(types[0])}<span>${label}${icon('down')}</span></button>`
+  const all=types.map(t=>catalog[t].name).join(' ')
+  if(!modelSearch(label+' '+all+' '+types.map(t=>aliases[t]).join(' ')+' cartes microcontroleurs').includes(modelSearch(q)))return ''
+  return `<button class="part family" data-family="${i}">${thumbnail(types[0])}<span>${label}${icon('down')}</span></button>`
  }).filter(Boolean)
  if(!cards.length)return ''
  if(!q)cards.push(`<button class="part family all" data-family="all">${icon('layers')}<span>Tous les modèles</span></button>`)
@@ -126,37 +124,37 @@ function chooseModel(index){
  const query=modelSearch($('search').value)
  if(query)types.sort((a,b)=>Number(modelSearch(catalog[b].name).includes(query))-Number(modelSearch(catalog[a].name).includes(query)))
  const d=popup(name,'<div class="modelGrid6">'+types.map(t=>`<button class="model" data-model="${t}">${thumbnail(t)}<span>${catalog[t].name}<small>${dataSheets[t]}</small></span>${icon('plus')}</button>`).join('')+
- '</div><p>Choisis un modèle à ajouter. Les programmes secondaires se règlent dans Atelier. Profils GPIO simplifiés, sans système d’exploitation.</p>')
+  '</div><p>Choisis un modèle à ajouter. Les programmes secondaires se règlent dans Atelier. Profils GPIO simplifiés, sans système d’exploitation.</p>')
  d.classList.add('wide','catalog6')
  d.querySelector('section').insertAdjacentHTML('beforeend',action('compare','Comparer les modèles','layers'))
  $('compare').onclick=()=>boardBrowser(types.find(t=>models.includes(t)))
  d.querySelector('section').insertAdjacentHTML('afterbegin','<div class="pickerModes">'+action('addOnly','Ajouter au montage')+action('asProject','Nouveau projet')+'<label class="find6"><input id="filter6" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Filtrer les modèles" placeholder="Rechercher un modèle…"><span role="status" id="matches6"></span></label></div>')
  const filter=$('filter6')
  filter.oninput=()=>{
- const q=modelSearch(filter.value)
- let n=0
- for(const el of d.querySelectorAll('.model')){
- el.hidden=!modelSearch(catalog[el.dataset.model].name).includes(q)
- if(!el.hidden)n++
- }
- $('matches6').textContent=n?n+' modèle'+(n>1?'s':''):'Aucun modèle'
+  const q=modelSearch(filter.value)
+  let n=0
+  for(const el of d.querySelectorAll('.model')){
+   el.hidden=!modelSearch(catalog[el.dataset.model].name).includes(q)
+   if(!el.hidden)n++
+  }
+  $('matches6').textContent=n?n+' modèle'+(n>1?'s':''):'Aucun modèle'
  }
  filter.onkeydown=e=>{
- if(e.key==='Enter')d.querySelector('.model:not([hidden])')?.click()
+  if(e.key==='Enter')d.querySelector('.model:not([hidden])')?.click()
  }
  filter.oninput()
  let fresh=false
  function refreshMode(){
- $('addOnly').classList.toggle('chosen',!fresh)
- $('asProject').classList.toggle('chosen',fresh)
+  $('addOnly').classList.toggle('chosen',!fresh)
+  $('asProject').classList.toggle('chosen',fresh)
  }
  $('addOnly').onclick=()=>{fresh=false;refreshMode()}
  $('asProject').onclick=()=>{fresh=true;refreshMode()}
  refreshMode()
  d.querySelectorAll('.model').forEach(el=>el.onclick=()=>{
- if(fresh)return languagePicker(el.dataset.model)
- d.close()
- add(el.dataset.model)
+  if(fresh)return languagePicker(el.dataset.model)
+  d.close()
+  add(el.dataset.model)
  })
 }
 function showController(){

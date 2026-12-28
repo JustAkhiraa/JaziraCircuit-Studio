@@ -97,9 +97,9 @@ function installReader(){
   e.preventDefault();showCanvas();(nav.querySelector('[tabindex="0"]')||nav.querySelector('button'))?.focus()
  })
  stage.setAttribute('aria-keyshortcuts','L B')
- if(typeof decorate==='function'){const base=decorate;decorate=function(){base();labelStage()}}
+ onStep('decorate',labelStage)
  setInterval(relabelRunning,1000)
  register('Affichage','Décrire le montage',circuitText,'eye','lecteur d’écran accessibilité texte pièces bornes liaisons voix')
- if(typeof viewActions!=='undefined')viewActions.add('Décrire le montage')
+ viewActions.add('Décrire le montage')
  labelStage()
 }
